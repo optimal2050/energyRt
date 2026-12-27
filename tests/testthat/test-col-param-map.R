@@ -97,7 +97,7 @@ test_that("a column name shared by two parameters resolves per class", {
   # validator tolerated because it only stripped substrings; it is normalised
   # to `inter` now, which the interpolation goldens show changes no value
   expect_equal(tech$rule, "inter")
-  expect_equal(trd$rule, "back.inter.forth")
+  expect_equal(trd$rule, "back.inter.forw")
 })
 
 test_that("pDemand reaches its column through the declared alias", {

@@ -83,7 +83,7 @@ consumption, or balance of a commodity.
 }
 }}
 
-\item{\code{interpolation}}{data.frame. Optional per-object override of a parameter's INTERPOLATION RULE, keyed exactly as \code{defVal} above: \code{interpolation$af.up <- "inter"}. Any accepted spelling of a rule works and is normalised, so \code{bwd.mid.fwd} is \code{back.inter.forth}. The override applies to THIS object's rows only: every other object of the class keeps the rule the catalogue or \code{config} gives it.}
+\item{\code{interpolation}}{data.frame. Optional per-object override of a parameter's INTERPOLATION RULE, keyed exactly as \code{defVal} above: \code{interpolation$af.up <- "inter"}. Any accepted spelling of a rule works and is normalised, so \code{bwd.mid.fwd} is \code{back.inter.forw}. The override applies to THIS object's rows only: every other object of the class keeps the rule the catalogue or \code{config} gives it.}
 
 \item{\code{misc}}{list. Any additional information or data to store in the tax object.}
 }}

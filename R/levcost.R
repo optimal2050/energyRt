@@ -5803,7 +5803,7 @@ list_levcost <- function(x = NULL) {
 # ── year / region series readers ───────────────────────────────────────────────
 
 # One value column of a slot data.frame as a per-year series, mirroring the
-# model's back.inter.forth interpolation (linear inside, constant beyond) and
+# model's back.inter.forw interpolation (linear inside, constant beyond) and
 # region precedence (a region-specific row beats a region-NA broadcast).
 .la_series <- function(df, val, years, region, default = NA_real_, what = val) {
   if (is.null(df) || nrow(df) == 0 || !val %in% names(df))

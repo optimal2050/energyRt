@@ -73,15 +73,16 @@ bands:
             columns: '(auto, auto, auto, auto)'
       - title: Defaults and interpolation
         items:
-          - text: 'Every parameter has a default (`defVal`) and a rule over the years (`interpolation`), declared once in the catalogue (`data-raw/parameters.yml`). A rule joins three directions:'
+          - text: 'Every parameter has a default (`defVal`) and a rule over the years (`interpolation`), declared once in the catalogue (`data-raw/parameters.yml`). A rule joins `back`, one of `inter`, `prev`, `next`, and `forw`:'
           - table:
               - ['`back`', 'before the first given year: the first value']
               - ['`inter`', 'between given years: linear']
-              - ['`forth`', 'after the last given year: the last value']
+              - ['`prev`, `next`', 'between given years: the previous or the next value']
+              - ['`forw`', 'after the last given year: the last value']
               - ['`""`', 'none: the given years stand, the rest take the default']
             columns: '(auto, 1fr)'
           - bullets:
-              - 'Most parameters: `back.inter.forth`. Capacity, new-capacity and retirement bounds, `inp2out`, `inp2stg` and `duration`: `inter.forth`, so a bound first given for 2040 does not bind 2030. `pTechStock`: `inter`.'
+              - 'Most parameters: `back.inter.forw`. Capacity, new-capacity and retirement bounds, `inp2out`, `inp2stg` and `duration`: `inter.forw`, so a bound first given for 2040 does not bind 2030. `pTechStock`: `inter`.'
               - 'A cell no row reaches takes `defVal`. With `sparse = TRUE` (the default) rows equal to it are dropped: an absent row reads as the default.'
               - 'Overrides, last one wins: the catalogue, then `config@defVal` / `config@interpolation` for the model (keyed by parameter: `pTechAf.up`), then an object''s own `@defVal` / `@interpolation` (keyed by column: `af.up`).'
           - code: |

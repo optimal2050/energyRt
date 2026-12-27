@@ -270,7 +270,7 @@ NULL
   if (!length(rule)) return(NA_character_)
   i <- if (is.null(bound) || identical(bound, "lo")) 1L else
     min(2L, length(rule))
-  as.character(rule[i])
+  .normalise_interp_rule(as.character(rule[i]))
 }
 
 #' @noRd

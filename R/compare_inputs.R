@@ -194,8 +194,9 @@ compare_inputs <- function(a, b, tol = 1e-8, unfold = FALSE,
     add("defVal", paste(va, collapse = ","), paste(vb, collapse = ","))
   }
 
-  ia <- pa@interpolation %||% character(0)
-  ib <- pb@interpolation %||% character(0)
+  # a scenario saved earlier may hold a former spelling of the same rule
+  ia <- .normalise_interp_rule(pa@interpolation %||% character(0))
+  ib <- .normalise_interp_rule(pb@interpolation %||% character(0))
   if (!identical(ia, ib)) {
     add("interpolation", paste(ia, collapse = ","), paste(ib, collapse = ","))
   }

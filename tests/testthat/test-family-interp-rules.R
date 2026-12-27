@@ -2,7 +2,7 @@
 # Interpolation rules: what each one does, per parameter, and under a user
 # override.
 #
-# A rule is a dot-joined subset of `back` / `inter` / `forth`
+# A rule is a dot-joined subset of `back` / `inter` (or `prev`, `next`) / `forw`
 # (`R/class-parameter.R:101-105`), applied over the YEAR axis only. Before this
 # file the only rule test asserted a DIRECTION -- that overriding `dem` to
 # `inter` covers fewer years than the default (`test-family-interp-overrides.R`
@@ -10,7 +10,7 @@
 # the wrong way, or an override that silently did nothing, would have passed.
 #
 # Every expectation below is a measured year SET, taken from one anchor at the
-# middle milestone of 2025 / 2030 / 2040 so that `back` and `forth` are
+# middle milestone of 2025 / 2030 / 2040 so that `back` and `forw` are
 # distinguishable, plus a two-anchor case that shows `inter` itself.
 #
 # @covers pDemand depth=I forks=default
@@ -58,12 +58,14 @@ test_that("each rule covers exactly the years its tokens promise", {
   skip_if_tier_below("fast")
   # measured 2026-11-04; one anchor at 2030 over milestones 2025/2030/2040
   want <- list(
-    "back.inter.forth" = c(2025L, 2030L, 2040L),   # the shipped default
-    "inter.forth"      = c(2030L, 2040L),
+    "back.inter.forw" = c(2025L, 2030L, 2040L),   # the shipped default
+    "inter.forw"      = c(2030L, 2040L),
     "back.inter"       = c(2025L, 2030L),
     "inter"            = 2030L,
     "back"             = c(2025L, 2030L),
-    "forth"            = c(2030L, 2040L)
+    "forw"             = c(2030L, 2040L),
+    "back.prev.forw"   = c(2025L, 2030L, 2040L),
+    "next"             = 2030L
   )
   for (r in names(want)) {
     got <- ir_years(r, tag = paste0("ir_", gsub("[.]", "", r)))
@@ -80,7 +82,7 @@ test_that("each rule covers exactly the years its tokens promise", {
 test_that("the shipped default extrapolates both ways", {
   skip_if_tier_below("fast")
   got <- ir_years(NULL, tag = "ir_default")
-  expect_equal(got$effective, "back.inter.forth")
+  expect_equal(got$effective, "back.inter.forw")
   expect_equal(got$years, c(2025L, 2030L, 2040L))
 })
 
@@ -92,6 +94,42 @@ test_that("inter fills between two anchors and extrapolates past neither", {
                   tag = "ir_two_inter")
   expect_equal(got$years, c(2025L, 2030L, 2040L))
   expect_equal(got$values, c(50, 250 / 3, 150), tolerance = 1e-6)
+})
+
+test_that("prev and next step between two anchors", {
+  skip_if_tier_below("fast")
+  got <- function(rule) {
+    ir_years(rule, anchors = c(2025L, 2040L), vals = c(50, 150),
+             tag = paste0("ir_two_", rule))
+  }
+  for (r in c("prev", "next")) {
+    g <- got(r)
+    expect_equal(g$years, c(2025L, 2030L, 2040L))
+    expect_equal(g$values, c(50, if (r == "prev") 50 else 150, 150))
+  }
+})
+
+test_that("both interpolation routines read a rule the same way", {
+  d <- data.frame(region = "R1", year = 2020:2030,
+                  value = c(NA, NA, 1, NA, NA, 4, NA, NA, 2, NA, NA))
+  want <- list(
+    "back.inter.forw" = c(1, 1, 1, 2, 3, 4, 10 / 3, 8 / 3, 2, 2, 2),
+    "back.prev.forw"  = c(1, 1, 1, 1, 1, 4, 4, 4, 2, 2, 2),
+    "back.next.forw"  = c(1, 1, 1, 4, 4, 4, 2, 2, 2, 2, 2),
+    "prev"            = c(0, 0, 1, 1, 1, 4, 4, 4, 2, 0, 0),
+    "back.forw"       = c(1, 1, 1, 0, 0, 4, 0, 0, 2, 2, 2))
+  given <- d[!is.na(d$value), ]
+  for (r in names(want)) {
+    a <- interpolate_numpar(d, "value", int_rule = r, def_val = 0)
+    expect_equal(a$value, want[[r]], label = paste("interpolate_numpar", r))
+    b <- .interpolation(given, "value", rule = r, defVal = 0,
+                        year_range = c(2020, 2030),
+                        approxim = list(year = 2020:2030, region = "R1",
+                                        fullsets = TRUE),
+                        all = TRUE)
+    expect_equal(b$value[order(b$year)], want[[r]],
+                 label = paste(".interpolation", r))
+  }
 })
 
 test_that("an override to a narrower rule removes the years it no longer fills", {
@@ -187,7 +225,7 @@ test_that("every parameter's rule is overridable, by parameter name", {
 })
 
 # --------------------------------------------------------------------------- #
-# The vocabulary. Canonical `back`/`inter`/`forth`; every alias accepted and
+# The vocabulary. Canonical `back`/`inter`/`prev`/`next`/`forw`; every alias accepted and
 # normalised at the two doors into a rule, so the engines match exact tokens.
 # Until 0.92 the token set was defined three times -- a literal strip in the
 # validator, a `for|fwd|frw` regex in the modern engine, literal greps in the
@@ -196,12 +234,16 @@ test_that("every parameter's rule is overridable, by parameter name", {
 # @covers depth=C
 test_that("every accepted spelling normalises to the canonical rule", {
   n <- energyRt:::.normalise_interp_rule
-  expect_equal(n("back.inter.forth"), "back.inter.forth")
-  expect_equal(n("bwd.mid.fwd"), "back.inter.forth")
-  expect_equal(n("bwd.int.fwd"), "back.inter.forth")
-  expect_equal(n("forward.backward"), "back.forth")   # canonical ORDER too
-  expect_equal(n("forw"), "forth")
-  expect_equal(n("frw"), "forth")
+  expect_equal(n("back.inter.forw"), "back.inter.forw")
+  expect_equal(n("bwd.mid.fwd"), "back.inter.forw")
+  expect_equal(n("bwd.int.fwd"), "back.inter.forw")
+  expect_equal(n("forward.backward"), "back.forw")   # canonical ORDER too
+  expect_equal(n("forth"), "forw")
+  expect_equal(n("back.inter.forth"), "back.inter.forw")
+  expect_equal(n("frw"), "forw")
+  expect_equal(n("fwd.prev.bwd"), "back.prev.forw")
+  expect_equal(n("next"), "next")
+  expect_error(n("inter.prev"), "\"inter\" and \"prev\"")
   # `.inter.` was `pTechStock`'s shipped spelling: empty tokens, tolerated by
   # the old substring-stripping validator
   expect_equal(n(".inter."), "inter")
@@ -218,15 +260,15 @@ test_that("every catalogued rule is canonical, and a rule is stored canonical", 
   rs <- rs[!is.na(rs)]
   expect_equal(unname(energyRt:::.normalise_interp_rule(rs)), unname(rs),
                label = "the catalogue ships canonical spellings")
-  expect_setequal(unique(rs), c("back.inter.forth", "inter.forth", "inter", ""))
+  expect_setequal(unique(rs), c("back.inter.forw", "inter.forw", "inter", ""))
 
   # whatever spelling is given, the parameter stores canonical
   p <- newParameter("pAliasNumpar", c("region", "year"), type = "numpar",
                     defVal = 0, interpolation = "bwd.mid.fwd")
-  expect_equal(p@interpolation, "back.inter.forth")
+  expect_equal(p@interpolation, "back.inter.forw")
   b <- newParameter("pAliasBounds", c("region", "year"), type = "bounds",
                     defVal = c(0, 1), interpolation = c("bwd.fwd", "mid"))
-  expect_equal(b@interpolation, c("back.forth", "inter"))
+  expect_equal(b@interpolation, c("back.forw", "inter"))
   expect_error(
     newParameter("pBadRule", c("region", "year"), type = "numpar",
                  defVal = 0, interpolation = "sideways"),
@@ -246,6 +288,21 @@ test_that("an alias override interpolates exactly as its canonical twin", {
   expect_equal(alias$values, canon$values)
 
   wide <- ir_years("bwd.mid.fwd", tag = "ir_alias_wide")
-  expect_equal(wide$effective, "back.inter.forth")
+  expect_equal(wide$effective, "back.inter.forw")
   expect_equal(wide$years, c(2025L, 2030L, 2040L))
+})
+
+# @covers depth=C
+test_that("a rule stored under its former spelling is the same rule", {
+  p <- newParameter("pOldRule", c("region", "year"), type = "bounds",
+                    defVal = c(0, 1), interpolation = "back.inter.forw")
+  old <- p
+  old@interpolation <- rep("back.inter.forth", 2)
+  expect_equal(.interp_rule_at(old@interpolation, "up"), "back.inter.forw")
+  d <- data.frame(region = "R1", year = 2020:2023, value = c(NA, 1, NA, 3))
+  expect_equal(interpolate_numpar(d, "value", int_rule = "back.inter.forth"),
+               interpolate_numpar(d, "value", int_rule = "back.inter.forw"))
+  expect_false("interpolation" %in% names(.ci_param_meta(p, old, tol = 1e-9)))
+  old@interpolation <- rep("inter", 2)
+  expect_true("interpolation" %in% names(.ci_param_meta(p, old, tol = 1e-9)))
 })

@@ -366,7 +366,7 @@ print.carry_ledger <- function(x, ...) {
 # evaluate the user's declared stock schedule at `years`: linear between
 # declared years; before the first declared year hold it; after the last one
 # 0 for technologies (interpolation `.inter.`, falls to the 0 default) and
-# held for storage/trade (`back.inter.forth`)
+# held for storage/trade (`back.inter.forw`)
 .user_stock_eval <- function(schedule, years, hold_end) {
   if (is.null(schedule) || nrow(schedule) == 0) {
     return(stats::setNames(rep(0, length(years)), years))
@@ -619,7 +619,7 @@ apply_ledger <- function(mod, ledger, horizon,
 # RATE (`eqTechNewCapLo: vTechNewCap >= pTechNewCapLo`), likewise with no
 # period-length factor. `cap` is the default basis.
 #
-# Years. `inter.forth` holds the last anchor to the end of the horizon, so a
+# Years. `inter.forw` holds the last anchor to the end of the horizon, so a
 # target binds every milestone at or after the last year supplied. Targets are
 # written at exactly the years given, and a set ending before the horizon's
 # last milestone warns.
@@ -722,7 +722,7 @@ solution_targets <- function(object, years = NULL, classes = NULL) {
 #' @details
 #' Targets are written at exactly the years present in `targets` — they are
 #' NOT densified across the horizon, because a bound is forward-filled to the
-#' end of the horizon by `inter.forth` interpolation and a fabricated
+#' end of the horizon by `inter.forw` interpolation and a fabricated
 #' intermediate value would bind years the guiding run never examined. A target
 #' set whose last year precedes the horizon's last milestone warns for the same
 #' reason.

@@ -12,7 +12,7 @@ pPeriodLen:
   dimSets: year
   type: numpar
   defVal: 0.0
-  interpolation: inter.forth
+  interpolation: inter.forw
   colName: ''
   class: horizon
   function: fn$pPeriodLen
@@ -31,19 +31,19 @@ ordYear:
   dimSets: year
   type: numpar
   defVal: 0.0
-  interpolation: inter.forth
+  interpolation: inter.forw
 cardYear:
   name: cardYear
   dimSets: year
   type: numpar
   defVal: 0.0
-  interpolation: inter.forth
+  interpolation: inter.forw
 pTimesliceShare:
   name: pTimesliceShare
   dimSets: timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "fraction"
   class: calendar
   slot: timeslice_share
@@ -55,7 +55,7 @@ pTimesliceWeight:
   - timeslice
   type: numpar
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "factor"
   class: calendar
   slot: timeslice_share
@@ -69,7 +69,7 @@ pTimesliceAgg:
   - timeslicep
   type: numpar
   defVal: 0.0
-  interpolation: inter.forth
+  interpolation: inter.forw
 pDummyImportCost:
   name: pDummyImportCost
   dimSets:
@@ -79,7 +79,7 @@ pDummyImportCost:
   - timeslice
   type: numpar
   defVal: .inf
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "{currency}/{comm}"
   class: settings
   slot: debug
@@ -93,7 +93,7 @@ pDummyExportCost:
   - timeslice
   type: numpar
   defVal: .inf
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "{currency}/{comm}"
   class: settings
   slot: debug
@@ -103,7 +103,7 @@ pYearFraction:
   dimSets: year
   type: numpar
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "fraction"
   class: settings
   slot: yearFraction
@@ -119,7 +119,7 @@ pWacc:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean}
   unit: "1/year"
   class: settings
@@ -133,7 +133,7 @@ pSdr:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean}
   unit: "1/year"
   class: settings
@@ -147,7 +147,7 @@ pDiscountFactor:
   - year
   type: numpar
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   class: settings
 pObjWeight:
   name: pObjWeight
@@ -156,7 +156,7 @@ pObjWeight:
   - year
   type: numpar
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   class: settings
 pEmissionFactor:
   name: pEmissionFactor
@@ -165,7 +165,7 @@ pEmissionFactor:
   - commp
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   class: commodity
   slot: emis
   colName: emis
@@ -176,7 +176,7 @@ pAggregateFactor:
   - commp
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "factor"
   class: commodity
   slot: agg
@@ -191,7 +191,7 @@ pWeather:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "{wval}"
   colName: wval
   recast: {space: weighted_mean, time: weighted_mean}
@@ -209,8 +209,8 @@ pSupWeather:
   - 1.0
   - 1.0
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   unit: "factor"
   class: supply
   slot: weather
@@ -223,7 +223,7 @@ pDemScale:
   - year
   type: numpar
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean}
   unit: "factor"
   class: demand
@@ -236,7 +236,7 @@ pDemWeather:
   - dem
   type: numpar
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "factor"
   class: demand
   slot: weather
@@ -251,8 +251,8 @@ pImpWeather:
   - 1.0
   - 1.0
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   unit: "factor"
   class: import
   slot: weather
@@ -267,8 +267,8 @@ pExpWeather:
   - 1.0
   - 1.0
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   unit: "factor"
   class: export
   slot: weather
@@ -283,7 +283,7 @@ pSupCost:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: cost
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{currency}/{comm}"
@@ -300,8 +300,8 @@ pSupReserve:
   - 0.0
   - .inf
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   colName: res
   recast: {space: sum}
   unit: "{comm}"
@@ -320,8 +320,8 @@ pSupAva:
   - 0.0
   - .inf
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   colName: ava
   recast: {space: sum, time: weighted_mean}
   unit: "{comm}/year"
@@ -337,7 +337,7 @@ pDemand:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: sum, time: weighted_mean}
   unit: "{comm}"
   class: demand
@@ -355,7 +355,7 @@ pExportRowPrice:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{currency}/{comm}"
   class: export
@@ -373,8 +373,8 @@ pExportRow:
   - 0.0
   - .inf
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   recast: {space: sum, time: weighted_mean}
   unit: "{comm}/year"
   class: export
@@ -385,7 +385,7 @@ pExportRowRes:
   dimSets: expp
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "{comm}"
   class: export
   slot: reserve
@@ -398,7 +398,7 @@ pImportRowPrice:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{currency}/{comm}"
   class: import
@@ -416,8 +416,8 @@ pImportRow:
   - 0.0
   - .inf
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   recast: {space: sum, time: weighted_mean}
   unit: "{comm}/year"
   class: import
@@ -428,7 +428,7 @@ pImportRowRes:
   dimSets: imp
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "{comm}"
   class: import
   slot: reserve
@@ -442,8 +442,8 @@ pTechWeatherAf:
   - 1.0
   - 1.0
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   unit: "factor"
   class: technology
   slot: weather
@@ -458,8 +458,8 @@ pTechWeatherAfs:
   - 1.0
   - 1.0
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   unit: "factor"
   class: technology
   slot: weather
@@ -476,8 +476,8 @@ pTradeWeatherAf:
   - 1.0
   - 1.0
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   recast: {space: weighted_mean}
   unit: "factor"
   class: trade
@@ -495,8 +495,8 @@ pTradeWeatherAfs:
   - 1.0
   - 1.0
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   recast: {space: weighted_mean}
   unit: "factor"
   class: trade
@@ -513,8 +513,8 @@ pTechWeatherAfc:
   - 1.0
   - 1.0
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   unit: "factor"
   class: technology
   slot: weather
@@ -527,7 +527,7 @@ pTechWeatherCinp2use:
   - tech
   - comm
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "factor"
   class: technology
   slot: weather
@@ -540,7 +540,7 @@ pTechWeatherUse2cact:
   - tech
   - comm
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "factor"
   class: technology
   slot: weather
@@ -553,7 +553,7 @@ pTechWeatherCact2cout:
   - tech
   - comm
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "factor"
   class: technology
   slot: weather
@@ -566,7 +566,7 @@ pTechWeatherCinp2ginp:
   - tech
   - comm
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "factor"
   class: technology
   slot: weather
@@ -579,7 +579,7 @@ pTechWeatherGinp2use:
   - tech
   - group
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "factor"
   class: technology
   slot: weather
@@ -591,7 +591,7 @@ pStorageWeatherInpEff:
   - weather
   - stg
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "factor"
   class: storage
   slot: weather
@@ -603,7 +603,7 @@ pStorageWeatherOutEff:
   - weather
   - stg
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "factor"
   class: storage
   slot: weather
@@ -615,7 +615,7 @@ pStorageWeatherStgEff:
   - weather
   - stg
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "factor"
   class: storage
   slot: weather
@@ -629,7 +629,7 @@ pTradeWeatherIrEff:
   - src
   - dst
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean}
   unit: "factor"
   class: trade
@@ -640,7 +640,7 @@ pTechCap2act:
   type: numpar
   dimSets: tech
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "{activity}/{capacity}"
   class: technology
   slot: cap2act
@@ -655,7 +655,7 @@ pTechEac:
   - region
   - year
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
   class: technology
@@ -670,7 +670,7 @@ pTechWacc:
   - region
   - year
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean}
   unit: "1/year"
   class: technology
@@ -687,7 +687,7 @@ pTechPayback:
   - region
   - year
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: copy}
   unit: "years"
   class: technology
@@ -701,7 +701,7 @@ pTechEmisComm:
   - tech
   - comm
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "fraction"
   class: technology
   slot: input
@@ -713,7 +713,7 @@ pTechOlife:
   - tech
   - region
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: copy}
   unit: "years"
   class: technology
@@ -727,7 +727,7 @@ pTechFixom:
   - region
   - year
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
   class: technology
@@ -741,7 +741,7 @@ pTechInvcost:
   - region
   - year
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
   class: technology
@@ -826,7 +826,7 @@ pTechVarom:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{currency}/{activity}"
   class: technology
@@ -844,8 +844,8 @@ pTechAf:
   - 0.0
   - 1.0
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "fraction"
   class: technology
@@ -862,7 +862,7 @@ pTechRampUp:
   - year
   - timeslice
   defVal: .inf
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: copy, time: copy}
   unit: "hours"
   class: technology
@@ -877,7 +877,7 @@ pTechRampDown:
   - year
   - timeslice
   defVal: .inf
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: copy, time: copy}
   unit: "hours"
   class: technology
@@ -895,8 +895,8 @@ pTechAfs:
   - 0.0
   - .inf
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "fraction"
   class: technology
@@ -912,7 +912,7 @@ pTechGinp2use:
   - year
   - timeslice
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{use}/{group}"
   class: technology
@@ -928,7 +928,7 @@ pTechCinp2ginp:
   - year
   - timeslice
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{group}/{comm}"
   class: technology
@@ -944,7 +944,7 @@ pTechUse2cact:
   - year
   - timeslice
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{activity}/{use}"
   class: technology
@@ -960,7 +960,7 @@ pTechAct2AInp:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{activity}"
   class: technology
@@ -976,7 +976,7 @@ pTechCap2AInp:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
   class: technology
@@ -992,7 +992,7 @@ pTechAct2AOut:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{activity}"
   class: technology
@@ -1008,7 +1008,7 @@ pTechCap2AOut:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
   class: technology
@@ -1024,7 +1024,7 @@ pTechNCap2AInp:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
   class: technology
@@ -1040,7 +1040,7 @@ pTechNCap2AOut:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
   class: technology
@@ -1058,7 +1058,7 @@ pTechPho2AInp:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: pho2ainp
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -1074,7 +1074,7 @@ pTechPho2AOut:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: pho2aout
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -1090,7 +1090,7 @@ pTechRet2AInp:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: ret2ainp
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -1106,7 +1106,7 @@ pTechRet2AOut:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: ret2aout
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -1122,7 +1122,7 @@ pStoragePho2AInp:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: pho2ainp
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -1138,7 +1138,7 @@ pStoragePho2AOut:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: pho2aout
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -1154,7 +1154,7 @@ pStorageRet2AInp:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: ret2ainp
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -1170,7 +1170,7 @@ pStorageRet2AOut:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: ret2aout
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -1187,7 +1187,7 @@ pTechCinp2AInp:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{comm}"
   class: technology
@@ -1204,7 +1204,7 @@ pTechCout2AInp:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{comm}"
   class: technology
@@ -1221,7 +1221,7 @@ pTechCinp2AOut:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{comm}"
   class: technology
@@ -1238,7 +1238,7 @@ pTechCout2AOut:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{comm}"
   class: technology
@@ -1254,7 +1254,7 @@ pTechCact2cout:
   - year
   - timeslice
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{comm}/{activity}"
   class: technology
@@ -1270,7 +1270,7 @@ pTechCinp2use:
   - year
   - timeslice
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{use}/{comm}"
   class: technology
@@ -1286,7 +1286,7 @@ pTechCvarom:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{currency}/{comm}"
   class: technology
@@ -1302,7 +1302,7 @@ pTechAvarom:
   - year
   - timeslice
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{currency}/{acomm}"
   class: technology
@@ -1321,8 +1321,8 @@ pTechShare:
   - 0.0
   - 1.0
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "fraction"
   class: technology
@@ -1341,8 +1341,8 @@ pTechAfc:
   - 0.0
   - .inf
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "factor"
   class: technology
@@ -1359,8 +1359,8 @@ pTechCap:
   - 0.0
   - .inf
   interpolation:
-  - inter.forth
-  - inter.forth
+  - inter.forw
+  - inter.forw
   recast: {space: sum}
   unit: "{capacity}"
   class: technology
@@ -1377,8 +1377,8 @@ pTechNewCap:
   - 0.0
   - .inf
   interpolation:
-  - inter.forth
-  - inter.forth
+  - inter.forw
+  - inter.forw
   recast: {space: sum}
   unit: "{capacity}"
   class: technology
@@ -1395,8 +1395,8 @@ pTechRet:
   - 0.0
   - .inf
   interpolation:
-  - inter.forth
-  - inter.forth
+  - inter.forw
+  - inter.forw
   recast: {space: sum}
   unit: "{capacity}"
   class: technology
@@ -1410,7 +1410,7 @@ pTechRetCost:
   - region
   - year
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
   class: technology
@@ -1426,8 +1426,8 @@ pStorageWeatherAf:
   - 1.0
   - 1.0
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   unit: "factor"
   class: storage
   slot: weather
@@ -1442,8 +1442,8 @@ pStorageWeatherInpAf:
   - 1.0
   - 1.0
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   unit: "factor"
   class: storage
   slot: weather
@@ -1458,8 +1458,8 @@ pStorageWeatherOutAf:
   - 1.0
   - 1.0
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   unit: "factor"
   class: storage
   slot: weather
@@ -1471,7 +1471,7 @@ pStorageOlife:
   - region
   type: numpar
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: olife
   recast: {space: copy}
   unit: "years"
@@ -1485,7 +1485,7 @@ pStorageOutStock:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: out.stock
   recast: {space: sum}
   unit: "{capacity}"
@@ -1523,7 +1523,7 @@ pStorageOutFixom:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: out.fixom
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
@@ -1537,7 +1537,7 @@ pStorageOutInvcost:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: out.invcost
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
@@ -1552,7 +1552,7 @@ pStorageOutEac:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: out.eac
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
@@ -1566,7 +1566,7 @@ pStorageOutWacc:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: out.wacc
   recast: {space: weighted_mean}
   unit: "1/year"
@@ -1581,7 +1581,7 @@ pStorageOutPayback:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: out.payback
   recast: {space: copy}
   unit: "years"
@@ -1598,7 +1598,7 @@ pStorageInpEff:
   - timeslice
   type: numpar
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: inp.eff
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "fraction"
@@ -1614,7 +1614,7 @@ pStorageOutEff:
   - timeslice
   type: numpar
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: out.eff
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "fraction"
@@ -1630,7 +1630,7 @@ pStorageStgEff:
   - timeslice
   type: numpar
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: stg.eff
   recast: {space: copy, time: copy}
   unit: "fraction"
@@ -1645,7 +1645,7 @@ pStorageCostStore:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: stg.varom
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{currency}/{comm}"
@@ -1661,7 +1661,7 @@ pStorageCostInp:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: inp.varom
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{currency}/{comm}"
@@ -1677,7 +1677,7 @@ pStorageCostOut:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: out.varom
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{currency}/{comm}"
@@ -1696,7 +1696,7 @@ pStorageTarget:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: stg.af.target
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "fraction"
@@ -1716,7 +1716,7 @@ pStorageTargetCost:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: stg.af.cost
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{currency}/{comm}"
@@ -1735,8 +1735,8 @@ pStorageAf:
   - 0.0
   - 1.0
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   colName: stg.af
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "fraction"
@@ -1770,7 +1770,7 @@ pStorageStgStock:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: stg.stock
   recast: {space: sum}
   unit: "{capacity}"
@@ -1808,7 +1808,7 @@ pStorageStgInvcost:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: stg.invcost
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
@@ -1822,7 +1822,7 @@ pStorageStgFixom:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: stg.fixom
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
@@ -1839,7 +1839,7 @@ pStorageStgEac:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: stg.eac
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
@@ -1856,8 +1856,8 @@ pStorageStgCap:
   - 0.0
   - .inf
   interpolation:
-  - inter.forth
-  - inter.forth
+  - inter.forw
+  - inter.forw
   colName: stg.cap
   recast: {space: sum}
   unit: "{capacity}"
@@ -1874,8 +1874,8 @@ pStorageStgNewCap:
   - 0.0
   - .inf
   interpolation:
-  - inter.forth
-  - inter.forth
+  - inter.forw
+  - inter.forw
   colName: stg.ncap
   recast: {space: sum}
   unit: "{capacity}"
@@ -1893,7 +1893,7 @@ pStorageInpStock:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: inp.stock
   recast: {space: sum}
   unit: "{capacity}"
@@ -1931,7 +1931,7 @@ pStorageInpInvcost:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: inp.invcost
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
@@ -1945,7 +1945,7 @@ pStorageInpFixom:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: inp.fixom
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
@@ -1959,7 +1959,7 @@ pStorageInpEac:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: inp.eac
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
@@ -1976,8 +1976,8 @@ pStorageInpCap:
   - 0.0
   - .inf
   interpolation:
-  - inter.forth
-  - inter.forth
+  - inter.forw
+  - inter.forw
   colName: inp.cap
   recast: {space: sum}
   unit: "{capacity}"
@@ -1994,8 +1994,8 @@ pStorageInpNewCap:
   - 0.0
   - .inf
   interpolation:
-  - inter.forth
-  - inter.forth
+  - inter.forw
+  - inter.forw
   colName: inp.ncap
   recast: {space: sum}
   unit: "{capacity}"
@@ -2014,8 +2014,8 @@ pStorageInp2out:
   - 0.0
   - .inf
   interpolation:
-  - inter.forth
-  - inter.forth
+  - inter.forw
+  - inter.forw
   colName: inp2out
   recast: {space: weighted_mean}
   unit: "factor"
@@ -2036,8 +2036,8 @@ pStorageInp2stg:
   - 0.0
   - .inf
   interpolation:
-  - inter.forth
-  - inter.forth
+  - inter.forw
+  - inter.forw
   colName: inp2stg
   recast: {space: weighted_mean}
   unit: "{capacity}/{comm}"
@@ -2063,7 +2063,7 @@ pStorageInpCap2act:
   dimSets: stg
   type: numpar
   defVal: 8760.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: cap2act
   unit: "{activity}/{capacity}"
   class: storage
@@ -2073,7 +2073,7 @@ pStorageOutCap2act:
   dimSets: stg
   type: numpar
   defVal: 8760.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: cap2act
   unit: "{activity}/{capacity}"
   class: storage
@@ -2089,8 +2089,8 @@ pStorageDuration:
   - 0.0
   - .inf
   interpolation:
-  - inter.forth
-  - inter.forth
+  - inter.forw
+  - inter.forw
   recast: {space: weighted_mean}
   unit: "{comm}/{capacity}"
   class: storage
@@ -2124,8 +2124,8 @@ pStorageInpAf:
   - 0.0
   - 1.0
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   colName: inp.af
   recast: {space: weighted_mean, time: weighted_mean}
   class: storage
@@ -2144,8 +2144,8 @@ pStorageOutAf:
   - 0.0
   - 1.0
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   colName: out.af
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "fraction"
@@ -2161,7 +2161,7 @@ pStorageStg2AInp:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: stg2ainp
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{comm}"
@@ -2177,7 +2177,7 @@ pStorageStg2AOut:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: stg2aout
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{comm}"
@@ -2193,7 +2193,7 @@ pStorageCinp2AInp:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: cinp2ainp
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{comm}"
@@ -2209,7 +2209,7 @@ pStorageCinp2AOut:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: cinp2aout
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{comm}"
@@ -2225,7 +2225,7 @@ pStorageCout2AInp:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: cout2ainp
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{comm}"
@@ -2241,7 +2241,7 @@ pStorageCout2AOut:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: cout2aout
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{comm}"
@@ -2262,7 +2262,7 @@ pStorageInpCap2AInp:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: inp.cap2ainp
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -2278,7 +2278,7 @@ pStorageInpCap2AOut:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: inp.cap2aout
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -2294,7 +2294,7 @@ pStorageInpNCap2AInp:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: inp.ncap2ainp
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -2310,7 +2310,7 @@ pStorageInpNCap2AOut:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: inp.ncap2aout
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -2326,7 +2326,7 @@ pStorageStgCap2AInp:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: stg.cap2ainp
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -2342,7 +2342,7 @@ pStorageStgCap2AOut:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: stg.cap2aout
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -2358,7 +2358,7 @@ pStorageStgNCap2AInp:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: stg.ncap2ainp
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -2374,7 +2374,7 @@ pStorageStgNCap2AOut:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: stg.ncap2aout
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -2390,7 +2390,7 @@ pStorageOutCap2AInp:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: out.cap2ainp
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -2406,7 +2406,7 @@ pStorageOutCap2AOut:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: out.cap2aout
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -2422,7 +2422,7 @@ pStorageOutNCap2AInp:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: out.ncap2ainp
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -2438,7 +2438,7 @@ pStorageOutNCap2AOut:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: out.ncap2aout
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -2493,8 +2493,8 @@ pStorageOutCap:
   - 0.0
   - .inf
   interpolation:
-  - inter.forth
-  - inter.forth
+  - inter.forw
+  - inter.forw
   colName: out.cap
   recast: {space: sum}
   unit: "{capacity}"
@@ -2511,8 +2511,8 @@ pStorageOutNewCap:
   - 0.0
   - .inf
   interpolation:
-  - inter.forth
-  - inter.forth
+  - inter.forw
+  - inter.forw
   colName: out.ncap
   recast: {space: sum}
   unit: "{capacity}"
@@ -2529,8 +2529,8 @@ pStorageOutRet:
   - 0.0
   - .inf
   interpolation:
-  - inter.forth
-  - inter.forth
+  - inter.forw
+  - inter.forw
   colName: out.ret
   recast: {space: sum}
   unit: "{capacity}"
@@ -2544,7 +2544,7 @@ pStorageOutRetCost:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: out.retcost
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
@@ -2561,8 +2561,8 @@ pStorageInpRet:
   - 0.0
   - .inf
   interpolation:
-  - inter.forth
-  - inter.forth
+  - inter.forw
+  - inter.forw
   colName: inp.ret
   recast: {space: sum}
   unit: "{capacity}"
@@ -2576,7 +2576,7 @@ pStorageInpWacc:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: inp.wacc
   recast: {space: weighted_mean}
   unit: "1/year"
@@ -2590,7 +2590,7 @@ pStorageInpPayback:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: inp.payback
   recast: {space: copy}
   unit: "years"
@@ -2604,7 +2604,7 @@ pStorageInpRetCost:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: inp.retcost
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
@@ -2621,8 +2621,8 @@ pStorageStgRet:
   - 0.0
   - .inf
   interpolation:
-  - inter.forth
-  - inter.forth
+  - inter.forw
+  - inter.forw
   colName: stg.ret
   recast: {space: sum}
   unit: "{capacity}"
@@ -2636,7 +2636,7 @@ pStorageStgWacc:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: stg.wacc
   recast: {space: weighted_mean}
   unit: "1/year"
@@ -2650,7 +2650,7 @@ pStorageStgPayback:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: stg.payback
   recast: {space: copy}
   unit: "years"
@@ -2664,7 +2664,7 @@ pStorageStgRetCost:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: stg.retcost
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
@@ -2681,7 +2681,7 @@ pTradeIrCsrc2Aout:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: csrc2aout
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{comm}"
@@ -2698,7 +2698,7 @@ pTradeNCap2AInp:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: ncap2ainp
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -2714,7 +2714,7 @@ pTradeNCap2AOut:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: ncap2aout
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -2730,7 +2730,7 @@ pTradePho2AInp:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: pho2ainp
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -2746,7 +2746,7 @@ pTradePho2AOut:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: pho2aout
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -2762,7 +2762,7 @@ pTradeRet2AInp:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: ret2ainp
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -2778,7 +2778,7 @@ pTradeRet2AOut:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: ret2aout
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{capacity}"
@@ -2795,7 +2795,7 @@ pTradeIrCsrc2Ainp:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: csrc2ainp
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{comm}"
@@ -2812,7 +2812,7 @@ pTradeIrCdst2Aout:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: cdst2aout
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{comm}"
@@ -2829,7 +2829,7 @@ pTradeIrCdst2Ainp:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: cdst2ainp
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{acomm}/{comm}"
@@ -2845,7 +2845,7 @@ pTradeIrVarom:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: varom
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{currency}/{comm}"
@@ -2861,7 +2861,7 @@ pTradeIrEff:
   - timeslice
   type: numpar
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: teff
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "fraction"
@@ -2877,7 +2877,7 @@ pTradeIrMarkup:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: markup
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "{currency}/{comm}"
@@ -2896,8 +2896,8 @@ pTradeIr:
   - 0.0
   - .inf
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   colName: ava
   recast: {space: sum, time: weighted_mean}
   unit: "{comm}/year"
@@ -2922,8 +2922,8 @@ pTradeIrAf:
   - 0.0
   - 1.0
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   colName: af
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "fraction"
@@ -2944,8 +2944,8 @@ pTradeIrAfs:
   - 0.0
   - .inf
   interpolation:
-  - back.inter.forth
-  - back.inter.forth
+  - back.inter.forw
+  - back.inter.forw
   colName: afs
   recast: {space: weighted_mean, time: weighted_mean}
   unit: "fraction"
@@ -2958,7 +2958,7 @@ pTradeStock:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: stock
   unit: "{capacity}"
   class: trade
@@ -2990,7 +2990,7 @@ pTradeOlife:
   dimSets: trade
   type: numpar
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: olife
   unit: "years"
   class: trade
@@ -3003,7 +3003,7 @@ pTradeInvcost:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: invcost
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
@@ -3018,7 +3018,7 @@ pTradeEac:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: eac
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
@@ -3032,7 +3032,7 @@ pTradeWacc:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: wacc
   recast: {space: weighted_mean}
   unit: "1/year"
@@ -3047,7 +3047,7 @@ pTradePayback:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: payback
   recast: {space: copy}
   unit: "years"
@@ -3059,7 +3059,7 @@ pTradeCap2Act:
   dimSets: trade
   type: numpar
   defVal: 1.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   unit: "{activity}/{capacity}"
   class: trade
   slot: cap2act
@@ -3074,8 +3074,8 @@ pTradeCap:
   - 0.0
   - .inf
   interpolation:
-  - inter.forth
-  - inter.forth
+  - inter.forw
+  - inter.forw
   colName: cap
   unit: "{capacity}"
   class: trade
@@ -3090,8 +3090,8 @@ pTradeNewCap:
   - 0.0
   - .inf
   interpolation:
-  - inter.forth
-  - inter.forth
+  - inter.forw
+  - inter.forw
   colName: ncap
   unit: "{capacity}"
   class: trade
@@ -3104,7 +3104,7 @@ pTradeFixom:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: fixom
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
@@ -3120,8 +3120,8 @@ pTradeRet:
   - 0.0
   - .inf
   interpolation:
-  - inter.forth
-  - inter.forth
+  - inter.forw
+  - inter.forw
   colName: ret
   unit: "{capacity}"
   class: trade
@@ -3134,7 +3134,7 @@ pTradeRetCost:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   colName: retcost
   recast: {space: weighted_mean}
   unit: "{currency}/{capacity}"
@@ -3150,7 +3150,7 @@ pTaxCostInp:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: copy, time: weighted_mean}
   unit: "{currency}/{comm}"
   class: tax
@@ -3166,7 +3166,7 @@ pTaxCostOut:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: copy, time: weighted_mean}
   unit: "{currency}/{comm}"
   class: tax
@@ -3182,7 +3182,7 @@ pTaxCostBal:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: copy, time: weighted_mean}
   unit: "{currency}/{comm}"
   class: tax
@@ -3198,7 +3198,7 @@ pSubCostInp:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: copy, time: weighted_mean}
   unit: "{currency}/{comm}"
   class: subsidy
@@ -3214,7 +3214,7 @@ pSubCostOut:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: copy, time: weighted_mean}
   unit: "{currency}/{comm}"
   class: subsidy
@@ -3230,7 +3230,7 @@ pSubCostBal:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
   recast: {space: copy, time: weighted_mean}
   unit: "{currency}/{comm}"
   class: subsidy
@@ -3246,7 +3246,7 @@ pTaxProcAct:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
 pTaxProcInp:
   name: pTaxProcInp
   dimSets:
@@ -3258,7 +3258,7 @@ pTaxProcInp:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
 pTaxProcOut:
   name: pTaxProcOut
   dimSets:
@@ -3270,7 +3270,7 @@ pTaxProcOut:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
 pTaxProcCap:
   name: pTaxProcCap
   dimSets:
@@ -3280,7 +3280,7 @@ pTaxProcCap:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
 pTaxProcNcap:
   name: pTaxProcNcap
   dimSets:
@@ -3290,7 +3290,7 @@ pTaxProcNcap:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
 pTaxProcInpCap:
   name: pTaxProcInpCap
   dimSets:
@@ -3300,7 +3300,7 @@ pTaxProcInpCap:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
 pTaxProcInpNcap:
   name: pTaxProcInpNcap
   dimSets:
@@ -3310,7 +3310,7 @@ pTaxProcInpNcap:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
 pTaxProcOutCap:
   name: pTaxProcOutCap
   dimSets:
@@ -3320,7 +3320,7 @@ pTaxProcOutCap:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
 pTaxProcOutNcap:
   name: pTaxProcOutNcap
   dimSets:
@@ -3330,7 +3330,7 @@ pTaxProcOutNcap:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
 pSubProcAct:
   name: pSubProcAct
   dimSets:
@@ -3341,7 +3341,7 @@ pSubProcAct:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
 pSubProcInp:
   name: pSubProcInp
   dimSets:
@@ -3353,7 +3353,7 @@ pSubProcInp:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
 pSubProcOut:
   name: pSubProcOut
   dimSets:
@@ -3365,7 +3365,7 @@ pSubProcOut:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
 pSubProcCap:
   name: pSubProcCap
   dimSets:
@@ -3375,7 +3375,7 @@ pSubProcCap:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
 pSubProcNcap:
   name: pSubProcNcap
   dimSets:
@@ -3385,7 +3385,7 @@ pSubProcNcap:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
 pSubProcInpCap:
   name: pSubProcInpCap
   dimSets:
@@ -3395,7 +3395,7 @@ pSubProcInpCap:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
 pSubProcInpNcap:
   name: pSubProcInpNcap
   dimSets:
@@ -3405,7 +3405,7 @@ pSubProcInpNcap:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
 pSubProcOutCap:
   name: pSubProcOutCap
   dimSets:
@@ -3415,7 +3415,7 @@ pSubProcOutCap:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
 pSubProcOutNcap:
   name: pSubProcOutNcap
   dimSets:
@@ -3425,7 +3425,7 @@ pSubProcOutNcap:
   - year
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forth
+  interpolation: back.inter.forw
 
 # Data columns that belong to no parameter: declared here so the set is
 # a stated fact and shrinks deliberately. `recast` is the only rule they

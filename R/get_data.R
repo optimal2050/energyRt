@@ -2538,7 +2538,7 @@ getObject.en_registry <- function(x, type = NULL, name = NULL, hash = NULL,
 
 # Apply the default (per-parameter) interpolation rule to every year-bearing
 # value column of one slot data.frame, over `years` (target milestones). Value
-# columns without a mapped rule fall back to "back.inter.forth"/default.
+# columns without a mapped rule fall back to "back.inter.forw"/default.
 .interp_object_slot <- function(cls, slot_name, d, years, dim_nm) {
   if (!("year" %in% names(d)) || nrow(d) == 0) {
     return(d)
@@ -2566,7 +2566,7 @@ getObject.en_registry <- function(x, type = NULL, name = NULL, hash = NULL,
   res <- NULL
   for (vc in val_cols) {
     info <- mp[[paste(cls, slot_name, vc, sep = "\r")]]
-    rule <- .interp_rule_token(if (!is.null(info)) info$rule else "back.inter.forth")
+    rule <- .interp_rule_token(if (!is.null(info)) info$rule else "back.inter.forw")
     dv <- if (!is.null(info)) info$defVal[1] else NA_real_
     raw <- d[, c(set_cols, "year", vc), drop = FALSE]
     names(raw)[names(raw) == vc] <- "value"

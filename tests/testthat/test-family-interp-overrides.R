@@ -82,7 +82,7 @@ test_that("family interp-overrides: a config defVal override changes the effecti
 
 test_that("family interp-overrides: an interpolation-rule override stops extrapolation", {
   # demand declared for 2030 only, horizon 2025..2035: the default
-  # back.inter.forth extrapolates it to every milestone; overriding the `dem`
+  # back.inter.forw extrapolates it to every milestone; overriding the `dem`
   # rule to `inter` leaves the un-covered years without demand rows
   io_build2 <- function() {
     newModel("io2",

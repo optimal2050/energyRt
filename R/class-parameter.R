@@ -35,7 +35,7 @@ setClass(
     defVal = "numeric", # @defVal Default value : zero value  for map,
     data = "data.frame", # @data Data for export
     # one for numpar, two for bounds
-    interpolation = "character", # interpolation 'back.inter.forth'
+    interpolation = "character", # interpolation 'back.inter.forw'
     inClass = "data.frame",
     misc = "list"
   ),
@@ -60,16 +60,19 @@ setClass(
 )
 
 # -- the interpolation rule vocabulary -------------------------------------- #
-# A rule is a dot-joined subset of three directions over the YEAR axis:
+# A rule is a dot-joined set of tokens over the YEAR axis, with at most one of
+# `inter`, `prev` and `next`:
 #   back   extrapolate backward from the earliest anchor
-#   inter  interpolate between anchors
-#   forth  extrapolate forward from the latest anchor
+#   inter  between anchors: linear
+#   prev   between anchors: the value of the previous one
+#   next   between anchors: the value of the next one
+#   forw   extrapolate forward from the latest anchor
 #
-# `back`/`inter`/`forth` is the CANONICAL spelling: it is what
+# `back`/`inter`/`prev`/`next`/`forw` is the CANONICAL spelling: it is what
 # data-raw/parameters.yml stores, what `parameter@interpolation` reports and
 # what the tests assert. Every alias below is accepted wherever a rule is
 # given and normalised to canonical, so `bwd.mid.fwd` and `bwd.int.fwd` are
-# just other ways to write `back.inter.forth`.
+# just other ways to write `back.inter.forw`.
 #
 # The list is the union of what three separate definitions used to tolerate --
 # this validator (canonical only), `interpolate_numpar()`'s `for|fwd|frw`
@@ -79,8 +82,9 @@ setClass(
 .interp_rule_aliases <- c(
   back = "back", bwd = "back", backward = "back",
   inter = "inter", int = "inter", mid = "inter",
-  forth = "forth", fwd = "forth", forw = "forth", frw = "forth",
-  forward = "forth"
+  prev = "prev", "next" = "next",
+  forw = "forw", forth = "forw", fwd = "forw", frw = "forw",
+  forward = "forw"
 )
 
 #' Normalise an interpolation rule to its canonical spelling
@@ -89,7 +93,7 @@ setClass(
 #'   tokens. `NA` and `""` pass through: an empty rule means "interpolate
 #'   only" and is resolved downstream by `.interp_rule_token()`.
 #' @returns `x` with every token replaced by its canonical spelling, in the
-#'   canonical order `back.inter.forth`.
+#'   canonical order `back.inter.forw`.
 #' @noRd
 .normalise_interp_rule <- function(x) {
   if (!length(x)) return(x)
@@ -106,7 +110,14 @@ setClass(
            paste(names(.interp_rule_aliases), collapse = ", "),
            call. = FALSE)
     }
-    canon <- c("back", "inter", "forth")
+    between <- intersect(c("inter", "prev", "next"), hit)
+    if (length(between) > 1L) {
+      stop("Interpolation rule \"", r, "\" names ",
+           paste0("\"", between, "\"", collapse = " and "),
+           "; the years between given ones take one of \"inter\", \"prev\" ",
+           "and \"next\".", call. = FALSE)
+    }
+    canon <- c("back", "inter", "prev", "next", "forw")
     paste(canon[canon %in% hit], collapse = ".")
   }, character(1), USE.NAMES = FALSE)
 }
@@ -118,7 +129,7 @@ setMethod("initialize", signature = "parameter",
            type,
            check = NULL,
            defVal = 0,
-           interpolation = "back.inter.forth",
+           interpolation = "back.inter.forw",
            inClass = NULL,
            colName = NULL,
            cls = NULL,

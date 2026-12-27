@@ -10,7 +10,7 @@
 #     demand = data.frame(region = NA, year = 2025, timeslice = NA, demand = 0)
 #
 # beside rows naming regions became its own series: it anchored nothing, so
-# `back.inter.forth` back-cast the 2030 value over it, and the orphan series
+# `back.inter.forw` back-cast the 2030 value over it, and the orphan series
 # was then dropped as all-default. The row had NO effect -- the parameter came
 # out byte-identical to one declared without the anchor at all. The same shape
 # in `supply@supply` behaved the same way, so it was never demand-specific.

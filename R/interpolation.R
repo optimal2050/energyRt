@@ -2738,8 +2738,9 @@ expand_sets <- function(
 #' @param set_cols optional character vector of set columns to group by, if NULL,
 #' all columns except `value_col` are used
 #' @param int_rule interpolation rule, default is "inter" (linear interpolation
-#' between years). Other options are "forw" (forward fill) and "back"
-#' (backward fill) of the last or first value respectively.
+#' between years). "prev" and "next" take the previous or the next given value
+#' instead. "forw" (forward fill) and "back" (backward fill) extend the last or
+#' the first value beyond the given years.
 #' @param def_val default value for the parameter, if not provided, NA values
 #' will be returned for missing years not covered by the interpolation rule.
 #'
@@ -2782,9 +2783,10 @@ interpolate_numpar <- function(
   # accepted, say, any rule containing the letters "for"
   tok <- strsplit(.normalise_interp_rule(int_rule), ".", fixed = TRUE)[[1]]
   approx_rule <- c(1, 1)
-  if ("forth" %in% tok) approx_rule[2] <- 2
+  if ("forw" %in% tok) approx_rule[2] <- 2
   if ("back" %in% tok) approx_rule[1] <- 2
-  interp_within <- "inter" %in% tok
+  between <- intersect(c("inter", "prev", "next"), tok)
+  interp_within <- length(between) > 0L
 
   # Per-group (set_cols) interpolation over `year`. Same logic as before, but
   # driven by data.table's C-level grouping instead of group_split() + lapply,
@@ -2798,7 +2800,9 @@ interpolate_numpar <- function(
       return(val)
     }
     if (interp_within && nval > 1L) {
-      return(approx(val, x = year, xout = year, rule = approx_rule)$y)
+      return(approx(val, x = year, xout = year, rule = approx_rule,
+                    method = if (between == "inter") "linear" else "constant",
+                    f = if (between == "next") 1 else 0)$y)
     }
     # forward and/or backward fill only
     nval_first <- which(year == min(year[not_na]))[1]
@@ -2846,7 +2850,7 @@ interpolate_numpar <- function(
 
 #' Normalise a parameter interpolation rule for `interpolate_numpar()`
 #'
-#' The canonical tokens are `back`/`inter`/`forth`; `.interp_rule_aliases`
+#' The canonical tokens are `back`/`inter`/`prev`/`next`/`forw`; `.interp_rule_aliases`
 #' (R/class-parameter.R) lists the spellings accepted for each, and both doors
 #' into a rule -- `newParameter()` and `settings@interpolation` -- normalise to
 #' canonical, so a stored rule is always in that form. An empty/`NA` rule falls
@@ -2876,7 +2880,7 @@ interpolate_numpar <- function(
 #' When the column is ENTIRELY NA, `unfold_parameters()` materialises it late
 #' and cheaply. When it carries a MIX of NA and named members, the NA rows used
 #' to survive as their own `set_cols` tuple: a parallel series that anchored
-#' nothing (so `back.inter.forth` back-filled over it) and was then dropped as
+#' nothing (so `back.inter.forw` back-filled over it) and was then dropped as
 #' all-default. Expanding per row restores the contract, and taking the member
 #' sets from `.fold_member_sets()` -- the same source the fully-NA path uses --
 #' keeps the two spellings of "all regions" in agreement by construction.

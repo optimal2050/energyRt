@@ -135,7 +135,7 @@ panels:
         short: right-hand side where `rhs` has no row
       - slot: interpolation
         class: constraint
-        short: '`"inter"` (default), `"back.inter.forth"`, ...: how `rhs` fills years'
+        short: '`"inter"` (default), `"back.inter.forw"`, ...: how `rhs` fills years'
       - slot: misc
         class: constraint
         short: free list

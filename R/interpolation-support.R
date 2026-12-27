@@ -189,8 +189,8 @@
         # canonical tokens: the rule was normalised at the door
         rtok <- strsplit(.normalise_interp_rule(rule), ".", fixed = TRUE)[[1]]
         back <- "back" %in% rtok
-        forth <- "forth" %in% rtok
-        inter <- "inter" %in% rtok
+        forw <- "forw" %in% rtok
+        between <- intersect(c("inter", "prev", "next"), rtok)
         ## Group by similiarity
         for (ee in seq(along = f1)[!f1]) {
           ll <- ee
@@ -201,23 +201,25 @@
             hm <- (1:nr)[!is.na(hh)][1]
             if (back) hh[1:(hm - 1)] <- hh[hm] else hh[1:(hm - 1)] <- defVal
           }
-          # Forth
+          # Forw
           if (is.na(hh[nr])) {
             hm <- max((1:nr)[!is.na(hh)])
-            if (forth) hh[(hm + 1):nr] <- hh[hm] else hh[(hm + 1):nr] <- defVal
+            if (forw) hh[(hm + 1):nr] <- hh[hm] else hh[(hm + 1):nr] <- defVal
           }
           # Inter
           if (any(is.na(hh))) {
-            if (!inter) {
+            if (!length(between)) {
               hh[is.na(hh)] <- defVal
             } else {
               hm <- is.na(hh)
               bg <- (1:(nr - 1))[hm[-1] & !hm[-nr]]
               en <- (2:nr)[!hm[-1] & hm[-nr]]
               for (i in seq(along = bg)) {
-                hh[bg[i]:en[i]] <- seq(hh[bg[i]], hh[en[i]],
-                  length.out = en[i] - bg[i] + 1
-                )
+                n <- en[i] - bg[i] + 1
+                hh[bg[i]:en[i]] <- switch(between,
+                  inter = seq(hh[bg[i]], hh[en[i]], length.out = n),
+                  prev = c(rep(hh[bg[i]], n - 1), hh[en[i]]),
+                  "next" = c(hh[bg[i]], rep(hh[en[i]], n - 1)))
               }
             }
           }

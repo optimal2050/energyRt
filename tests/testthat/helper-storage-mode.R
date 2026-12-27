@@ -74,7 +74,7 @@ sm_cap <- function(rhs = 1e6) {
     for.each = data.frame(year = c(2025L, 2030L, 2035L), comm = "CO2"),
     term1 = list(variable = "vEmsFuelTot"),
     rhs = data.frame(year = c(2025L, 2035L), rhs = c(rhs, rhs)),
-    defVal = 1e10, replace_zerros = NULL, interpolation = "inter.forth")
+    defVal = 1e10, replace_zerros = NULL, interpolation = "inter.forw")
 }
 
 # The pair under test. ONE interpolation, then the same scenario saved with

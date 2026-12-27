@@ -91,7 +91,7 @@ test_that("any accepted rule spelling works and is normalised on read", {
   te <- ol_tech("A")
   te@interpolation$af.up <- "bwd.mid.fwd"
   ov <- energyRt:::.object_overrides(te)
-  expect_equal(ov$interpolation[ov$key == "af.up"], "back.inter.forth")
+  expect_equal(ov$interpolation[ov$key == "af.up"], "back.inter.forw")
   te@interpolation$af.up <- "nonsense"
   expect_error(energyRt:::.object_overrides(te))
 })

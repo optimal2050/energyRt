@@ -152,7 +152,7 @@ test_that("apply_targets warns rather than silently dropping or over-binding", {
   expect_warning(apply_targets(mod, mk(c(2020, 2099), c(5, 5)), h),
                  "not\\s+milestones")
   # a target set stopping short of the horizon end still binds every later
-  # milestone, because inter.forth forward-fills the last anchor
+  # milestone, because inter.forw forward-fills the last anchor
   expect_warning(apply_targets(mod, mk(2020, 5), h), "forward-filled")
   # a process the model does not contain
   expect_warning(apply_targets(mod, mk(2020, 5) |>

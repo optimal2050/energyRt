@@ -527,7 +527,7 @@ NULL
 # `base_year_capacity = "fixed"` says the observed years' fleet is data, so
 # nothing may be built in them. That is NOT a bound: `ncap.up = 0` in a
 # capacity table is a statement about one year placed in a series, and
-# `pTechNewCap`'s upper bound interpolates `inter.forth`, which carries the
+# `pTechNewCap`'s upper bound interpolates `inter.forw`, which carries the
 # last declared value to the end of the horizon -- so the pin reaches every
 # later year as well. The forward carry is intentional for a declared ceiling;
 # the pin is what does not belong in the data.

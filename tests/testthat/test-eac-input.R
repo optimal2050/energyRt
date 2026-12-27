@@ -31,7 +31,7 @@ test_that("a supplied eac is used verbatim, ignoring invcost and wacc", {
 test_that("supplied and computed values coexist, the supplied one winning", {
   skip_if_no_solver()
   # ECOA hands over its annuity; EGAS lets the model compute one. Note the
-  # precedence is per ROW, and `back.inter.forth` fills a supplied value across
+  # precedence is per ROW, and `back.inter.forw` fills a supplied value across
   # every year, so a partially-specified `eac` for ONE process wins outright --
   # the coexistence to test is across processes.
   mod <- rt_model(invcost = data.frame(invcost = 1000, eac = 42),

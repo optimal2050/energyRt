@@ -60,7 +60,7 @@ setClass("demand",
     # `pDemScale`, multiplied with `pDemand` in `eqDemInp`, so the demand table
     # is the same in every year and folds to one copy (`fold = "year"`).
     # Interpolated
-    # `back.inter.forth`: linear between the years declared here, constant
+    # `back.inter.forw`: linear between the years declared here, constant
     # beyond them, and 1 where the slot says nothing.
     #
     # The demand of a year is the table at that year times the scale of that

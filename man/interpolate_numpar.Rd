@@ -21,8 +21,9 @@ interpolate_numpar(
 all columns except \code{value_col} are used}
 
 \item{int_rule}{interpolation rule, default is "inter" (linear interpolation
-between years). Other options are "forw" (forward fill) and "back"
-(backward fill) of the last or first value respectively.}
+between years). "prev" and "next" take the previous or the next given value
+instead. "forw" (forward fill) and "back" (backward fill) extend the last or
+the first value beyond the given years.}
 
 \item{def_val}{default value for the parameter, if not provided, NA values
 will be returned for missing years not covered by the interpolation rule.}

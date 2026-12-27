@@ -39,7 +39,7 @@ An S4 class to declare a demand in the model
 
 \item{\code{scale}}{data.frame. A multiplier on \verb{@demand}, by year and region: the demand of a year is the demand table times the scale of that year. It is a model parameter of its own, \code{pDemScale}, multiplied with \code{pDemand} in the demand equation, so an hourly demand table is the same in every year and \code{interpolate_model(fold = "year")} stores it once.
 The rule is a plain product: the demand table at a year times the scale of that year. The table may name no year, and is then the same in every year, or years of its own, interpolated by its own rule. A table that already carries the growth of the demand over the years needs no scale, and one given on top multiplies it again.
-The scale is interpolated \code{back.inter.forth}: linear between the years declared here and constant beyond them. Declaring 1.1 at 2030 and 1.5 at 2050 gives 1.3 at 2040, and a scale at a single year applies to the whole horizon. Where the slot says nothing the scale is 1.
+The scale is interpolated \code{back.inter.forw}: linear between the years declared here and constant beyond them. Declaring 1.1 at 2030 and 1.5 at 2050 gives 1.3 at 2040, and a scale at a single year applies to the whole horizon. Where the slot says nothing the scale is 1.
 \verb{@units} says which side carries the measure. With \code{units$comm} set and \code{units$scale} empty, \verb{@demand} is in the commodity's unit and the scale is a plain multiplier, 1.0 then 1.1 then 1.3. With \code{units$scale} set and \code{units$comm} empty, \verb{@demand} is a dimensionless shape and the scale carries the level, 100 then 110 then 130 GWh. Both are amounts per timeslice.
 The slot has no \code{timeslice} column, and one that is given is an error: it scales a level and does not re-shape a year.
 
@@ -90,7 +90,7 @@ Note the commodity's own \verb{@geoframe} is a different question: a commodity b
 
 \item{\code{defVal}}{data.frame. Optional per-object override of a parameter's DEFAULT, keyed by the short column name the value is written under -- \code{defVal$af.up <- 1} on a technology, \code{defVal$wval <- 3} on a weather series. Empty by default, and one column per override. A parameter name also works and is resolved (\code{pTechAf.up}, or \code{pTechAf} for both bounds). A key that names no column or parameter of this class is an error, not a silent no-op. This is the last of three layers: the catalogue (\code{data-raw/parameters.yml}), then \code{config@defVal}, then this; a value equal to what the layer before it says records nothing.}
 
-\item{\code{interpolation}}{data.frame. Optional per-object override of a parameter's INTERPOLATION RULE, keyed exactly as \code{defVal} above: \code{interpolation$af.up <- "inter"}. Any accepted spelling of a rule works and is normalised, so \code{bwd.mid.fwd} is \code{back.inter.forth}. The override applies to THIS object's rows only: every other object of the class keeps the rule the catalogue or \code{config} gives it.}
+\item{\code{interpolation}}{data.frame. Optional per-object override of a parameter's INTERPOLATION RULE, keyed exactly as \code{defVal} above: \code{interpolation$af.up <- "inter"}. Any accepted spelling of a rule works and is normalised, so \code{bwd.mid.fwd} is \code{back.inter.forw}. The override applies to THIS object's rows only: every other object of the class keeps the rule the catalogue or \code{config} gives it.}
 
 \item{\code{misc}}{list. Optional list of additional information.}
 }}

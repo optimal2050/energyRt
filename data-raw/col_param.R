@@ -74,7 +74,7 @@ for (nm in names(p)) {
   dv <- suppressWarnings(as.numeric(unlist(e$defVal)))
   rule <- e$interpolation
   cols <- if (identical(e$type, "bounds") || length(dv) >= 2) {
-    r1 <- if (length(rule) >= 1) rule[[1]] else "back.inter.forth"
+    r1 <- if (length(rule) >= 1) rule[[1]] else "back.inter.forw"
     r2 <- if (length(rule) >= 2) rule[[2]] else r1
     list(c(co = paste0(co, ".lo"), bound = "lo", rule = r1, dv = dv[1]),
          c(co = paste0(co, ".up"), bound = "up", rule = r2,

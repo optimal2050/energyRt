@@ -253,7 +253,7 @@ newCosts <- function(
     }
     xx <- newParameter(paste0("pCosts", stm@name), mult_sets, "numpar",
       defVal = 0,
-      interpolation = "back.inter.forth", colName = "value"
+      interpolation = "back.inter.forw", colName = "value"
     )
     yy <- .interp_numpar(stm@mult, "value", xx, approxim2)
     prec@parameters[[xx@name]] <- .dat2par(xx, yy)

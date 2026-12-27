@@ -29,6 +29,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * Commodities, processes, constraints and other declared objects print, at the prompt too, as the tables that carry data: the columns in use, five first and five last rows, and the names of the unused columns below. `print(x, full = TRUE)` shows every slot and column, `show_defaults = TRUE` the default values of the unused ones. `format = "tree"` prints the slots, columns and values as a coloured tree, `format = "summary"` one line per slot; the option `print_format` sets the format, at the prompt too. A table is cut above `n` rows; `n` had no effect before.
 * `draw()` takes a commodity, a circle with its unit, `timeframe`, `geoframe` and `limtype`, its aggregated commodities and its emissions, and a weather, a rectangle pointed on the right with its unit, `timeframe`, `geoframe`, the range of `wval`, its regions, weather years and years. `cluster =` picks a tier of either.
+* Interpolation rules gain `prev` and `next`: the years between given ones take the previous or the next value, `interpolation = "back.prev.forw"`, instead of a linear step.
 * Process specs carry weather on efficiencies, storage targets, trade weather, `afs` bounds and capacity links to an auxiliary commodity, `units` of a storage and a trade, `geoframe` and `shared_activity`; `process_to_spec()` wrote some of them into a spec that did not read back and dropped the others.
 * `process_designer()` offers the `draw()` options: label size, brackets and the combustion mark of a technology, the route or region of a trade, the cluster axis.
 * `levcost()` of a solved scenario without a process name returns the cost of the system by component, region and process; its discounted total is `vObjective`. With `comm`, it is the average cost of supplying a commodity, or several together, or (`scope = "system"`) the whole cost per unit of it.
@@ -110,7 +111,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * `interpolate_model(fold = )` takes `"wyear"`: `pWeather` keeps one row instead of one per weather year where every series is the same in each of them.
 * A geoscale now supplies the region set: with `geoscale =` attached and no `region =`, `config@region` takes the members of the geoscale's finest geoframe, the way a calendar supplies the timeslices and a horizon the years. An explicit `region` wins, and clearing the geoscale does not clear the regions. A one-geoframe `geoscale_from_leaftable()` is therefore a flat region declaration, and neither constructor needs geometry.
 
-* `demand@growth` scales a demand by year and region: the base-year shape times a factor per milestone, interpolated `back.inter.forth` like the demand itself and 1 where nothing is declared. `@units` says which side carries the measure, and the factor reaches no solver.
+* `demand@growth` scales a demand by year and region: the base-year shape times a factor per milestone, interpolated `back.inter.forw` like the demand itself and 1 where nothing is declared. `@units` says which side carries the measure, and the factor reaches no solver.
 
 * `plot_demand(style = "area")` applies `demand@growth`, so the annual band is the level the LP solves and the factor's own years extend the axis. The model report gains the chart beside the demand heatmaps, and a demand datasheet gains its growth table.
 
@@ -979,6 +980,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   the same region and timeslice (hourly matching, not unbundling).
 
 ## Breaking changes
+
+* The interpolation token `forth` is now `forw`: `back.inter.forth` is stored and printed as `back.inter.forw`. `forth` is still accepted wherever a rule is given.
 
 * `levcost(fuel_costs = )` is now `price`, for any input of any process, and goes before the supplies of `repo` or the model. The old name is an error.
 

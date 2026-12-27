@@ -471,7 +471,7 @@ class:
         Optional per-object override of a parameter's INTERPOLATION RULE,
         keyed exactly as `defVal` above: `interpolation$af.up <- "inter"`.
         Any accepted spelling of a rule works and is normalised, so
-        `bwd.mid.fwd` is `back.inter.forth`. The override applies to THIS
+        `bwd.mid.fwd` is `back.inter.forw`. The override applies to THIS
         object's rows only: every other object of the class keeps the rule
         the catalogue or `config` gives it.
     misc:
@@ -556,7 +556,7 @@ class:
         table that already carries the growth of the demand over the years
         needs no scale, and one given on top multiplies it again.
 
-        The scale is interpolated `back.inter.forth`: linear between the
+        The scale is interpolated `back.inter.forw`: linear between the
         years declared here and constant beyond them. Declaring 1.1 at 2030
         and 1.5 at 2050 gives 1.3 at 2040, and a scale at a single year
         applies to the whole horizon. Where the slot says nothing the scale
@@ -707,7 +707,7 @@ class:
         Optional per-object override of a parameter's INTERPOLATION RULE,
         keyed exactly as `defVal` above: `interpolation$af.up <- "inter"`.
         Any accepted spelling of a rule works and is normalised, so
-        `bwd.mid.fwd` is `back.inter.forth`. The override applies to THIS
+        `bwd.mid.fwd` is `back.inter.forw`. The override applies to THIS
         object's rows only: every other object of the class keeps the rule
         the catalogue or `config` gives it.
     misc:
@@ -1476,7 +1476,7 @@ class:
         Optional per-object override of a parameter's INTERPOLATION RULE,
         keyed exactly as `defVal` above: `interpolation$af.up <- "inter"`.
         Any accepted spelling of a rule works and is normalised, so
-        `bwd.mid.fwd` is `back.inter.forth`. The override applies to THIS
+        `bwd.mid.fwd` is `back.inter.forw`. The override applies to THIS
         object's rows only: every other object of the class keeps the rule
         the catalogue or `config` gives it.
     misc:
@@ -2398,7 +2398,7 @@ class:
         Optional per-object override of a parameter's INTERPOLATION RULE,
         keyed exactly as `defVal` above: `interpolation$af.up <- "inter"`.
         Any accepted spelling of a rule works and is normalised, so
-        `bwd.mid.fwd` is `back.inter.forth`. The override applies to THIS
+        `bwd.mid.fwd` is `back.inter.forw`. The override applies to THIS
         object's rows only: every other object of the class keeps the rule
         the catalogue or `config` gives it.
     misc:
@@ -3048,7 +3048,7 @@ class:
         Optional per-object override of a parameter's INTERPOLATION RULE,
         keyed exactly as `defVal` above: `interpolation$af.up <- "inter"`.
         Any accepted spelling of a rule works and is normalised, so
-        `bwd.mid.fwd` is `back.inter.forth`. The override applies to THIS
+        `bwd.mid.fwd` is `back.inter.forw`. The override applies to THIS
         object's rows only: every other object of the class keeps the rule
         the catalogue or `config` gives it.
     misc:
@@ -3442,7 +3442,7 @@ class:
         Optional per-object override of a parameter's INTERPOLATION RULE,
         keyed exactly as `defVal` above: `interpolation$af.up <- "inter"`.
         Any accepted spelling of a rule works and is normalised, so
-        `bwd.mid.fwd` is `back.inter.forth`. The override applies to THIS
+        `bwd.mid.fwd` is `back.inter.forw`. The override applies to THIS
         object's rows only: every other object of the class keeps the rule
         the catalogue or `config` gives it.
     misc:
@@ -3675,7 +3675,7 @@ class:
         Optional per-object override of a parameter's INTERPOLATION RULE,
         keyed exactly as `defVal` above: `interpolation$af.up <- "inter"`.
         Any accepted spelling of a rule works and is normalised, so
-        `bwd.mid.fwd` is `back.inter.forth`. The override applies to THIS
+        `bwd.mid.fwd` is `back.inter.forw`. The override applies to THIS
         object's rows only: every other object of the class keeps the rule
         the catalogue or `config` gives it.
     misc:
@@ -3819,7 +3819,7 @@ class:
         Optional per-object override of a parameter's INTERPOLATION RULE,
         keyed exactly as `defVal` above: `interpolation$af.up <- "inter"`.
         Any accepted spelling of a rule works and is normalised, so
-        `bwd.mid.fwd` is `back.inter.forth`. The override applies to THIS
+        `bwd.mid.fwd` is `back.inter.forw`. The override applies to THIS
         object's rows only: every other object of the class keeps the rule
         the catalogue or `config` gives it.
     misc:
@@ -3856,11 +3856,13 @@ class:
       type: character
       description: >
         Interpolation rule for the constraint. Recognized values, any combination
-        of "back", "inter", "forth", e.g., "back.inter" or "forth.inter",
-        indicating the direction of interpolation.
+        of "back", "forw" and one of "inter", "prev", "next", e.g.,
+        "back.inter" or "prev.forw".
         The default value is "inter", meaning that the interpolation is done
-        for years between the specified values. The "back" and "forth" values
-        induce backward and forward interpolation of the `rhs` values, respectively.
+        for years between the specified values; "prev" and "next" give those
+        years the previous or the next specified value instead. "back" and
+        "forw" extend the first and the last `rhs` value to the years before
+        and after them.
     lhs:
       type: list
       description: >
@@ -4167,7 +4169,7 @@ class:
         Optional per-object override of a parameter's INTERPOLATION RULE,
         keyed exactly as `defVal` above: `interpolation$af.up <- "inter"`.
         Any accepted spelling of a rule works and is normalised, so
-        `bwd.mid.fwd` is `back.inter.forth`. The override applies to THIS
+        `bwd.mid.fwd` is `back.inter.forw`. The override applies to THIS
         object's rows only: every other object of the class keeps the rule
         the catalogue or `config` gives it.
     misc:
@@ -4367,7 +4369,7 @@ class:
         Optional per-object override of a parameter's INTERPOLATION RULE,
         keyed exactly as `defVal` above: `interpolation$af.up <- "inter"`.
         Any accepted spelling of a rule works and is normalised, so
-        `bwd.mid.fwd` is `back.inter.forth`. The override applies to THIS
+        `bwd.mid.fwd` is `back.inter.forw`. The override applies to THIS
         object's rows only: every other object of the class keeps the rule
         the catalogue or `config` gives it.
     misc:
@@ -4836,17 +4838,17 @@ class:
     interpolation:
       type: character
       description: >
-        Interpolation rule for a numeric parameter across years: any
-        combination of the three directions `back` (extrapolate backward from
-        the earliest anchor), `inter` (interpolate between anchors) and
-        `forth` (extrapolate forward from the latest), joined by dots --
-        `back.inter.forth`, `inter.forth`, `inter`. That spelling is canonical
+        Interpolation rule for a numeric parameter across years: `back`
+        (extrapolate backward from the earliest anchor), one of `inter`
+        (linear between anchors), `prev` (the previous anchor's value) and
+        `next` (the next anchor's value), and `forw` (extrapolate forward
+        from the latest), any of them, joined by dots --
+        `back.inter.forw`, `back.prev.forw`, `inter`. That spelling is canonical
         and is what gets stored. The short symmetric spellings are accepted
         wherever a rule is given and normalised to it: `bwd` for `back`, `int`
-        or `mid` for `inter`, `fwd` (also `forw`, `frw`) for `forth`, so
-        `bwd.mid.fwd` and `back.inter.forth` are the same rule. An unknown
-        token is an error. An empty rule interpolates between anchors and
-        extrapolates past neither.
+        or `mid` for `inter`, `fwd` (also `forth`, `frw`) for `forw`, so
+        `bwd.mid.fwd` and `back.inter.forw` are the same rule. An unknown
+        token is an error. An empty rule fills no year.
     inClass:
       type: character
       description: >

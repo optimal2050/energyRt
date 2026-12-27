@@ -46,7 +46,7 @@ explicit, so a zero right-hand side reaches the solver as \code{0}.}
 
 \item{defVal}{numeric. The default value for the rhs. It is recommended to set the default value for the rhs of every constraint to avoid unexpected behavior. If not specified, the default value is 0, and the warning is issued.}
 
-\item{interpolation}{character. Interpolation rule for the constraint. Recognized values, any combination of "back", "inter", "forth", e.g., "back.inter" or "forth.inter", indicating the direction of interpolation. The default value is "inter", meaning that the interpolation is done for years between the specified values. The "back" and "forth" values induce backward and forward interpolation of the \code{rhs} values, respectively.}
+\item{interpolation}{character. Interpolation rule for the constraint. Recognized values, any combination of "back", "forw" and one of "inter", "prev", "next", e.g., "back.inter" or "prev.forw". The default value is "inter", meaning that the interpolation is done for years between the specified values; "prev" and "next" give those years the previous or the next specified value instead. "back" and "forw" extend the first and the last \code{rhs} value to the years before and after them.}
 
 \item{replace_zerros}{deprecated, \code{NULL}. Zeros no longer need replacing;
 a value here substitutes it in \code{rhs} and in a zero \code{defVal} as before,

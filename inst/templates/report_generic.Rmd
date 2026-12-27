@@ -319,7 +319,7 @@ if (!is.null(tidy_costs) && nrow(tidy_costs) > 0) {
     # vintage would fake a cross-vintage time series. Each vintage's segment
     # spans the years where the cost APPLIES -- invcost over the vintage's
     # investment window (start..end), O&M over its potential lifespan
-    # (start .. end + olife - 1) -- with back.inter.forth interpolation
+    # (start .. end + olife - 1) -- with back.inter.forw interpolation
     # (linear inside, constant beyond), matching the model.
     vd  <- params$vintage_df
     fin <- function(x) x[is.finite(x)]

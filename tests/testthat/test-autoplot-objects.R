@@ -263,7 +263,7 @@ test_that("the parameter registry is populated and aliased", {
   expect_gt(length(mp), 50L)
   cost <- mp[[paste("supply", "supply", "cost", sep = "\r")]]
   expect_identical(cost$param, "pSupCost")
-  expect_identical(cost$rule, "back.inter.forth")
+  expect_identical(cost$rule, "back.inter.forw")
   expect_identical(cost$defVal, 0)
   ava <- mp[[paste("supply", "supply", "ava.up", sep = "\r")]]
   expect_identical(ava$param, "pSupAva")
