@@ -128,9 +128,9 @@ test_that("family commodity: an aggregate finer than its member is an error", {
     "`timeframe`.*\"GHG\" \\(SEASON\\) adds up \"CO2\" \\(ANNUAL\\)")
 })
 
-# One plant in region A, one declared at the nation P, at least 5 of output
-# each. CO2 = 30 * 0.09 = 2.7, GHG = 5.4, tax 5 per unit = 27.
-cm_agg_geo <- function(member, total) {
+# A plant at each of `at`, regions or the nation P, at least 5 of output each.
+# CO2 = 30 * 0.09 = 2.7, GHG = 5.4, tax 5 per unit = 27.
+cm_agg_geo <- function(member, total, at = c("A", "P")) {
   plant <- function(r) {
     newTechnology(paste0("ECOA_", r), region = r,
                   input = list(comm = "COA", combustion = 1),
@@ -154,7 +154,7 @@ cm_agg_geo <- function(member, total) {
       newTax("TGHG", comm = "GHG", tax = data.frame(out = 5)),
       newSupply("SUP", commodity = "COA", region = "P",
                 supply = data.frame(cost = 1)),
-      plant("A"), plant("P"), share("A"), share("P"),
+      plant(at[1]), plant(at[2]), share(at[1]), share(at[2]),
       newDemand("DEM", commodity = "ELC", region = "P",
                 demand = data.frame(demand = 30))),
     calendar = newCalendar(
@@ -170,12 +170,14 @@ cm_agg_geo <- function(member, total) {
 test_that("family commodity: an aggregate is computed at its own geoframe", {
   skip_if_no_solver()
   for (member in c("region", "nation")) {
+    # a plant at the nation needs its emission balanced there
+    at <- if (member == "region") c("A", "B") else c("A", "P")
     scen <- suppressMessages(suppressWarnings(interpolate_model(
-      cm_agg_geo(member, "nation"), name = "cm_agg_geo", overwrite = TRUE)))
+      cm_agg_geo(member, "nation", at), name = "cm_agg_geo", overwrite = TRUE)))
     expect_setequal(as.character(ff_param(scen, "mAggOut")$region), "P")
     scen <- .fork_solve(scen, solver_options$glpk)
     expect_true(verify_solution(scen)$ok, label = member)
-    # the plant at the nation counts, and the one in the region counts once
+    # every plant counts once, at the nation or in a region
     expect_equal(ff_solution_sum(scen, "vAggOutTot"), 5.4,
                  tolerance = 1e-6, label = member)
     expect_equal(.fork_objective(scen), 30 + 27, tolerance = 1e-4,

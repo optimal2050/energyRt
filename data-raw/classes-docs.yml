@@ -102,6 +102,8 @@ class:
       description: >
         Emissions factors related to the commodity consumption
         (if "combustion" parameter of a technology which consumes the commodity is > 0).
+        The emission is released where and when the fuel is burnt, so its own
+        `timeframe` and `geoframe` must be those of the process, or coarser.
       columns:
         cluster:
           type: character

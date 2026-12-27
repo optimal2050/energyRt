@@ -11,14 +11,16 @@
 # the sub-regions into the nation.
 # =========================================================================== #
 
-es_model <- function(name, co2_frame = "nation", tax = NULL) {
+es_model <- function(name, co2_frame = "nation", tax = NULL,
+                     plant = c("R1", "R2"), co2_time = "ANNUAL",
+                     struct = list(ANNUAL = "ANNUAL")) {
   gs <- geoscales::geoscale_from_leaftable(
     data.frame(nation = "NAT", region = c("R1", "R2")),
     geoframes = c("nation", "region"), key = "region", name = paste0("gs_", name))
-  cal <- newCalendar(timetable = make_timetable(struct = list(ANNUAL = "ANNUAL")),
+  cal <- newCalendar(timetable = make_timetable(struct = struct),
                      name = paste0("cal_", name))
-  co2 <- if (is.na(co2_frame)) newCommodity("CO2", timeframe = "ANNUAL") else
-    newCommodity("CO2", timeframe = "ANNUAL", geoframe = co2_frame)
+  co2 <- if (is.na(co2_frame)) newCommodity("CO2", timeframe = co2_time) else
+    newCommodity("CO2", timeframe = co2_time, geoframe = co2_frame)
   objs <- list(
     co2,
     newCommodity("COA", timeframe = "ANNUAL", geoframe = "nation",
@@ -27,9 +29,10 @@ es_model <- function(name, co2_frame = "nation", tax = NULL) {
     newSupply("SUP_COA", commodity = "COA", region = "NAT",
               supply = data.frame(region = "NAT", cost = 1)),
     newTechnology("ECOA", input = list(comm = "COA", combustion = 1),
-                  output = list(comm = "ELC"), region = c("R1", "R2"),
+                  output = list(comm = "ELC"), region = plant,
                   ceff = data.frame(comm = "COA", cinp2use = 1),
-                  capacity = data.frame(region = c("R1", "R2"), stock = 50, cap.up = 50),
+                  capacity = data.frame(region = plant, stock = 100 / length(plant),
+                                        cap.up = 100 / length(plant)),
                   cap2act = 1),
     newDemand("DEM_ELC", commodity = "ELC", region = "NAT",
               demand = data.frame(region = "NAT", demand = 80)))
@@ -80,4 +83,21 @@ test_that("a CO2 tax at the nation prices the sub-region plants' emissions", {
   expect_true(verify_solution(scen)$ok)
   # fuel 80 x 1 + emissions 40 t x 10
   expect_equal(.fork_objective(scen), 80 + 400, tolerance = 1e-6)
+})
+
+# @covers mTechEmsFuel mEmsFuelTot depth=I
+test_that("an emission above the level it is balanced at is an error", {
+  skip_if_not_installed("geoscales")
+  seasons <- list(ANNUAL = "ANNUAL", SEASON = c("WIN", "SUM"))
+  # the plant at the nation, CO2 balanced by region
+  expect_error(es_interp(es_model("es_up", co2_frame = NA, plant = "NAT"), "es_up"),
+               "geoframe.*ECOA emits \"CO2\" at NAT \\(nation\\), balanced by region")
+  # an annual plant, CO2 balanced by season
+  expect_error(es_interp(es_model("es_upt", co2_time = "SEASON", struct = seasons),
+                         "es_upt"),
+               "timeframe.*ECOA emits \"CO2\" at ANNUAL, balanced by SEASON")
+  # at the same level, or a coarser one, it is counted
+  te <- as.data.frame(.gds(es_interp(es_model("es_same", plant = "NAT"), "es_same"),
+                           "mTechEmsFuel"))
+  expect_equal(unique(as.character(te$region)), "NAT")
 })

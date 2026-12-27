@@ -61,7 +61,7 @@ There is deliberately no \code{region} column: a commodity has no \code{region} 
 }
 }}
 
-\item{emis}{data.frame. Emissions factors related to the commodity consumption (if "combustion" parameter of a technology which consumes the commodity is > 0).
+\item{emis}{data.frame. Emissions factors related to the commodity consumption (if "combustion" parameter of a technology which consumes the commodity is > 0). The emission is released where and when the fuel is burnt, so its own \code{timeframe} and \code{geoframe} must be those of the process, or coarser.
 
 \describe{
 \item{cluster}{character. Tier this row applies to, NA for every tier. See the \code{cluster} slot: grades of one commodity differ in exactly this kind of data (carbon content, heat value), so a row may be shared or per tier.

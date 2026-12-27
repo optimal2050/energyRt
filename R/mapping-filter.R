@@ -689,6 +689,7 @@ map_mEmsFuelTot <- function(scen, fmp) {
   ems  <- merge0(effac, ti, by = "commp")
   keep <- intersect(c("tech", "comm", "commp", "region", "year", "timeslice"),
                     colnames(ems))
+  .check_emission_frames(scen, as.data.frame(ems)[, keep, drop = FALSE])
   # an emission belongs to the plant's own region, as its fuel input does:
   # reachability within the emission commodity's balancing cell, not mCommReg's
   # own regions (CO2 balanced at the nation is in mCommReg at the nation only,
@@ -700,6 +701,70 @@ map_mEmsFuelTot <- function(scen, fmp) {
   tot <- .reduce_total_map(.reduce_sect(ems, c("comm", "region", "year", "timeslice")),
                            .gds(scen, "mCommTimesliceOrParent"))
   .set_map(scen, "mEmsFuelTot", tot, fmp)
+}
+
+# An emission lands where its fuel is burnt. At a region or a timeslice coarser
+# than the ones the emission is balanced at it would have to be split, and
+# unsplit it enters no balance: no tax and no limit would count it.
+#' @noRd
+.check_emission_frames <- function(scen, ems) {
+  cal <- scen@settings@calendar
+  h <- .scen_geo_hierarchy(scen)
+  tanc <- as.data.frame(cal@timeslice_ancestry)
+  axes <- list(
+    timeframe = list(
+      col = "timeslice", own = .gds(scen, "mCommTimeslice"), levels = cal@timeframes,
+      anc = data.frame(child = as.character(tanc$child),
+                       parent = as.character(tanc$parent))),
+    geoframe = list(
+      col = "region", own = .gds(scen, "mCommRegion"), levels = h$members,
+      anc = if (!is.null(h)) {
+        ranc <- .region_ancestry(scen)
+        data.frame(child = as.character(ranc$regionp),
+                   parent = as.character(ranc$region))
+      }))
+  level <- function(x, levels) {
+    hit <- vapply(levels, function(z) x %in% as.character(z), logical(1))
+    if (any(hit)) names(levels)[hit][1] else x
+  }
+  for (slot in names(axes)) {
+    ax <- axes[[slot]]
+    if (NROW(ax$own) == 0 || NROW(ax$anc) == 0) next
+    own <- data.frame(comm = as.character(ax$own$comm),
+                      cell = as.character(ax$own[[ax$col]]))
+    cells <- unique(data.frame(comm = as.character(ems$comm),
+                               cell = as.character(ems[[ax$col]])))
+    # cells above the emission's own ones
+    above <- merge(own[own$comm %in% cells$comm, ], ax$anc,
+                   by.x = "cell", by.y = "child")
+    above <- unique(data.frame(comm = above$comm, cell = above$parent,
+                               child = above$cell))
+    above <- above[!duplicated(above[, c("comm", "cell")]), , drop = FALSE]
+    above <- dplyr::anti_join(above, own, by = c("comm", "cell"))
+    bad <- dplyr::inner_join(cells, above, by = c("comm", "cell"))
+    if (nrow(bad) == 0) next
+    who <- unique(data.frame(tech = as.character(ems$tech),
+                             comm = as.character(ems$comm),
+                             cell = as.character(ems[[ax$col]])))
+    who <- dplyr::inner_join(who, bad, by = c("comm", "cell"))
+    who$at <- vapply(who$cell, level, character(1), ax$levels)
+    who$own <- vapply(who$child, level, character(1), ax$levels)
+    who <- who[!duplicated(who[, c("tech", "comm", "at")]), , drop = FALSE]
+    n <- nrow(who)
+    who <- utils::head(who, 5)
+    stop("Emissions at a ", slot, " coarser than the one they are balanced at ",
+         "would enter no balance:\n   ",
+         paste(sprintf('%s emits "%s" at %s, balanced by %s', who$tech, who$comm,
+                       ifelse(who$cell == who$at, who$cell,
+                              paste0(who$cell, " (", who$at, ")")), who$own),
+               collapse = "\n   "),
+         if (n > 5) paste0("\n   ... ", n - 5, " more") else "",
+         "\nSet the `", slot, "` of the emission to that of the process, or ",
+         "coarser: ", paste(unique(sprintf('newCommodity("%s", %s = "%s")',
+                                           who$comm, slot, who$at)),
+                            collapse = ", "), ".", call. = FALSE)
+  }
+  invisible(NULL)
 }
 
 # -- supply availability upper-bound domain -------------------------------- #
