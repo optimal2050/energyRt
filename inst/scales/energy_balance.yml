@@ -1,0 +1,316 @@
+# Template of the commodity and process scales: the energy balance.
+#
+# Read by getCommodityScale(), getProcessScale() and their setters. Copy the
+# file, edit it, and give its path as `template =`.
+#
+# Members are written without spaces, `label` is the readable name. The names of
+# categories, carriers and types are those of energypal's `carriers` palette,
+# the names of sectors and process types those of its `processes` palette.
+name: energy_balance
+desc: Energy balance
+
+commodity:
+  # What a commodity is. Only Energy has categories and carriers.
+  kind:
+    Energy: Energy
+    Emission: Emissions and losses
+    Resource: Resources and potentials
+    Service: Services
+    Material: Materials
+    Other: Other
+
+  # category > carrier > type
+  category:
+    FossilFuels:
+      label: Fossil fuels
+      carrier:
+        FossilCoal:
+          label: Coal
+          type: [Anthracite, Bituminous, SubBituminous, Lignite, Coke, Peat, OtherFossilCoal]
+        FossilOil:
+          label: Oil
+          type: [Crude, NGL, OilShaleAndSands, ResidualFuelOil, Diesel, MotorGasoline, JetFuel, LPG, SyntheticLiquids, OtherFossilOil]
+        FossilGas:
+          label: Natural gas
+          type: [ConventionalGas, ShaleGas, TightGas, LNG, AssociatedGas, OtherFossilGas]
+    Renewable:
+      label: Renewables
+      carrier:
+        Bioenergy:
+          label: Bioenergy
+          type: [SolidBiomass, Biogas, Ethanol, Biodiesel, Waste, OtherBioenergy]
+        Hydro: {label: Hydro}
+        Wind: {label: Wind}
+        Solar: {label: Solar}
+        Geothermal: {label: Geothermal}
+        Ocean: {label: Ocean}
+        OtherRenewables: {label: Other renewables}
+    Nuclear:
+      label: Nuclear
+      carrier:
+        Nuclear: {label: Nuclear}
+    Electricity:
+      label: Electricity
+      carrier:
+        Electricity: {label: Electricity}
+    Heat:
+      label: Heat
+      carrier:
+        Heat: {label: Heat}
+    Synthetic:
+      label: Hydrogen and derivatives
+      carrier:
+        Hydrogen:
+          label: Hydrogen
+          type: [GreenHydrogen, BlueHydrogen, GreyHydrogen, PinkHydrogen, TurquoiseHydrogen, BlackHydrogen, OtherHydrogen]
+        HydrogenBasedFuels:
+          label: Hydrogen-based fuels
+          type: [Ammonia, eMethane, eMethanol, eDiesel, eJetFuel, LOHC, OtherHydrogenBasedFuels]
+    Other:
+      label: Other energy
+      carrier:
+        Other: {label: Other}
+
+  # Units that settle the kind. `before` is read ahead of the names, `after`
+  # only when neither the name nor the description says anything.
+  unit:
+    before:
+      - {kind: Resource, dimension: Area}
+      - {kind: Service, pattern: '^(k|m|g|b|bn|million|billion)?[ -]*(p|t|v|pax|pass[a-z]*|ton[a-z]*|veh[a-z]*)[ .-]*km$'}
+    after:
+      - {kind: Energy, dimension: Energy}
+      - {kind: Material, dimension: Mass}
+
+  # Codes: compared with the whole name and, when nothing else answers, with
+  # its parts between `_`.
+  # The value is a kind, a carrier or a type.
+  code:
+    Electricity: [ELC, ELE, ELEC, EL, POWER]
+    Heat: [HEA, HEAT, HET, HTH, LTH, STEAM]
+    Hydrogen: [H2, HYDROGEN]
+    Ammonia: [NH3]
+    FossilCoal: [COA, COAL, HCO, HARDCOAL]
+    Lignite: [LIG, LIGNITE]
+    Coke: [COK, COKE]
+    FossilOil: [OIL, PET]
+    Crude: [CRD, CRUDE]
+    Diesel: [DSL, DIESEL, DST]
+    MotorGasoline: [GSL, GASOLINE, PETROL]
+    JetFuel: [JET, KER, KEROSENE, ATF]
+    ResidualFuelOil: [HFO, RFO]
+    LPG: [LPG]
+    FossilGas: [GAS, NG, NGA, CNG]
+    LNG: [LNG]
+    Bioenergy: [BIO, BIOMASS]
+    SolidBiomass: [WOOD, PELLETS]
+    Biogas: [BGS, BIOGAS]
+    Ethanol: [ETH, ETHANOL]
+    Biodiesel: [BDL, BIODIESEL]
+    Waste: [WST, WASTE, MSW]
+    Hydro: [HYD, HYDRO]
+    Wind: [WIN, WIND]
+    Solar: [SOL, SOLAR]
+    Geothermal: [GEO, GEOTHERMAL]
+    Nuclear: [NUC, NUCLEAR, URN, URANIUM]
+    Emission: [CO2, CO2E, CH4, N2O, NOX, SO2, SOX, PM, PM10, PM25, GHG]
+    Resource: [LAND, WAT, WATER]
+
+  # Words looked for in the description, in this order; the first that is there
+  # decides. Regular expressions, case ignored.
+  word:
+    - {pattern: '\bsinks?\b|\bsequestration\b|\b(carbon|CO2) storage\b|\bstored CO2\b', is: Resource}
+    - {pattern: '\bammonia\b', is: Ammonia}
+    - {pattern: '\bhydrogen\b', is: Hydrogen}
+    - {pattern: '\bbio-?fuels?\b', is: Bioenergy}
+    - {pattern: '\bbio-?gas\b', is: Biogas}
+    - {pattern: '\bbio-?diesel\b', is: Biodiesel}
+    - {pattern: '\bbio-?(mass|energy)\b|\bwood\b', is: Bioenergy}
+    - {pattern: '\bwaste\b', is: Waste}
+    - {pattern: '\blignite\b|\bbrown coal\b', is: Lignite}
+    - {pattern: '\bcoke\b', is: Coke}
+    - {pattern: '\bcoal\b', is: FossilCoal}
+    - {pattern: '\bLNG\b|\bliquefied natural gas\b', is: LNG}
+    - {pattern: '\bLPG\b|\bliquefied petroleum gas\b', is: LPG}
+    - {pattern: '\bnatural gas\b|\bCNG\b|\bmethane\b|\bgas-fired\b', is: FossilGas}
+    - {pattern: '\bgasoline\b|\bpetrol\b', is: MotorGasoline}
+    - {pattern: '\bdiesel\b', is: Diesel}
+    - {pattern: '\bkerosene\b|\bjet fuel\b', is: JetFuel}
+    - {pattern: '\bcrude\b', is: Crude}
+    - {pattern: '\boil\b|\bpetroleum\b', is: FossilOil}
+    - {pattern: '\bethanol\b', is: Ethanol}
+    - {pattern: '\bnuclear\b|\buranium\b', is: Nuclear}
+    - {pattern: '\bgeothermal\b', is: Geothermal}
+    - {pattern: '\bsolar\b|\bphotovoltaics?\b|\bPV\b', is: Solar}
+    - {pattern: '\bwind\b', is: Wind}
+    - {pattern: '\bhydro|\briver\b|\breservoir inflow\b', is: Hydro}
+    - {pattern: '\btidal\b|\bwave energy\b', is: Ocean}
+    - {pattern: '\brenewable', is: OtherRenewables}
+    - {pattern: '\belectric', is: Electricity}
+    - {pattern: '\bheat', is: Heat}
+    - {pattern: '\bemissions?\b|\bcarbon dioxide\b|\bCO2\b|\bgreenhouse\b', is: Emission}
+    - {pattern: '\bland\b|\bwater\b', is: Resource}
+    - {pattern: '\bpassengers?\b|\bfreight\b|\bmobility\b|\blighting\b|\bcooking\b', is: Service}
+
+process:
+  # The rows of the balance: block > flow.
+  block:
+    Supply:
+      label: Supply
+      flow:
+        Production: Production
+        Imports: Imports
+        Exports: Exports
+    Transformation:
+      label: Transformation
+      flow:
+        ElectricityPlants: Electricity plants
+        CHPPlants: Combined heat and power
+        HeatPlants: Heat plants
+        HydrogenPlants: Hydrogen production
+        FuelPlants: Fuel production
+        Storage: Storage
+    Transfers:
+      label: Transfers
+      flow:
+        Transmission: Transmission
+        Conversion: Conversion within a carrier
+    FinalConsumption:
+      label: Final consumption
+      flow:
+        Industry: Industry
+        Transport: Transport
+        Buildings: Buildings
+        Agriculture: Agriculture
+        NotSpecified: Not specified
+    Unserved:
+      label: Unserved
+      flow:
+        Unserved: Unserved
+    NonEnergy:
+      label: Outside the balance
+      flow:
+        Resources: Resources and potentials
+        Services: Services
+        Infrastructure: Infrastructure
+        Materials: Materials
+        Emissions: Emissions and capture
+    Other:
+      label: Other
+      flow:
+        Other: Other
+
+  # The flow of a class, for an energy commodity. `sector`: the flow that the
+  # words below give, else NotSpecified.
+  class:
+    supply: Production
+    import: Imports
+    export: Exports
+    trade: Transmission
+    storage: Storage
+    demand: sector
+
+  # The same classes with a commodity of another kind.
+  kind:
+    Resource: Resources
+    Service: Services
+    Material: Materials
+    Emission: Emissions
+    Other: Other
+
+  # A technology, or a storage that returns another commodity than it takes, by
+  # its main outputs: the first row that holds. `out` and `in` name kinds or
+  # carriers, all of which must be there; `same: true` is the same carrier and
+  # type in and out; `infrastructure: true` a service used only as an auxiliary
+  # input.
+  technology:
+    - {out: Service, infrastructure: true, flow: Infrastructure}
+    - {out: Service, flow: sector}
+    - {out: Material, in: Energy, flow: Industry}
+    - {out: Material, flow: Materials}
+    - {same: true, flow: Conversion}
+    - {out: [Electricity, Heat], flow: CHPPlants}
+    - {out: Electricity, flow: ElectricityPlants}
+    - {out: Heat, flow: HeatPlants}
+    - {out: Hydrogen, flow: HydrogenPlants}
+    - {out: Energy, flow: FuelPlants}
+    - {out: Resource, flow: Resources}
+    - {out: Emission, flow: Emissions}
+
+  # Carriers that say little: the description of the process may name a member
+  # of the same category instead.
+  generic: [OtherRenewables]
+
+  # energypal's sectors and process types.
+  sector:
+    ElectricPower:
+      label: Electric power
+      type: [CoalFired, GasFired, OilFired, Nuclear, Biomass, Hydro, Wind, Solar, Geothermal, Ocean, Storage]
+    EnergyTransformation:
+      label: Energy transformation
+      type: [OilRefining, PetrochemicalPlants, CokeOvens, BlastFurnaces, PatentFuelPlants, Liquefaction, GasWorks, GasProcessing, GasToLiquids, CharcoalProduction, HydrogenProduction, CHPPlants, HeatPlants, HeatPumps, ElectricBoilers, OtherTransformation]
+    Transmission:
+      label: Transmission
+      type: [Interconnectors, GasPipelines, LNGTerminals, OilPipelines, HydrogenPipelines, HeatNetworks]
+    Industry:
+      label: Industry
+      type: [IronAndSteel, NonFerrousMetals, ChemicalsPetrochemicals, NonMetallicMinerals, Cement, TransportEquipment, PulpAndPaper, FoodAndTobacco, WoodProducts, TextileAndLeather, Machinery, Mining, Construction, OtherIndustry]
+    Transport:
+      label: Transport
+      type: [Road, Rail, Aviation, Shipping, Pipelines, OtherTransport]
+    Buildings:
+      label: Buildings
+      type: [Residential, CommercialPublic, OtherBuildings]
+    AgricultureForestryFishing:
+      label: Agriculture, forestry, fishing
+      type: [Agriculture, Forestry, Fishing, OtherAFF]
+    NonEnergyUse:
+      label: Non-energy use
+      type: [PetrochemicalFeedstocks, Lubricants, Waxes, Asphalt, OtherNonEnergyUse]
+    Other:
+      label: Other
+      type: [Other]
+
+  # Sector and type of a flow. `type` is one name, or one per carrier, of the
+  # input or (`by: out`) of the output.
+  assign:
+    ElectricityPlants:
+      sector: ElectricPower
+      type: {FossilCoal: CoalFired, FossilGas: GasFired, FossilOil: OilFired, Nuclear: Nuclear, Bioenergy: Biomass, Hydro: Hydro, Wind: Wind, Solar: Solar, Geothermal: Geothermal, Ocean: Ocean}
+    CHPPlants: {sector: EnergyTransformation, type: CHPPlants}
+    HeatPlants: {sector: EnergyTransformation, type: HeatPlants}
+    HydrogenPlants: {sector: EnergyTransformation, type: HydrogenProduction}
+    FuelPlants:
+      sector: EnergyTransformation
+      by: out
+      type: {FossilOil: OilRefining}
+    Storage: {sector: ElectricPower, type: Storage}
+    Transmission:
+      sector: Transmission
+      type: {Electricity: Interconnectors, FossilGas: GasPipelines, FossilOil: OilPipelines, Hydrogen: HydrogenPipelines, Heat: HeatNetworks}
+    Conversion: {sector: Transmission}
+    Industry: {sector: Industry}
+    Transport: {sector: Transport}
+    Buildings: {sector: Buildings}
+    Agriculture: {sector: AgricultureForestryFishing}
+
+  # A service measured in passenger- or tonne-km is transport. Otherwise words
+  # decide, in the description of the commodity and then of the process. `type`
+  # is taken where the flow is already known.
+  transport_unit: '^(k|m|g|b|bn|million|billion)?[ -]*(p|t|v|pax|pass[a-z]*|ton[a-z]*|veh[a-z]*)[ .-]*km$'
+  word:
+    - {pattern: '\bair(craft|plane)?s?\b|\baviation\b|\bflights?\b', flow: Transport, type: Aviation}
+    - {pattern: '\brail(way)?s?\b|\btrains?\b|\bmetro\b', flow: Transport, type: Rail}
+    - {pattern: '\bships?\b|\bshipping\b|\bvessels?\b|\bmaritime\b', flow: Transport, type: Shipping}
+    - {pattern: '\broad\b|\bvehicles?\b|\bcars?\b|\bbus(es)?\b|\btrucks?\b|\bmotor(bike|cycle)s?\b|\bwheelers?\b|\brickshaws?\b|\b[LMH][DG]V\b', flow: Transport, type: Road}
+    - {pattern: '\btransport', flow: Transport}
+    - {pattern: '\bsteel\b|\biron\b', flow: Industry, type: IronAndSteel}
+    - {pattern: '\bcement\b', flow: Industry, type: Cement}
+    - {pattern: '\bchemicals?\b', flow: Industry, type: ChemicalsPetrochemicals}
+    - {pattern: '\bindustr', flow: Industry}
+    - {pattern: '\bresidential\b|\bhouseholds?\b', flow: Buildings, type: Residential}
+    - {pattern: '\bcommercial\b|\bpublic buildings?\b', flow: Buildings, type: CommercialPublic}
+    - {pattern: '\bbuildings?\b|\blighting\b|\bcooking\b|\bspace heating\b', flow: Buildings}
+    - {pattern: '\bagricultur|\birrigation\b', flow: Agriculture, type: Agriculture}
+
+  # Unserved energy has no sign of its own in a model but its description.
+  unserved: '\bunserved\b|\blost load\b|\bload shedding\b|\bVOLL\b'
