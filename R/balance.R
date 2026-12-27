@@ -1166,7 +1166,23 @@ energy_balance <- function(object, year = NULL, region = NULL, unit = NULL,
   d <- put(d, is.na(d$p.flow), "Other", "Other")
   ptpl <- .scale_template_of(NULL, .scale_stored(scen, "process"))
   ctpl <- .scale_template_of(NULL, .scale_stored(scen, "commodity"))
-  if (primary) d <- .energy_balance_primary(d, put, commframe, ctpl)
+  if (primary) {
+    # what the plants take of energy commodities that are not in the balance
+    rest <- com$table$comm[com$table$kind %in% "Energy"]
+    rest <- intersect(setdiff(rest, comm), known)
+    more <- if (length(rest)) .balance_get(
+      scen, c("vTechInp", "vTechAInp", "vStorageInp"), rest, flt, "lowest")
+    if (!is.null(more)) {
+      id <- lapply(intersect(c("tech", "stg"), names(more)), function(k)
+        as.character(more[[k]]))
+      more <- data.frame(
+        process = do.call(dplyr::coalesce, id),
+        carrier = com$table$carrier[match(more$comm, com$table$comm)],
+        comm = as.character(more$comm),
+        stringsAsFactors = FALSE)[more$value > 0, , drop = FALSE]
+    }
+    d <- .energy_balance_primary(d, put, commframe, ctpl, more)
+  }
 
   # each region, or all of them
   level <- function(r) {
@@ -1356,15 +1372,20 @@ energy_balance <- function(object, year = NULL, region = NULL, unit = NULL,
 }
 
 # Output of a plant that takes no other carrier, less its own use: production of
-# the plant's carrier, and its input.
+# the plant's carrier, and its input. `more`: what plants take of commodities
+# that are not in `d` (process, carrier, comm).
 #' @noRd
-.energy_balance_primary <- function(d, put, commframe, tpl) {
+.energy_balance_primary <- function(d, put, commframe, tpl, more = NULL) {
   plant <- d$group %in% c("technology", "storage") &
     d$p.block %in% "Transformation" & !d$p.flow %in% "Storage"
   what <- ifelse(is.na(d$c.carrier), d$comm, d$c.carrier)
   id <- paste(d$process, what, sep = "\r")
   out <- unique(id[plant & d$value > 0])
   other <- unique(d$process[plant & d$value < 0 & !id %in% out])
+  if (!is.null(more)) {
+    w <- ifelse(is.na(more$carrier), more$comm, more$carrier)
+    other <- c(other, more$process[!paste(more$process, w, sep = "\r") %in% out])
+  }
   w <- plant & !d$process %in% other & !is.na(d$p.carrier) &
     !d$p.carrier %in% "Other" & !d$p.carrier == what
   w <- w & !is.na(w)
@@ -1435,6 +1456,19 @@ print.energy_balance <- function(x, digits = NULL, ...) {
     print(as.data.frame(x), ...)
     return(invisible(x))
   }
+  tabs <- .energy_balance_tables(x, digits)
+  for (i in seq_along(tabs)) {
+    cat(if (i > 1L) "\n", "Energy balance: ",
+        paste(tabs[[i]]$id, collapse = ", "), "\n", sep = "")
+    print(tabs[[i]]$text, quote = FALSE, right = TRUE, ...)
+  }
+  invisible(x)
+}
+
+# One table per scenario, region and year: `id` what it is of, `text` the
+# formatted cells with a row of subtotal under each block that has one.
+#' @noRd
+.energy_balance_tables <- function(x, digits = NULL) {
   lb <- attr(x, "labels", exact = TRUE)
   tx <- .energy_balance_text(x)
   block <- tx$block
@@ -1455,11 +1489,10 @@ print.energy_balance <- function(x, digits = NULL, ...) {
   id <- intersect(c("scenario", "region", "year", "unit"), names(x))
   tab <- do.call(paste, c(lapply(x[id], function(k)
     ifelse(is.na(k), "", as.character(k))), sep = "\r"))
-  for (k in unique(tab)) {
+  lapply(unique(tab), function(k) {
     w <- which(tab == k)
-    h <- strsplit(k, "\r", fixed = TRUE)[[1]]
-    cat(if (k != tab[1]) "\n", "Energy balance: ",
-        paste(h[nzchar(h)], collapse = ", "), "\n", sep = "")
+    h <- stats::setNames(vapply(x[id], function(v) as.character(v[w[1]]), ""),
+                         id)
     key <- paste(block[w], row[w], sep = "\r")
     rows <- unique(key)
     m <- tapply(x$value[w], list(factor(key, rows),
@@ -1491,9 +1524,8 @@ print.energy_balance <- function(x, digits = NULL, ...) {
       out <- rbind(out, p)
     }
     out <- rbind(out, Sum = num(colSums(full)))
-    print(out, quote = FALSE, right = TRUE, ...)
-  }
-  invisible(x)
+    list(id = h[!is.na(h)], text = out)
+  })
 }
 
 # The colours of the columns of an energy balance: that of the member in an
@@ -1604,5 +1636,60 @@ autoplot.energy_balance <- function(object, palette = NULL, total = TRUE, ...) {
     x = if (is.na(unit)) "Energy" else unit, y = NULL, fill = NULL,
     caption = paste0("Left of zero: energy taken; right: energy given",
                      if (dots) ". Dot: total of the row")) +
-    theme_energyRt()
+    theme_energyRt() +
+    # the first and last numbers of neighbouring panels keep apart
+    ggplot2::theme(panel.spacing.x = ggplot2::unit(12, "pt"))
+}
+
+# The energy balance section of a scenario report: the plot, a table per year,
+# and a note on what is left out. NULL for a scenario without a solution. The
+# unit is the one asked for, or the one most energy commodities convert to.
+#' @noRd
+.energy_balance_report <- function(scen, unit = NULL, years = 4L) {
+  if (is.null(.balance_get(scen, "vObjective", NULL, list(), "lowest"))) {
+    return(NULL)
+  }
+  .scale_check_unit(unit)
+  com <- .scale_lookup(list(scen), "commodity")$table
+  comm <- intersect(com$comm[com$kind %in% "Energy"],
+                    as.character(scen@modInp@sets$comm))
+  u <- unname(.scale_units(scen)$commodity[comm])
+  has <- unique(u[!is.na(u)])
+  fits <- function(to) vapply(u, function(from) !is.na(from) && is.finite(
+    tryCatch(as.numeric(convert(from, to, 1)), error = function(e) NA_real_)),
+    NA, USE.NAMES = FALSE)
+  if (is.null(unit) && length(has)) {
+    unit <- has[order(-vapply(has, function(k) sum(fits(k)), 1),
+                      -vapply(has, function(k) sum(u %in% k), 1))][1]
+  }
+  ok <- if (is.null(unit)) rep(TRUE, length(comm)) else fits(unit)
+  if (!any(ok)) return(NULL)
+  b <- energy_balance(scen, unit = unit, commodity = comm[ok])
+  if (!nrow(b)) return(NULL)
+  yr <- sort(unique(b$year))
+  shown <- unique(yr[round(seq(1, length(yr), length.out = min(
+    length(yr), years)))])
+  tabs <- .energy_balance_tables(b)
+  names(tabs) <- vapply(tabs, function(k) k$id[["year"]], "")
+  tabs <- lapply(tabs, function(k) {
+    m <- k$text
+    # the indent of the parts of a block, which HTML and LaTeX would drop
+    lab <- sub("^  ", "\u00a0\u00a0\u00a0", rownames(m))
+    rownames(m) <- NULL
+    out <- data.frame(lab, m, check.names = FALSE, stringsAsFactors = FALSE)
+    names(out)[1] <- if (is.null(unit)) "Flow" else unit
+    out
+  })
+  plot <- autoplot.energy_balance(b[b$year %in% shown, ],
+                                  palette = .report_palette_name() %||% FALSE)
+  note <- c(
+    if (any(!ok)) paste0(
+      "Left out, as their unit does not convert to ", unit, ": ",
+      paste0(comm[!ok], ifelse(is.na(u[!ok]), "", paste0(" (", u[!ok], ")")),
+             collapse = ", "), "."),
+    if (length(shown) < length(yr)) paste0(
+      "The figure shows ", length(shown), " of the ", length(yr),
+      " milestone years."))
+  list(plot = plot, height = 1.4 + 0.24 * nlevels(plot$data$row),
+       tables = tabs, note = paste(note, collapse = " "))
 }

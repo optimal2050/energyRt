@@ -17,6 +17,7 @@ params:
   badges:        NULL
   status_df:     NULL
   gen_plot:      NULL
+  energy_balance: NULL
   cost_total_df: NULL
   emis_total_df: NULL
   runs_df:       NULL
@@ -36,7 +37,7 @@ header-includes:
 library(ggplot2)
 
 # One-page glimpse of a solved scenario: status/objective, the (lumped)
-# generation mix, cost and emission totals, and the run list. Everything
+# generation mix, the energy balance, cost and emission totals, and the run list. Everything
 # else -- maps, calendars, breakdowns, checks -- lives in the standard and
 # full scenario templates; none of it is built for this one.
 fmt <- energyRt::report_setup()
@@ -73,6 +74,11 @@ tbl(params$status_df, caption = "Scenario and solve")
 
 ```{r en-gen, results='asis', eval=!is.null(params$gen_plot)}
 energyRt::report_fig(params$gen_plot, 8, caption = "Generation mix by year", output = fmt)
+```
+
+```{r en-ebal, results='asis', eval=!is.null(params$energy_balance)}
+eb <- params$energy_balance
+energyRt::report_fig(eb$plot, 9, eb$height, caption = "Energy balance by carrier", output = fmt)
 ```
 
 ```{r en-cost-total, results='asis', eval=!is.null(params$cost_total_df)}

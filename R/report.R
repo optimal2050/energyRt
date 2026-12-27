@@ -32,7 +32,8 @@
 #'   \item{\code{scenario}}{a results overview of the solved scenario -- solve
 #'     status and objective, generation / capacity / new-capacity mixes (via
 #'     \code{\link{getMix}} and \code{autoplot}), a sub-annual dispatch profile
-#'     when the calendar has one, emissions and cost tables.}
+#'     when the calendar has one, the energy balance
+#'     (\code{\link{energy_balance}}), emissions and cost tables.}
 #' }
 #'
 #' @param object An energyRt S4 object: \code{technology}, \code{repository},
@@ -106,6 +107,10 @@
 #'   (e.g. \code{"USD/GJ"}); they are converted to it from the units of the
 #'   process.  \code{NULL} keeps the units in \code{object@@units}.  Where the
 #'   process declares no currency, \code{cost_unit} only names the unit.
+#' @param energy_unit Character or \code{NULL} (\code{scenario} method).  Unit
+#'   of the energy balance (e.g. \code{"PJ"}).  \code{NULL} takes the unit most
+#'   energy commodities can be converted to; those that cannot are left out and
+#'   named.
 #' @param levcost_peers A \code{levcost_list} of the process's topology-group
 #'   peers, rendered as a comparison chart. Filled automatically when the
 #'   datasheet is requested from a container (\code{report(mod, name = )});
@@ -2686,7 +2691,9 @@ Levelized cost section will be omitted.")
                              open = interactive(), reports_path = NULL,
                              force = FALSE, run = NULL, verify = TRUE,
                              levcost = NULL, cost_unit = NULL,
-                             logos = NULL, badges = NULL, groups = NULL) {
+                             logos = NULL, badges = NULL, groups = NULL,
+                             energy_unit = NULL) {
+  .scale_check_unit(energy_unit)
   nm <- if (nzchar(scen@name)) scen@name else "scenario"
 
   # `levcost = TRUE` opt-in claims the levcost() arguments from `...`
@@ -2848,6 +2855,13 @@ Levelized cost section will be omitted.")
                           palette = .report_palette_name()),
     error = function(e) NULL)
     else NULL
+
+  energy_balance <- if (want("energy_balance")) tryCatch(
+    .energy_balance_report(scen, energy_unit),
+    error = function(e) {
+      .report_left_add("the energy balance", e)
+      NULL
+    })
 
   emis <- if (want("emis_df") || want("emis_total_df")) gd("vEmsFuelTot")
     else NULL
@@ -3115,6 +3129,7 @@ Levelized cost section will be omitted.")
     gen_day_plots = gen_day_plots,
     cap_plot = cap_plot, newcap_plot = newcap_plot,
     ret_bars = ret_bars, io_bars = io_bars,
+    energy_balance = energy_balance,
     emis_df = emis_df, emis_total_df = emis_total_df,
     cost_df = cost_df, cost_total_df = cost_total_df,
     costs_plot = costs_plot,
@@ -3132,6 +3147,7 @@ Levelized cost section will be omitted.")
                  key_args = c(.branding_key(logos_r, badges_r),
                               list(report_groups =
                                      .report_groups_key(scen, groups),
+                                   energy_unit = energy_unit,
                                    full_paths = .full_paths()),
                               .cv_key(scen, if (is.na(run_id)) NULL else run_id)))
 }
@@ -3185,7 +3201,7 @@ setMethod("report", "scenario",
            format = "html", levcost = NULL, cost_unit = NULL,
            open = interactive(), reports_path = NULL, force = FALSE,
            run = NULL, verify = TRUE, logos = NULL, badges = NULL,
-           groups = NULL, full_paths = NULL, ...) {
+           groups = NULL, full_paths = NULL, energy_unit = NULL, ...) {
     .full_paths_set(full_paths)
     dots <- list(...); name <- dots[["name"]]; dots[["name"]] <- NULL
     if (is.null(name)) {
@@ -3194,7 +3210,7 @@ setMethod("report", "scenario",
                               run = run, verify = verify, levcost = levcost,
                               cost_unit = cost_unit,
                               logos = logos, badges = badges,
-                              groups = groups))
+                              groups = groups, energy_unit = energy_unit))
     }
     .report_container(object, object@model, object, template, image_file, file,
                       format, levcost, cost_unit, name, dots, open = open,

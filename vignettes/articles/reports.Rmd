@@ -177,7 +177,8 @@ Editing the technology, the template, or any argument invalidates the key;
 Container reports split by role: `report(model)` documents the
 **assumptions** (configuration, inventories, per-process sheets), while
 `report(scenario)` documents the **results** of a solved scenario — status,
-generation/capacity charts, costs, emissions; `run =` renders any recorded
+generation/capacity charts, the energy balance (in the unit of `energy_unit =`),
+costs, emissions; `run =` renders any recorded
 run, and `template = "full"` switches to the comprehensive page-broken
 layout with maps and branding. Reporting a single process from a container
 injects its container-priced levelized cost:

@@ -57,7 +57,8 @@ report_tbl(
   digits = 4L,
   output = report_output(),
   max_rows = NULL,
-  scroll = TRUE
+  scroll = TRUE,
+  align = NULL
 )
 
 report_css(output = report_output())
@@ -114,6 +115,10 @@ PDF/Word at a 200-row safety limit.}
 
 \item{scroll}{logical (HTML only): render tables over 15 rows inside a
 scrollable box with a sticky header.}
+
+\item{align}{character or \code{NULL}: the alignment of each column, \code{"l"},
+\code{"c"} or \code{"r"}; by default numbers stand right, text left. In LaTeX the
+columns of an aligned table do not wrap.}
 
 \item{name, desc}{character, object name and description for the page
 header.}

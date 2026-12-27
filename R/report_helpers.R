@@ -38,6 +38,9 @@
 #'   PDF/Word at a 200-row safety limit.
 #' @param scroll logical (HTML only): render tables over 15 rows inside a
 #'   scrollable box with a sticky header.
+#' @param align character or `NULL`: the alignment of each column, `"l"`,
+#'   `"c"` or `"r"`; by default numbers stand right, text left. In LaTeX the
+#'   columns of an aligned table do not wrap.
 #' @param name,desc character, object name and description for the page
 #'   header.
 #' @param image_file character or `NULL`, optional header image (logo).
@@ -437,13 +440,14 @@ report_sec <- function(title, note = NULL, output = report_output()) {
 #' @export
 report_tbl <- function(df, caption = NULL, digits = 4L,
                        output = report_output(),
-                       max_rows = NULL, scroll = TRUE) {
+                       max_rows = NULL, scroll = TRUE, align = NULL) {
   if (is.null(df) || nrow(df) == 0) return(invisible(NULL))
   keep <- vapply(df, function(x) {
     if (is.character(x)) any(!is.na(x) & nzchar(x)) else any(!is.na(x))
   }, logical(1))
   df <- df[, keep, drop = FALSE]
   if (ncol(df) == 0) return(invisible(NULL))
+  if (!is.null(align)) align <- rep_len(align, length(keep))[keep]
   for (i in seq_along(df)) {
     if (is.numeric(df[[i]])) df[[i]] <- signif(df[[i]], digits)
   }
@@ -459,7 +463,7 @@ report_tbl <- function(df, caption = NULL, digits = 4L,
     .report_tbl_latex(df, caption,
                       if (n_more > 0) {
                         paste0("... ", n_more, " more rows (of ", n_all, ")")
-                      })
+                      }, align)
     return(invisible(NULL))
   }
   if (!is.null(caption) && nzchar(caption)) {
@@ -473,10 +477,10 @@ report_tbl <- function(df, caption = NULL, digits = 4L,
   wrap <- output == "html" && isTRUE(scroll) && nrow(df) > 15
   if (wrap) cat("<div class='en-scroll'>\n")
   k <- if (output == "html") {
-    knitr::kable(df, format = "html", row.names = FALSE,
+    knitr::kable(df, format = "html", row.names = FALSE, align = align,
                  table.attr = "class='kable-table'")
   } else {
-    knitr::kable(df, format = "pipe", row.names = FALSE)
+    knitr::kable(df, format = "pipe", row.names = FALSE, align = align)
   }
   cat(k, sep = "\n")
   cat("\n")
@@ -504,7 +508,8 @@ report_tbl <- function(df, caption = NULL, digits = 4L,
 # its long text columns become paragraph columns that share the room left by
 # the others and wrap.
 #' @noRd
-.report_tbl_latex <- function(df, caption = NULL, note = NULL) {
+.report_tbl_latex <- function(df, caption = NULL, note = NULL,
+                              align = NULL) {
   nc <- ncol(df)
   is_num <- vapply(df, is.numeric, logical(1))
   shown <- lapply(df, function(x) {
@@ -518,7 +523,7 @@ report_tbl <- function(df, caption = NULL, digits = 4L,
   # characters a line holds at each size, column padding counted in `natural`
   sizes <- c(normalsize = 78, small = 86, footnotesize = 96, scriptsize = 112,
              tiny = 132)
-  align <- ifelse(is_num, "r", "l")
+  align <- align %||% ifelse(is_num, "r", "l")
   wrap <- rep(FALSE, nc)
   # the long text columns, which can wrap
   cand <- which(!is_num & w > 20)
@@ -527,6 +532,8 @@ report_tbl <- function(df, caption = NULL, digits = 4L,
   }
   # a single column wraps only when it is wider than the line
   if (nc == 1L && natural <= sizes[["normalsize"]]) cand <- integer()
+  # columns the caller has aligned stay on one line
+  if (!is.null(align)) cand <- integer()
   fixed <- sum(w[setdiff(seq_len(nc), cand)]) + 3 * nc
   # The largest size at which the table fits as it is, or fits once its long
   # columns wrap with a readable width each: wrapping is preferred to shrinking.

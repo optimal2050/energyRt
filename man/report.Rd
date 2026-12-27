@@ -126,6 +126,7 @@ report(
   badges = NULL,
   groups = NULL,
   full_paths = NULL,
+  energy_unit = NULL,
   ...
 )
 
@@ -491,6 +492,11 @@ re-renders an otherwise up-to-date report.}
 in the report; \code{FALSE} leaves them out, so that the report can be
 shared. \code{NULL} (default) takes
 \code{getOption("energyRt.full_paths")}, which is \code{FALSE}.}
+
+\item{energy_unit}{Character or \code{NULL} (\code{scenario} method).  Unit
+of the energy balance (e.g. \code{"PJ"}).  \code{NULL} takes the unit most
+energy commodities can be converted to; those that cannot are left out and
+named.}
 }
 \value{
 The path(s) to the generated output file(s) (invisibly).  A single
@@ -520,7 +526,8 @@ one-by-one (diagram + key parameters).}
 \item{\code{scenario}}{a results overview of the solved scenario -- solve
 status and objective, generation / capacity / new-capacity mixes (via
 \code{\link{getMix}} and \code{autoplot}), a sub-annual dispatch profile
-when the calendar has one, emissions and cost tables.}
+when the calendar has one, the energy balance
+(\code{\link{energy_balance}}), emissions and cost tables.}
 }
 }
 \section{Methods (by class)}{

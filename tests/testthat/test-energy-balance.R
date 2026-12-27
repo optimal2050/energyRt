@@ -98,6 +98,10 @@ test_that("a plant without an energy input is production of its carrier", {
   e <- function(x) x$value[x$flow == "ElectricityPlants" &
                              x$carrier == "Electricity"]
   expect_equal(e(p), e(d))
+  # a gas plant stays one when its gas is not in the balance
+  g <- eb(year = 2020, commodity = "ELC")
+  expect_setequal(g$carrier, c("Electricity", "Wind"))
+  expect_equal(e(g), e(d), tolerance = 1e-6)
 })
 
 test_that("a region has its net import and what it takes from its zone", {
@@ -232,4 +236,32 @@ test_that("autoplot takes the colours of the carriers", {
   # two commodities of one carrier are told apart
   two <- .energy_balance_colours(c("G1", "G2"), rep("FossilGas", 2), "carriers")
   expect_equal(length(unique(two)), 2)
+})
+
+test_that("the report section takes a unit and names what it leaves out", {
+  skip_if_not_installed("ggplot2")
+  r <- .energy_balance_report(eb_scen(), unit = "GWh")
+  expect_named(r$tables, c("2020", "2021"))
+  d <- r$tables[["2020"]]
+  expect_equal(names(d)[1], "GWh")
+  # the numbers of the printed table
+  out <- capture.output(print(energy_balance(eb_scen(), unit = "GWh")))
+  expect_equal(nrow(d), grep("^Sum", out)[1] - 2L)
+  expect_equal(d$Total[d$GWh == "Final consumption"], "-210.0")
+  expect_equal(r$note, "")
+  # without a unit, one the commodities convert to
+  expect_true(names(.energy_balance_report(eb_scen())$tables[[1]])[1] %in%
+                c("PJ", "GWh"))
+  # a commodity in tonnes stays out
+  s <- eb_scen()
+  units <- .scale_units(s)
+  units$commodity[["GAS"]] <- "kt"
+  local_mocked_bindings(.scale_units = function(scen) units)
+  r <- .energy_balance_report(s, unit = "GWh")
+  expect_match(r$note, "GAS (kt)", fixed = TRUE)
+  expect_false("Natural gas" %in% names(r$tables[[1]]))
+  # a long horizon is drawn for some of its years
+  r <- .energy_balance_report(s, years = 1L)
+  expect_match(r$note, "1 of the 2 milestone years")
+  expect_length(r$tables, 2)
 })

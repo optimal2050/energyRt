@@ -82,9 +82,27 @@ test_that("scenario report: results, provenance, checks, cost breakdown", {
   expect_match(h, "Solution checks")
   expect_match(h, "Runs")                     # scenario_runs() inventory
   expect_match(h, "variable")                 # role-driven cost breakdown
+  expect_match(h, "Energy balance, 2025")     # a table of the first milestone
+  expect_match(h, "Electricity plants")
   expect_false(grepl(">NA</td>", h, fixed = TRUE))
   fd <- grep("docx$", f, value = TRUE)
   expect_true(file.exists(fd) && file.size(fd) > 5 * 1024)
+})
+
+test_that("scenario report: energy_unit sets the unit of the energy balance", {
+  skip_if_no_pandoc()
+  skip_if_no_solver()
+  scen <- .rc_solved()
+  f <- suppressMessages(suppressWarnings(report(
+    scen, template = "full", energy_unit = "PJ", verify = FALSE,
+    file = tempfile("rc_unit_"), open = FALSE)))
+  h <- paste(readLines(f, warn = FALSE), collapse = "\n")
+  # 100 GWh of demand
+  expect_match(h, "<th[^>]*>\\s*PJ\\s*</th>")
+  expect_match(h, "-0.3600", fixed = TRUE)
+  n <- length(unique(getData(scen, "vDemInp", merge = TRUE)$year))
+  expect_length(gregexpr("Energy balance, 20", h)[[1]], n)
+  expect_error(report(scen, energy_unit = "nope", open = FALSE), "convert")
 })
 
 test_that("an unsolved scenario's report says it has no solution", {
@@ -94,6 +112,7 @@ test_that("an unsolved scenario's report says it has no solution", {
     raw, file = tempfile("rc_raw_"), open = FALSE)))
   h <- paste(readLines(f, warn = FALSE), collapse = "\n")
   expect_match(h, "This scenario has no solution", fixed = TRUE)
+  expect_false(grepl("Energy balance", h, fixed = TRUE))
 
   skip_if_no_solver()
   fs <- suppressMessages(suppressWarnings(report(

@@ -43,6 +43,7 @@ params:
   newcap_plot:         NULL
   ret_bars:            NULL
   io_bars:             NULL
+  energy_balance:      NULL
   emis_df:             NULL
   cost_df:             NULL
   costs_plot:          NULL
@@ -244,6 +245,20 @@ energyRt::report_fig(params$gen_day_plots, 8, caption = "Dispatch profile, one m
 
 ```{r en-gen-day, results='asis', eval=!is.null(params$gen_day_plot) && is.null(params$gen_day_plots)}
 energyRt::report_fig(params$gen_day_plot, 8, caption = "Dispatch profile over the calendar sample", output = fmt)
+```
+
+```{r en-pb-ebal, results='asis'}
+if (any_of(params$energy_balance)) pb()
+```
+
+```{r en-ebal, results='asis', eval=!is.null(params$energy_balance)}
+cat("## Energy balance\n\n")
+eb <- params$energy_balance
+energyRt::report_fig(eb$plot, 9, eb$height, caption = "Energy balance by carrier", output = fmt)
+if (nzchar(eb$note)) cat(eb$note, "\n\n")
+for (y in names(eb$tables))
+  tbl(eb$tables[[y]], caption = paste("Energy balance,", y), scroll = FALSE,
+      align = c("l", rep("r", ncol(eb$tables[[y]]) - 1)))
 ```
 
 ```{r en-pb5, results='asis'}
