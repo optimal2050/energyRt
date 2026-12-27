@@ -1058,8 +1058,10 @@ map_mAggregateFactor <- function(scen, fmp) {
   .set_map(scen, "mAggregateFactor", af, fmp)
 }
 
-# mAggOut: aggregate-output total = aggregate commodities x region x year x all
-# timeslices, reduced to each commodity's native timeslice.
+# mAggOut: aggregate-output total = aggregate commodities x region x year x the
+# timeslices of the aggregate's OWN timeframe. The equation reads `vOutTot` of a
+# member there, which holds the sum of its finer timeslices; the totals above
+# come from `eqOutTot`, as for any commodity.
 map_mAggOut <- function(scen, fmp) {
   agg <- .gds(scen, "pAggregateFactor"); comm_timeslice <- .gds(scen, "mCommTimeslice")
   regions    <- as.character(scen@settings@region)
@@ -1072,9 +1074,42 @@ map_mAggOut <- function(scen, fmp) {
   a <- merge0(as.data.frame(a), data.frame(year = milestones))
   a <- merge0(as.data.frame(a),
               data.frame(timeslice = as.character(timeslices), stringsAsFactors = FALSE))
+  .check_aggregate_timeframe(agg, comm_timeslice, scen@settings@calendar)
   .set_map(scen, "mAggOut",
-           .reduce_total_map(.reduce_dup(a), .gds(scen, "mCommTimesliceOrParent")),
-           fmp)
+           .restrict_comm_timeslice(.reduce_dup(a), comm_timeslice), fmp)
+}
+
+# An aggregate adds up its members in each of its own timeslices, so a member
+# balanced in coarser ones has nothing to give there.
+#' @noRd
+.check_aggregate_timeframe <- function(agg, comm_timeslice, cal) {
+  agg <- as.data.frame(agg)
+  agg <- agg[!is.na(agg$value) & agg$value != 0, , drop = FALSE]
+  ts <- lapply(split(as.character(comm_timeslice$timeslice),
+                     as.character(comm_timeslice$comm)), unique)
+  anc <- as.data.frame(cal@timeslice_ancestry)
+  frame <- function(x) {
+    f <- names(cal@timeframes)[vapply(cal@timeframes, function(z)
+      any(x %in% as.character(z)), logical(1))]
+    paste(f, collapse = ", ")
+  }
+  bad <- character()
+  for (i in seq_len(nrow(agg))) {
+    own <- ts[[as.character(agg$comm[i])]]
+    member <- ts[[as.character(agg$commp[i])]]
+    under <- as.character(anc$child)[as.character(anc$parent) %in% own]
+    if (length(own) && length(setdiff(member, c(own, under)))) {
+      bad <- c(bad, sprintf('"%s" (%s) adds up "%s" (%s)', agg$comm[i],
+                            frame(own), agg$commp[i], frame(member)))
+    }
+  }
+  if (length(bad)) {
+    stop("An aggregate commodity is finer in time than a member: ",
+         paste(unique(bad), collapse = "; "), ". The member has no output in ",
+         "those timeslices. Set `timeframe` of the aggregate to that of its ",
+         "coarsest member, or coarser.", call. = FALSE)
+  }
+  invisible(NULL)
 }
 
 # -- import / export to Rest-of-World flow domains ------------------------- #

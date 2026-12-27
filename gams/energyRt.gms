@@ -2204,14 +2204,7 @@ eqAggOutTot(comm, region, year, timeslice, wyear)$(mAggOut(comm, region, year, t
          =e=
          sum(commp$mAggregateFactor(comm, commp),
              pAggregateFactor(comm, commp)
-             * sum(timeslicep$(mvOutTot(comm, region, year, timeslicep)
-                           and
-                           mTimesliceParentChildE(timeslice, timeslicep)
-                           and mCommTimeslice(commp, timeslicep)
-                           ),
-                    pTimesliceAgg(year, timeslice, timeslicep) *
-                    vOutTot(commp, region, year, timeslicep, wyear)$mvOutTot(commp, region, year, timeslicep)
-                    )
+             * vOutTot(commp, region, year, timeslice, wyear)$mvOutTot(commp, region, year, timeslice)
             );
 
 eqEmsFuelTot(comm, region, year, timeslice, wyear)$(mEmsFuelTot(comm, region, year, timeslice) and mWyearYear(wyear, year))..

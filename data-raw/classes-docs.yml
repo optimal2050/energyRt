@@ -128,7 +128,12 @@ class:
     agg:
       type: data.frame
       description: >
-        Used to define an aggregation of several commodities into the `name` commodity.
+        Makes this commodity a weighted sum of others, a total to report, tax or
+        limit (greenhouse gases in CO2 equivalent). Its output is the sum of
+        `agg` times the output of each member: all that is produced or emitted,
+        before any of it is captured or used. The members keep their own
+        balances, and using the aggregate takes nothing from them. The
+        `timeframe` must be that of the coarsest member, or a coarser one.
       columns:
         cluster:
           type: character

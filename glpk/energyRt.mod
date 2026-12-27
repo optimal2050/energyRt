@@ -1042,7 +1042,7 @@ s.t.  eqSupCost{(s1, r, y) in mvSupCost}: vSupCost[s1,r,y]  =  sum{c in comm,s i
 
 s.t.  eqDemInp{(c, r, y, s) in mvDemInp, wy in wyear: (wy,y) in mWyearYear}: vDemInp[c,r,y,s,wy]  =  sum{d in dem:((d,c) in mDemComm)}(pDemand[d,c,r,y,s]*pDemScale[d,r,y]*prod{wth1 in mDemWeather_ix[d]}(pDemWeather[wth1,d]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw]))));
 
-s.t.  eqAggOutTot{(c, r, y, s) in mAggOut, wy in wyear: (wy,y) in mWyearYear}: vAggOutTot[c,r,y,s,wy]  =  sum{cp in comm:((c,cp) in mAggregateFactor)}(pAggregateFactor[c,cp]*sum{sp in timeslice:(((c,r,y,sp) in mvOutTot and (s,sp) in mTimesliceParentChildE and (cp,sp) in mCommTimeslice))}(pTimesliceAgg[y,s,sp]*sum{FORIF: (cp,r,y,sp) in mvOutTot} (vOutTot[cp,r,y,sp,wy])));
+s.t.  eqAggOutTot{(c, r, y, s) in mAggOut, wy in wyear: (wy,y) in mWyearYear}: vAggOutTot[c,r,y,s,wy]  =  sum{cp in comm:((c,cp) in mAggregateFactor)}(pAggregateFactor[c,cp]*sum{FORIF: (cp,r,y,s) in mvOutTot} (vOutTot[cp,r,y,s,wy]));
 
 s.t.  eqEmsFuelTot{(c, r, y, s) in mEmsFuelTot, wy in wyear: (wy,y) in mWyearYear}: vEmsFuelTot[c,r,y,s,wy]  =  sum{cp in comm:((pEmissionFactor[c,cp]>0))}(pEmissionFactor[c,cp]*sum{t in tech:((t,cp) in mTechInpComm)}(pTechEmisComm[t,cp]*sum{sp in timeslice:((c,s,sp) in mCommTimesliceOrParent)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (t,c,cp,r,y,sp) in mTechEmsFuel} (vTechInp[t,cp,r,y,sp,wy]))));
 

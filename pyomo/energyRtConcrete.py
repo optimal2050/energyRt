@@ -2355,16 +2355,7 @@ model.eqAggOutTot = Constraint(
     rule=lambda model, c, r, y, s, wy: model.vAggOutTot[c, r, y, s, wy]
     == sum(
         pAggregateFactor.get((c, cp))
-        * sum(
-            pTimesliceAgg.get((y, s, sp))
-            * (model.vOutTot[cp, r, y, sp, wy] if (cp, r, y, sp) in mvOutTot else 0)
-            for sp in timeslice
-            if (
-                (c, r, y, sp) in mvOutTot
-                and (s, sp) in mTimesliceParentChildE
-                and (cp, sp) in mCommTimeslice
-            )
-        )
+        * (model.vOutTot[cp, r, y, s, wy] if (cp, r, y, s) in mvOutTot else 0)
         for cp in mAggregateFactor_ix.get(c, ())
     ),
 )

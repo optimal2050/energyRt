@@ -160,7 +160,8 @@ fill tells the factor: white to red over (0, 1], brown-red above 1,
 purple below 0. A factor other than 1 is printed under the arrow; a
 factor of 0 is not marked. A commodity given after the technology,
 \code{draw(tech, COA)}, marks its input when it carries emission factors
-and unmarks it when it has none.}
+and unmarks it when it has none. For a commodity: the same mark where
+its emissions (\verb{@emis}) leave, which arise when it is burnt.}
 
 \item{brackets}{for a technology (passed in \code{...}): the marks tying the
 flows inside the box. \code{"rounded"} (the default) draws brackets around the
@@ -188,8 +189,10 @@ A figure with a schematic representation of the export process.
 A figure with a schematic representation of the import process.
 
 For a commodity, a circle with its unit, \code{timeframe}, \code{geoframe} and
-\code{limtype}. The commodities it adds up (\verb{@agg}) enter on the left, its
-emissions (\verb{@emis}) leave on the right, with the factor under each arrow.
+\code{limtype}. The commodities it adds up (\verb{@agg}) are small circles on the
+left with their weights: no arrow, as nothing is taken from them. Its
+emissions (\verb{@emis}) leave on the right with the combustion mark, as they arise
+when it is burnt. The factor is under each arrow.
 
 For a weather, a rectangle pointed on the right with its unit, \code{timeframe},
 \code{geoframe}, the range of \code{wval}, and the regions, weather years (\code{wyear})

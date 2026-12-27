@@ -74,6 +74,60 @@ test_that("family commodity: aggregate commodity scales its member by the agg fa
   expect_equal(.fork_objective(scen), cm_base_obj + 36, tolerance = 1e-4)
 })
 
+# CO2 at `member` and GHG = 2 CO2 at `total`, on ANNUAL > SEASON > PART:
+# CO2 = 80 * 0.09 = 7.2, GHG = 14.4, tax 5 per unit = 72.
+cm_agg_frames <- function(member, total) {
+  newModel("cmaf",
+    repo = newRepository("cmaf_repo",
+      newCommodity("COA", timeframe = "ANNUAL",
+                   emis = data.frame(comm = "CO2", emis = 0.09)),
+      newCommodity("ELC", timeframe = "PART"),
+      newCommodity("CO2", timeframe = member),
+      newCommodity("GHG", timeframe = total,
+                   agg = data.frame(comm = "CO2", agg = 2)),
+      newTax("TGHG", comm = "GHG", tax = data.frame(out = 5)),
+      newSupply("SUP", commodity = "COA", supply = data.frame(cost = 1)),
+      newTechnology("ECOA", input = list(comm = "COA", combustion = 1),
+                    output = list(comm = "ELC"), timeframe = "PART",
+                    olife = 30, cap2act = 1),
+      newDemand("DEM", commodity = "ELC", demand = data.frame(demand = 20))),
+    calendar = newCalendar(
+      timetable = make_timetable(struct = list(
+        ANNUAL = "ANNUAL", SEASON = c("WIN", "SUM"), PART = c("h1", "h2"))),
+      name = "cmaf_cal"),
+    region = "R1", horizon = newHorizon(2025), discount = 0)
+}
+
+# @covers eqAggOutTot mAggOut depth=S backends=glpk
+test_that("family commodity: an aggregate counts members of a finer timeframe", {
+  skip_if_no_solver()
+  cases <- list(c("ANNUAL", "ANNUAL"), c("PART", "ANNUAL"),
+                c("PART", "SEASON"), c("PART", "PART"))
+  for (k in cases) {
+    lab <- paste(k, collapse = " in ")
+    scen <- suppressMessages(suppressWarnings(interpolate_model(
+      cm_agg_frames(k[1], k[2]), name = "cm_agg_frames", overwrite = TRUE)))
+    scen <- .fork_solve(scen, solver_options$glpk)
+    expect_true(verify_solution(scen)$ok, label = lab)
+    # each unit is counted once, also in the annual total
+    expect_equal(ff_solution_sum(scen, "vAggOutTot"), 14.4,
+                 tolerance = 1e-6, label = lab)
+    out <- as.data.frame(getData(scen, "vOutTot", comm = "GHG",
+                                 timeslice = "ANNUAL", merge = TRUE))
+    expect_equal(sum(out$value), 14.4, tolerance = 1e-6, label = lab)
+    expect_equal(.fork_objective(scen), 80 + 72, tolerance = 1e-4, label = lab)
+  }
+})
+
+# @covers mAggOut depth=I backends=glpk
+test_that("family commodity: an aggregate finer than its member is an error", {
+  expect_error(
+    suppressMessages(suppressWarnings(interpolate_model(
+      cm_agg_frames("ANNUAL", "SEASON"), name = "cm_agg_fine",
+      overwrite = TRUE))),
+    "\"GHG\" \\(SEASON\\) adds up \"CO2\" \\(ANNUAL\\)")
+})
+
 # @covers meqBalLo meqBalUp meqBalFx depth=I backends=glpk
 test_that("family commodity: limtype routes the balance to the right equation", {
   for (lt in c("LO", "UP", "FX")) {

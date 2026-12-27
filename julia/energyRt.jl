@@ -3121,24 +3121,12 @@ en_begin("eqAggOutTot(comm, region, year, timeslice)")
             else
                 pAggregateFactorDef
             end
-        ) * sum(
-            (
-                if haskey(pTimesliceAgg, (y, s, sp))
-                    pTimesliceAgg[(y, s, sp)]
-                else
-                    pTimesliceAggDef
-                end
-            ) * (
-                if (cp, r, y, sp) in mvOutTot
-                    vOutTot[(cp, r, y, sp), wy]
-                else
-                    0
-                end
-            ) for sp in timeslice if (
-                (c, r, y, sp) in mvOutTot &&
-                (s, sp) in mTimesliceParentChildE &&
-                (cp, sp) in mCommTimeslice
-            )
+        ) * (
+            if (cp, r, y, s) in mvOutTot
+                vOutTot[(cp, r, y, s), wy]
+            else
+                0
+            end
         ) for cp in get(mAggregateFactor_ix, c, ())
     )
 );

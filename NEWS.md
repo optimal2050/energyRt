@@ -31,7 +31,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * `getCommodityScale()` and `getProcessScale()` return nested scales of the commodities (`kind > category > carrier > type`) and of the processes (the rows of an energy balance, `block > flow > carrier`, with `sector > type` across them) of a model or a scenario. They are built from the objects by a template, `interpolate_model()` stores them in the scenario. `setCommodityScale()` and `setProcessScale()` store them in a model, correct single objects (`map =`), add levels, or take a finished scale. nestedscales is now an import.
 * `getData()` sums results to frames of the process and the commodity scale, `proframe = c("flow", "carrier")`, `commframe = "carrier"`, as `timeframe` and `geoframe` do for time and regions. `unit = "PJ"` converts the results; values in different units are not summed. `vDemInp` is given the process of the demands behind it.
 * `energy_balance()` returns the energy balance of a solved scenario, or of several, in one unit: production, imports and exports, each kind of plant, losses and final consumption by carrier, for the whole system or for a region. The rows and columns are frames of the process and the commodity scale; `print()` shows the table.
-* `draw()` takes a commodity, a circle with its unit, `timeframe`, `geoframe` and `limtype`, its aggregated commodities and its emissions, and a weather, a rectangle pointed on the right with its unit, `timeframe`, `geoframe`, the range of `wval`, its regions, weather years and years. `cluster =` picks a tier of either.
+* `draw()` takes a commodity, a circle with its unit, `timeframe`, `geoframe` and `limtype`, its aggregated commodities with their weights and its emissions, and a weather, a rectangle pointed on the right with its unit, `timeframe`, `geoframe`, the range of `wval`, its regions, weather years and years. `cluster =` picks a tier of either.
 * Interpolation rules gain `prev` and `next`: the years between given ones take the previous or the next value, `interpolation = "back.prev.forw"`, instead of a linear step.
 * Weather years given by milestone are carried forward: ``wyear = list(`2025` = 2025, `2040` = 2019:2020)`` holds 2025 for the milestones before 2040. A year between milestones applies from the milestone whose period contains it. `interpolate_model()` prints the assignment.
 * `newWeather()` has the argument `interpolation`. `defVal` and `interpolation` of any object can be given as a list, `interpolation = list(wval = "back.inter.forw")`.
@@ -1282,6 +1282,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ## Bug fixes
+
+* An aggregating commodity (`agg`) counts members of a finer `timeframe`; its output was zero, so a tax or a limit on it had no effect. Its annual total is no longer doubled when both are finer than annual. An aggregate finer than a member is an error.
 
 * `prepare_for_sharing()` warns about dropped custom costs only when the scenario has some, and the copy keeps its cost equation; it warned for every scenario and dropped the equation.
 

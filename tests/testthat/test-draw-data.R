@@ -39,16 +39,37 @@ test_that("a commodity is a circle with its parameters", {
   expect_false(any(grepl("unit|timeframe|geoframe", bare$text)))
 })
 
-test_that("emissions leave a commodity and aggregates enter it", {
+test_that("emissions leave a commodity, its members are small circles", {
   g <- dd_grab(draw(newCommodity("GHG", unit = "kt",
     agg = data.frame(comm = c("CO2", "CH4"), agg = c(1, 28), unit = "kt/t"),
     emis = data.frame(comm = "SOX", emis = 0.25))))
+  # a line per member and per emission; the commodity, two members, one mark
   expect_equal(sum(g$class == "lines"), 3L)
-  # the unit of the other commodity comes from its side of the rate
-  expect_true(all(c("CO2 (t)", "CH4 (t)", "28 kt/t", "SOX", "0.25") %in% g$text))
+  expect_equal(sum(g$class == "circle"), 4L)
+  expect_true(all(c("CO2", "CH4", "x 28 kt/t", "SOX", "0.25") %in% g$text))
   e <- dd_grab(draw(newCommodity("COA", unit = "PJ",
     emis = data.frame(comm = "CO2", unit = "kt/PJ", emis = 94.6))))
+  # the unit of the other commodity comes from its side of the rate
   expect_true(all(c("CO2 (kt)", "94.6 kt/PJ") %in% e$text))
+  many <- dd_grab(draw(newCommodity("ALL",
+    agg = data.frame(comm = sprintf("M%02d", 1:12), agg = 1:12))))
+  expect_equal(sum(many$class == "circle"), 9L)
+  expect_true(all(c("M07", "+5") %in% many$text))
+  expect_false("M08" %in% many$text)
+})
+
+test_that("each emission of a commodity starts with the combustion mark", {
+  gas <- newCommodity("GAS", emis = data.frame(comm = c("CO2", "CH4"),
+                                               emis = c(0.2, 0.001)))
+  g <- dd_grab(draw(gas))
+  # the commodity itself and a mark per emission, a flame being two shapes
+  expect_equal(sum(g$class == "circle"), 3L)
+  expect_equal(sum(g$class == "xspline"), 4L)
+  plain <- dd_grab(draw(gas, icons = FALSE))
+  expect_equal(sum(plain$class == "circle"), 3L)
+  expect_equal(sum(plain$class == "xspline"), 0L)
+  agg <- dd_grab(draw(newCommodity("GHG", agg = data.frame(comm = "CO2", agg = 1))))
+  expect_equal(sum(agg$class == "xspline"), 0L)
 })
 
 test_that("a commodity is drawn one tier at a time", {
@@ -58,7 +79,8 @@ test_that("a commodity is drawn one tier at a time", {
   expect_true(any(grepl("(1 of 2)", first, fixed = TRUE)))
   expect_true("101 kt/PJ" %in% dd_grab(draw(dd_coal(), cluster = "LIG"))$text)
   both <- dd_grab(draw(dd_coal(), cluster = "all"))
-  expect_equal(sum(both$class == "circle"), 2L)
+  # two tiers, each with the mark of its emission
+  expect_equal(sum(both$class == "circle"), 4L)
   expect_error(draw(dd_coal(), cluster = "PEAT"), "PEAT")
 })
 

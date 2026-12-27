@@ -1180,7 +1180,8 @@ ghost_options <- function(alpha = 0.45, alpha_min = 0.12, scale = 0.72,
 #'   purple below 0. A factor other than 1 is printed under the arrow; a
 #'   factor of 0 is not marked. A commodity given after the technology,
 #'   `draw(tech, COA)`, marks its input when it carries emission factors
-#'   and unmarks it when it has none.
+#'   and unmarks it when it has none. For a commodity: the same mark where
+#'   its emissions (`@emis`) leave, which arise when it is burnt.
 #' @param brackets for a technology (passed in `...`): the marks tying the
 #'   flows inside the box. `"rounded"` (the default) draws brackets around the
 #'   grouped inputs, all inputs (`use`), all outputs (`act`) and the grouped
@@ -2908,6 +2909,7 @@ setMethod("draw", "trade", draw.trade)
       trimws(if (side == "left") sub("/.*$", "", rate) else sub("^.*?/", "", rate))
     }
     data.frame(
+      name = cm,
       label = make_label(cm, in_brackets = own, return_name_if_empty = TRUE),
       factor = paste(c(paste(unique(num(range(x[[value]]))), collapse = "-"),
                        if (length(rate) == 1L) rate), collapse = " "),
@@ -2915,9 +2917,59 @@ setMethod("draw", "trade", draw.trade)
   }))
 }
 
+# The members of an aggregate: a small circle per commodity on an arc left of
+# the circle of radius `r` (inches, centred on a `w` x `h` canvas), joined to
+# it by a line, with the weight on its left. No arrow: an aggregate adds up the
+# output of its members and takes nothing from them. Past `max_members` the
+# last circle stands for the rest.
+#' @noRd
+.draw_members <- function(d, r, w, h, fill, col, lwd, fontsize,
+                          max_members = 8L) {
+  if (is.null(d)) return(invisible(NULL))
+  name <- d$name
+  weight <- paste("x", d$factor)
+  if (length(name) > max_members) {
+    more <- length(name) - max_members + 1L
+    name <- c(name[seq_len(max_members - 1L)], paste0("+", more))
+    weight <- c(weight[seq_len(max_members - 1L)], "")
+  }
+  n <- length(name)
+  gap <- 0.25 * r
+  size <- max(grid::convertWidth(grid::stringWidth(name), "in", valueOnly = TRUE) *
+                fontsize / grid::get.gpar("fontsize")[[1]]) / 2 + 0.04
+  size <- max(size, 0.2 * r)
+  # the arc spans 120 degrees at most and stays on the canvas: circles that do
+  # not fit get smaller, with their text
+  step <- function(s) 2 * asin(min(1, 1.1 * s / (r + gap + s)))
+  half_of <- function(s) min(pi / 3, (n - 1) * max(step(s), pi / 7.2) / 2)
+  full <- size
+  size <- min(size, 0.36 * r)
+  while (n > 1L && ((n - 1) * step(size) > 2 * pi / 3 ||
+                      (r + gap + size) * sin(half_of(size)) + size > 0.49 * h)) {
+    size <- 0.95 * size
+    if (size < 0.05 * r) break
+  }
+  fontsize <- fontsize * size / full
+  half <- half_of(size)
+  ang <- if (n > 1L) seq(half, -half, length.out = n) else 0
+  dist <- r + gap + size
+  for (i in seq_len(n)) {
+    at <- function(k) c(0.5 - k * cos(ang[i]) / w, 0.5 + k * sin(ang[i]) / h)
+    grid::grid.lines(c(at(r)[1], at(r + gap)[1]), c(at(r)[2], at(r + gap)[2]),
+                     gp = grid::gpar(col = col, lwd = lwd))
+    xy <- at(dist)
+    grid::grid.circle(xy[1], xy[2], grid::unit(size, "in"),
+                      gp = grid::gpar(fill = fill, col = col, lwd = lwd))
+    grid::grid.text(name[i], xy[1], xy[2], gp = grid::gpar(fontsize = fontsize))
+    grid::grid.text(weight[i], xy[1] - (size + 0.04) / w, xy[2], just = "right",
+                    gp = grid::gpar(fontsize = fontsize, col = "grey25"))
+  }
+  invisible(NULL)
+}
+
 # One commodity (one tier of it): a circle with its basic parameters, the
-# commodities it adds up entering on the left, its emissions leaving on the
-# right.
+# commodities it adds up as small circles on the left, its emissions leaving
+# on the right.
 #' @noRd
 .draw_commodity_one <- function(object, newpage = TRUE, area = "auto",
                                 box_width = .draw_geom$commodity[["w"]],
@@ -2928,8 +2980,8 @@ setMethod("draw", "trade", draw.trade)
                                 process_name_fontsize = 14,
                                 process_desc_fontsize = 10,
                                 label_size = 8,
-                                arrow_comm_color = "red3",
                                 arrow_emis_color = "#FF4500",
+                                icons = TRUE,
                                 fig_background = "white") {
   .draw_open_area(newpage, area, fig_background)
   on.exit(grid::popViewport(1))
@@ -2938,13 +2990,18 @@ setMethod("draw", "trade", draw.trade)
   # the largest circle within the box
   r <- min(box_width * w, box_height * h) / 2
 
-  arrows <- function(d, dir, col, lty = "solid") {
+  # heights (inches from the centre) at which `n` flows meet the circle
+  dy_of <- function(n) {
+    if (n < 2L) numeric(n) else seq(0.65, -0.65, length.out = n) * r
+  }
+  # `mark` is the width (npc) of the sign the arrows start with
+  arrows <- function(d, dir, col, lty = "solid", mark = 0) {
     if (is.null(d)) return(invisible(NULL))
     n <- nrow(d)
-    dy <- if (n == 1L) 0 else seq(0.65, -0.65, length.out = n) * r
+    dy <- dy_of(n)
     for (i in seq_len(n)) {
       edge <- 0.5 + dir * sqrt(r^2 - dy[i]^2) / w
-      far <- 0.5 + dir * (r / w + arrow_length)
+      far <- 0.5 + dir * (r / w + mark + arrow_length)
       y <- 0.5 + dy[i] / h
       x <- if (dir < 0) c(far, edge) else c(edge, far)
       grid::grid.lines(
@@ -2953,25 +3010,34 @@ setMethod("draw", "trade", draw.trade)
                             length = grid::unit(0.15, "inches")),
         gp = grid::gpar(col = col, fill = col, lwd = 2, lty = lty))
       # labels keep to the part of the arrow outside the circle's width
-      x_lab <- 0.5 + dir * c(r / w, r / w + arrow_length)
+      x_lab <- 0.5 + dir * (r / w + mark + c(0, arrow_length))
       .draw_arrow_label(d$label[i], x0 = min(x_lab), x1 = max(x_lab), y_line = y,
                         side = if (dir < 0) "input" else "output")
       # the factor under the arrow, moved outward when it is the longer one
       fw <- grid::convertWidth(grid::grobWidth(grid::textGrob(
         d$factor[i], gp = grid::gpar(fontsize = label_size))), "npc", valueOnly = TRUE)
       grid::grid.text(
-        d$factor[i], x = 0.5 + dir * (r / w + max(arrow_length, fw + 0.02) / 2),
+        d$factor[i],
+        x = 0.5 + dir * (r / w + mark + max(arrow_length, fw + 0.02) / 2),
         y = grid::unit(y, "npc") - grid::unit(3, "pt"),
         just = c("centre", "top"),
         gp = grid::gpar(fontsize = label_size, col = "grey25"))
     }
   }
-  arrows(.draw_comm_factors(object@agg, "agg", "right"), -1, arrow_comm_color)
-  arrows(.draw_comm_factors(object@emis, "emis", "left"), 1, arrow_emis_color,
-         lty = "22")
+  .draw_members(.draw_comm_factors(object@agg, "agg", "right"), r, w, h,
+                fill = box_fill, col = box_border, lwd = box_lwd / 2,
+                fontsize = label_size)
+  emis <- .draw_comm_factors(object@emis, "emis", "left")
+  arrows(emis, 1, arrow_emis_color, lty = "22", mark = .draw_flame_in / w)
 
   grid::grid.circle(r = grid::unit(r, "in"),
                     gp = grid::gpar(fill = box_fill, col = box_border, lwd = box_lwd))
+  # `@emis` is emitted when the commodity is burnt: the combustion mark sits
+  # where each emission leaves the border
+  for (y in dy_of(NROW(emis))) {
+    .draw_flame(0.5 + sqrt(r^2 - y^2) / w, 0.5 + y / h, icon = isTRUE(icons),
+                col = arrow_emis_color, flame = arrow_emis_color)
+  }
   .draw_title(object@name, object@desc, 0.5 + r / h,
               process_name_fontsize, process_desc_fontsize)
   txt <- c(.draw_slot_line("unit", getUnit(object)),
@@ -3000,12 +3066,14 @@ setMethod("draw", "trade", draw.trade)
 # "name: a, b, c" broken over lines no wider than `width` (npc). Past
 # `max_lines` the line ends with "..." and the number of values.
 #' @noRd
-.draw_vector_lines <- function(name, value, width, fontsize, max_lines = 3L) {
+.draw_vector_lines <- function(name, value, width, fontsize, max_lines = 3L,
+                               fontface = "plain") {
   value <- .draw_values(value)
   if (is.null(value)) return(character(0))
   fits <- function(s) {
     grid::convertWidth(grid::grobWidth(grid::textGrob(
-      s, gp = grid::gpar(fontsize = fontsize))), "npc", valueOnly = TRUE) <= width
+      s, gp = grid::gpar(fontsize = fontsize, fontface = fontface))),
+      "npc", valueOnly = TRUE) <= width
   }
   n <- length(value)
   end <- paste0("... (", n, ")")
@@ -3032,7 +3100,7 @@ setMethod("draw", "trade", draw.trade)
 .draw_weather_one <- function(object, newpage = TRUE, area = "auto",
                               box_width = .draw_geom$weather[["w"]],
                               box_height = .draw_geom$weather[["h"]],
-                              box_fill = "#EEF6EC", box_border = "forestgreen",
+                              box_fill = "#EEF6EC", box_border = "darkgreen",
                               box_lwd = 3,
                               process_name_fontsize = 14,
                               process_desc_fontsize = 10,
@@ -3044,8 +3112,9 @@ setMethod("draw", "trade", draw.trade)
   r <- 0.5 + box_width / 2
   b <- 0.5 - box_height / 2
   t <- 0.5 + box_height / 2
-  # the point takes a tenth of the width; the text keeps to the rectangle
-  neck <- r - 0.1 * box_width
+  # the point takes a quarter of the width; the text keeps to the rectangle
+  neck <- r - 0.25 * box_width
+  pad <- 0.04 * box_width
   grid::grid.polygon(
     x = c(l, neck, r, neck, l), y = c(b, b, 0.5, t, t),
     gp = grid::gpar(fill = box_fill, col = box_border, lwd = box_lwd,
@@ -3056,7 +3125,8 @@ setMethod("draw", "trade", draw.trade)
   d <- as.data.frame(object@weather)
   val <- d$wval[is.finite(d$wval)]
   vec <- function(name, value) {
-    .draw_vector_lines(name, value, width = 0.92 * (neck - l), fontsize = label_size)
+    .draw_vector_lines(name, value, width = neck - l - pad, fontsize = label_size,
+                       fontface = "bold")
   }
   txt <- c(
     .draw_slot_line("unit", getUnit(object)),
@@ -3067,8 +3137,9 @@ setMethod("draw", "trade", draw.trade)
     vec("wyear", d$wyear),
     vec("year", d$year))
   if (length(txt)) {
-    grid::grid.text(paste(txt, collapse = "\n"), x = (l + neck) / 2,
-                    gp = grid::gpar(fontsize = label_size, lineheight = 1.2))
+    grid::grid.text(paste(txt, collapse = "\n"), x = l + pad, just = "left",
+                    gp = grid::gpar(fontsize = label_size, lineheight = 1.2,
+                                    fontface = "bold", col = box_border))
   }
   invisible(NULL)
 }
@@ -3086,8 +3157,10 @@ draw.commodity <- function(object, ..., cluster = NULL,
 }
 #' @return
 #' For a commodity, a circle with its unit, `timeframe`, `geoframe` and
-#' `limtype`. The commodities it adds up (`@agg`) enter on the left, its
-#' emissions (`@emis`) leave on the right, with the factor under each arrow.
+#' `limtype`. The commodities it adds up (`@agg`) are small circles on the
+#' left with their weights: no arrow, as nothing is taken from them. Its
+#' emissions (`@emis`) leave on the right with the combustion mark, as they arise
+#' when it is burnt. The factor is under each arrow.
 #' @exportMethod draw
 #' @family draw commodity
 #' @rdname draw
