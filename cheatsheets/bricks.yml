@@ -10,75 +10,101 @@ pages: 2
 names_only: true
 base: 7.8
 
+setup: |
+  # box and arrows of each class, as shares of its canvas: the boxes of the
+  # strip have one height, the labels one size
+  draw <- function(object, ...) {
+    g <- list(supply = c(0.5, 0.22), import = c(0.5, 0.22),
+              technology = c(0.56, 0.15), storage = c(0.7, 0.13),
+              trade = c(0.4, 0.28), demand = c(0.6, 0.2),
+              commodity = c(0.6, 0.2), weather = c(0.6, 0))[[class(object)[1]]]
+    args <- if (!inherits(object, "weather")) list(arrow_length = g[2])
+    do.call(energyRt::draw, c(list(object, ..., area = "fill", box_width = g[1],
+      box_height = 0.68, box_lwd = 2, process_name_fontsize = 9.5,
+      process_desc_fontsize = 6.5, label_size = 6), args))
+  }
+
 bands:
-  - widths: [1.52fr, 2.48fr]
-    panels:
+  - panels:
       - title: Build a model
         items:
-          - code: |
-              GAS <- newCommodity("GAS", unit = "GWh",
-                timeframe = "ANNUAL",       # balanced per year
-                emis = data.frame(comm = "CO2",
-                                  emis = 0.2))    # kt/GWh
-              ELC <- newCommodity("ELC", unit = "GWh")
-              CO2 <- newCommodity("CO2", unit = "kt",
-                timeframe = "ANNUAL")
-              SUP_GAS <- newSupply("SUP_GAS", commodity = "GAS",
-                supply = data.frame(ava.up = 5e4, # GWh a year
-                                    cost = 0.03)) # MEUR/GWh
-              IMP_GAS <- newImport("IMP_GAS", commodity = "GAS",
-                import = data.frame(price = 0.05)) # MEUR/GWh
-              EGAS <- newTechnology("EGAS",
-                desc = "Gas power plant",
-                input = list(comm = "GAS"),
-                output = list(comm = "ELC"),
-                ceff = list(comm = "ELC", cact2cout = 0.55),
-                cap2act = 8760,             # GWh per GW-year
-                invcost = list(invcost = 900),    # MEUR/GW
-                olife = 30)                       # years
-              STG_BTR <- newStorage("STG_BTR", commodity = "ELC",
-                seff = data.frame(inp.eff = 0.95,
-                                  out.eff = 0.95),
-                duration = 4)               # GWh/GW = hours
-              TBD_ELC_R1_R2 <- newTrade("TBD_ELC_R1_R2",
-                commodity = "ELC",
-                routes = data.frame(src = c("R1", "R2"),
-                                    dst = c("R2", "R1")),
-                trade = data.frame(src = c("R1", "R2"),
-                  dst = c("R2", "R1"), teff = 0.97))
-              DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
-                demand = data.frame(year = c(2025, 2050),
-                  demand = c(10, 18)))   # GWh per timeslice
-              DEMO_REPO <- newRepository("DEMO_REPO",
-                GAS, ELC, CO2, SUP_GAS, IMP_GAS, EGAS,
-                STG_BTR, TBD_ELC_R1_R2, DEM_ELC)
-              DEMO_HORIZON <- newHorizon(name = "DEMO_HORIZON",
-                period = 2025:2050, mid_is_end = TRUE,
-                intervals = c(1, 5, 5, 5, 5, 5))
-              DEMO <- newModel("DEMO", data = DEMO_REPO,
-                region = c("R1", "R2"), discount = 0.05,
-                calendar = en_calendars$s4_h24,
-                horizon = DEMO_HORIZON)
-            note: 'Two regions, six milestone years, 96 timeslices. Next: `interpolate_model()` and `solve_model()` -- the *Workflow & scenarios* sheet.'
+          - side:
+              - - code: |
+                    GAS <- newCommodity("GAS", unit = "GWh",
+                      timeframe = "ANNUAL",       # balanced per year
+                      emis = data.frame(comm = "CO2",
+                                        emis = 0.2))    # kt/GWh
+                    ELC <- newCommodity("ELC", unit = "GWh")
+                    CO2 <- newCommodity("CO2", unit = "kt",
+                      timeframe = "ANNUAL")
+                    SUP_GAS <- newSupply("SUP_GAS", commodity = "GAS",
+                      supply = data.frame(ava.up = 5e4, # GWh a year
+                                          cost = 0.03)) # MEUR/GWh
+                    IMP_GAS <- newImport("IMP_GAS", commodity = "GAS",
+                      import = data.frame(price = 0.05)) # MEUR/GWh
+                    DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
+                      demand = data.frame(year = c(2025, 2050),
+                        demand = c(10, 18)))   # GWh per timeslice
+              - - code: |
+                    EGAS <- newTechnology("EGAS",
+                      desc = "Gas power plant",
+                      input = list(comm = "GAS",
+                                   combustion = 1), # burnt: emits CO2
+                      output = list(comm = "ELC"),
+                      ceff = list(comm = "ELC", cact2cout = 0.55),
+                      cap2act = 8760,             # GWh per GW-year
+                      invcost = list(invcost = 900),    # MEUR/GW
+                      olife = 30)                       # years
+                    STG_BTR <- newStorage("STG_BTR", commodity = "ELC",
+                      seff = data.frame(inp.eff = 0.95,
+                                        out.eff = 0.95),
+                      duration = 4)               # GWh/GW = hours
+              - - code: |
+                    TBD_ELC_R1_R2 <- newTrade("TBD_ELC_R1_R2",
+                      commodity = "ELC",
+                      routes = data.frame(src = c("R1", "R2"),
+                                          dst = c("R2", "R1")),
+                      trade = data.frame(src = c("R1", "R2"),
+                        dst = c("R2", "R1"), teff = 0.97))
+                    DEMO_REPO <- newRepository("DEMO_REPO",
+                      GAS, ELC, CO2, SUP_GAS, IMP_GAS, EGAS,
+                      STG_BTR, TBD_ELC_R1_R2, DEM_ELC)
+                    DEMO_HORIZON <- newHorizon(name = "DEMO_HORIZON",
+                      period = 2025:2050, mid_is_end = TRUE,
+                      intervals = c(1, 5, 5, 5, 5, 5))
+                    DEMO <- newModel("DEMO", data = DEMO_REPO,
+                      region = c("R1", "R2"), discount = 0.05,
+                      calendar = en_calendars$s4_h24,
+                      horizon = DEMO_HORIZON)
+          - text: 'Two regions, six milestone years, 96 timeslices. Next: `interpolate_model()` and `solve_model()` -- the *Workflow & scenarios* sheet.'
+  - panels:
       - title: 'The same bricks in `draw()`'
         items:
           - gallery:
               - figure: draw(SUP_GAS)
-                caption: '**supply**: a source with an availability and a cost'
+                w: 1.8
+                caption: '**supply**: availability, cost'
               - figure: draw(IMP_GAS)
-                caption: '**import**: from outside the model, at a price'
-              - figure: draw(EGAS)
-                caption: '**technology**: converts inputs to outputs'
+                w: 1.8
+                caption: '**import**: at a price'
+              - figure: draw(EGAS, GAS, brackets = "flow")
+                w: 2.95
+                caption: '**technology**: the flame marks a burnt input'
               - figure: draw(STG_BTR)
+                w: 2.6
                 caption: '**storage**: charger, reservoir, discharger'
-              - figure: draw(TBD_ELC_R1_R2, node = "R1")
-                caption: '**trade**: between regions, with losses (`teff`)'
+              - figure: draw(TBD_ELC_R1_R2, route = 1)
+                w: 2.5
+                caption: '**trade**: one route; `node =` one region'
               - figure: draw(DEM_ELC)
-                caption: '**demand**: exogenous, per region, year, timeslice'
-            ncol: 3
-            height: 46mm
-            w: 4.6
-            h: 3.2
+                w: 1.85
+                caption: '**demand**: range of values'
+            ncol: 6
+            h: 1.7
+            equal_scale: true
+            trim: false
+            show_call: true
+          - text: 'More in `draw()`: `vintage =`, `cluster =` pick a variant (*Variants*); `brackets =` `"rounded"`, `"bars"` or `"flow"`; `icons = FALSE` a circle filled by the `combustion` factor for the flame; `label_size =` the labels in the box.'
           - text: 'A **commodity** is what flows (a fuel, electricity, an emission); a **process** -- supply, import, technology, storage, trade, export, demand -- adds it to a commodity balance or takes it out. Every brick is an object: printed, drawn, kept in a repository, reused in any model. The object is named as its `name`: `SUP_`, `DEM_`, `STG_`, `TRD_`/`TBD_`, `IMP_`, `EXP_` + commodity; power plants `E` + fuel.'
 
 panels:
@@ -226,11 +252,14 @@ panels:
   - title: Inspecting a brick
     items:
       - code: |
-          draw(EGAS)       # its flow structure
-          autoplot(EGAS)   # its data over the years
-          getUnits(GAS)    # declared units
-          EGAS@af          # one slot, a data frame
-          report(EGAS)     # a datasheet
+          EGAS                     # its tables
+          print(EGAS, "tree")      # as a tree
+          print(EGAS, full = TRUE) # every slot
+          draw(EGAS, GAS)          # its flows
+          autoplot(EGAS)           # data over years
+          getUnits(GAS)            # declared units
+          EGAS@af                  # one slot
+          report(EGAS)             # a datasheet
         eval: false
         note: 'All before any solve -- *Visualization*, *Reports*.'
 
@@ -247,7 +276,7 @@ panels:
           - ['`FX`', '**bal** = 0: no surplus, no deficit']
           - ['`UP`', '**bal** ≤ 0: output may not exceed use']
           - ['`FREE`', 'no limit: net emissions of either sign']
-      - text: '**Emissions** are an output: fuel input × the fuel''s `emis` factor × the technology''s `combustion` (1 by default) enters the balance of the emitted commodity. Under `LO` it is free to accumulate; a constraint caps it, a tax prices it.'
+      - text: '**Emissions** are an output: fuel input × the fuel''s `emis` factor × the technology''s `combustion` enters the balance of the emitted commodity. `combustion` is 0 by default: an input emits only when it is declared. Under `LO` it is free to accumulate; a constraint caps it, a tax prices it.'
       - text: 'A commodity with no producer and a demand is infeasible; one with no consumer is only a surplus. In the solution (*Variables*):'
       - vars: '^(vBalance|vOutTot|vInpTot|vEmsFuelTot)$'
         desc:
@@ -352,5 +381,28 @@ panels:
           - '`update(EGAS, af = ...)` drops the rows `af` had: the slot is replaced, not merged.'
           - 'A name in `commodity =` or `comm` must be a commodity of the model: an undeclared one stops interpolation.'
           - '`LO` allows a surplus at no cost: emissions and by-products are limited only by a constraint or a tax.'
+
+  - title: 'Commodity and weather in `draw()`'
+    items:
+      - figure: draw(GAS)
+        caption: '**commodity**: aggregates enter, emissions leave'
+        w: 2.7
+        h: 1.7
+        trim: false
+        show_call: true
+      - code: |
+          h <- 0:23
+          WSOL <- newWeather("WSOL",
+            timeframe = "HOUR",
+            weather = data.frame(region = "R1",
+              wyear = 2025,           # observed in
+              timeslice = sprintf("h%02d", h),
+              wval = pmax(0, -cos(h * pi / 12))))
+      - figure: draw(WSOL)
+        caption: '**weather**: the range of `wval` and what the rows cover'
+        w: 2.7
+        h: 1.7
+        trim: false
+        show_call: true
 
 see_also: [get-started, commodity, technology, workflow]

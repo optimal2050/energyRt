@@ -4,7 +4,7 @@
 # which would give energyRt a help topic aliased `options` -- colliding with
 # `?options` from base R. Rewrite those two tags to `energyRt-options`; the rest
 # of the generated page (one entry per registered option, with its default,
-# `en.` option name and `ENERGYRT_` environment variable) is used as-is.
+# `energyRt.` option name and `ENERGYRT_` environment variable) is used as-is.
 #' @eval sub("^@(name|rdname) options$", "@\\1 energyRt-options", options::as_roxygen_docs())
 NULL
 
@@ -627,10 +627,10 @@ options::define_option(
 #' option together with the source its current value came from.
 #'
 #' Each option can be set three ways, in decreasing priority: the R option
-#' (`options(en.<name> = )`), the environment variable
+#' (`options(energyRt.<name> = )`), the environment variable
 #' (`ENERGYRT_<NAME>`), or the configuration file (see [en_config_write()]).
 #'
-#' @param name character, the option name *without* the `en.` prefix,
+#' @param name character, the option name *without* the `energyRt.` prefix,
 #'   e.g. `"gams_path"`.
 #' @param value the new value.
 #' @param default value returned if the option is not defined.

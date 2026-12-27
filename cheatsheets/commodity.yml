@@ -285,7 +285,7 @@ panels:
 
   - title: 'Emissions of a technology'
     items:
-      - text: 'Emitted when the fuel is burnt: **combustion**, 1 by default; 0 for a feedstock.'
+      - text: 'Emitted when the fuel is burnt: **combustion** of the input, 0 by default; 1 burns all of it.'
       - figure: |
           ECOA <- newTechnology("ECOA",
             desc = "Coal power plant",

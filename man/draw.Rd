@@ -11,7 +11,9 @@
 \alias{draw,export-method}
 \alias{draw,import-method}
 \alias{draw,trade-method}
-\title{Draw a schematic representation of a process}
+\alias{draw,commodity-method}
+\alias{draw,weather-method}
+\title{Draw a schematic representation of a process, a commodity or a weather}
 \usage{
 draw(object, ...)
 
@@ -84,10 +86,30 @@ draw.technology(
   box_width = .draw_geom$trade[["w"]],
   box_height = .draw_geom$trade[["h"]]
 )
+
+\S4method{draw}{commodity}(
+  object,
+  ...,
+  cluster = NULL,
+  cluster_style = c("rail", "none"),
+  max_facets = 24L,
+  box_width = .draw_geom$commodity[["w"]],
+  box_height = .draw_geom$commodity[["h"]]
+)
+
+\S4method{draw}{weather}(
+  object,
+  ...,
+  cluster = NULL,
+  cluster_style = c("rail", "none"),
+  max_facets = 24L,
+  box_width = .draw_geom$weather[["w"]],
+  box_height = .draw_geom$weather[["h"]]
+)
 }
 \arguments{
 \item{object}{The object to draw: \code{technology}, \code{storage}, \code{trade}, \code{demand}, \code{supply},
-\code{export}, or \code{import}.}
+\code{export}, \code{import}, \code{commodity}, or \code{weather}.}
 
 \item{...}{Additional arguments passed to the specific method. The \code{trade}
 method takes \code{region} (alias \code{node}), the node to draw the trade process
@@ -100,7 +122,8 @@ Other vintages are drawn as faded ghosts behind the selected one -- earlier
 to the left, later to the right.}
 
 \item{cluster}{which cluster to draw, in the same forms as \code{vintage}, for a
-clustered technology, storage, trade, supply, demand, import or export.
+clustered technology, storage, trade, supply, demand, import, export,
+commodity or weather.
 The default \code{NULL} takes the FIRST declared cluster, declarations ranking
 clusters best-resource-first. Clusters are not fanned out like vintages:
 they coexist rather than succeed one another, and a process can carry
@@ -113,11 +136,12 @@ named list of overrides.}
 
 \item{cluster_style}{how to show the cluster axis: \code{"rail"} (the default) a
 strip of ticks with the selection filled, \code{"deck"} slivers at the box edge
-suggesting a stack of cards, or \code{"none"}.}
+suggesting a stack of cards (not for a commodity or a
+weather), or \code{"none"}.}
 
 \item{box_width, box_height}{width and height of the process box, as shares
 of the width and the height of the drawing area. The defaults depend on
-the class.}
+the class. A commodity is the largest circle within the box.}
 
 \item{max_facets}{refuse to lay out more than this many panels for
 \code{vintage = "all"} / \code{cluster = "all"}. A full 11 x 4 grid is unreadable, and
@@ -151,20 +175,29 @@ to 1.5, so the box widens in a wide figure and its labels keep their
 room; \code{"square"} keeps the box the same shape on any device; \code{"fill"}
 takes the whole device; a number is that ratio.}
 
-\item{label_size}{size of the labels inside the box, in points, 6 by default.
+\item{label_size}{size of the labels inside the box, in points, 6 by default
+(8 for a commodity and a weather).
 A larger one suits a figure printed small; the box may need a larger
 \code{box_width} to hold them.}
 }
 \value{
-displays a schematic representation of the process, returns \code{NULL}.
+displays a schematic representation of the object, returns \code{NULL}.
 
 A figure with a schematic representation of the export process.
 
 A figure with a schematic representation of the import process.
+
+For a commodity, a circle with its unit, \code{timeframe}, \code{geoframe} and
+\code{limtype}. The commodities it adds up (\verb{@agg}) enter on the left, its
+emissions (\verb{@emis}) leave on the right, with the factor under each arrow.
+
+For a weather, a rectangle pointed on the right with its unit, \code{timeframe},
+\code{geoframe}, the range of \code{wval}, and the regions, weather years (\code{wyear})
+and model years (\code{year}) of its rows. \code{autoplot()} shows the series.
 }
 \description{
 A generic method for drawing a schematic representation of
-processes-type classes.
+processes-type classes, commodities and weather factors.
 }
 \examples{
 TECH01 <- newTechnology(
@@ -361,6 +394,20 @@ PIPELINE2 <- newTrade(
 draw(PIPELINE2) # the first route
 draw(PIPELINE2, route = c("R3", "R2"))
 draw(PIPELINE2, node = "R2") # every route arriving at and leaving R2
+COA <- newCommodity("COA",
+  desc = "Steam coal", unit = "PJ", timeframe = "ANNUAL",
+  emis = data.frame(comm = "CO2", unit = "kt/PJ", emis = 94.6)
+)
+draw(COA)
+WSOL <- newWeather("WSOL",
+  desc = "Solar capacity factor", timeframe = "HOUR",
+  weather = data.frame(
+    region = "R1",
+    timeslice = sprintf("h\%02d", 0:23),
+    wval = round(pmax(0, sin((0:23 - 6) / 12 * pi)), 2)
+  )
+)
+draw(WSOL)
 }
 \seealso{
 Other draw:
@@ -368,6 +415,7 @@ Other draw:
 \code{\link[=theme_energyRt]{theme_energyRt()}}
 }
 \concept{draw}
+\concept{draw commodity}
 \concept{draw demand}
 \concept{draw export}
 \concept{draw import}
@@ -375,3 +423,4 @@ Other draw:
 \concept{draw supply}
 \concept{draw technology}
 \concept{draw trade}
+\concept{draw weather}

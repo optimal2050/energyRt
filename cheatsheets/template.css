@@ -90,7 +90,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs .keys { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: var(--muted);
   background: var(--badge); padding: 0 3px; border-radius: 2px; }
 .cs .shead .def { color: var(--muted); font-size: 11.5px; }
-.cs .gallery { display: grid; grid-template-columns: repeat(var(--gc), minmax(0, 1fr)); gap: 6px; }
+.cs .gallery { display: grid; grid-template-columns: var(--gt, repeat(var(--gc), minmax(0, 1fr))); gap: 6px; }
 .cs .gallery figure { margin: 4px 0; }
 .cs .gallery > figure img { width: 100%; height: 170px; object-fit: contain; }
 .cs figure { margin: 6px 8px; text-align: center; }

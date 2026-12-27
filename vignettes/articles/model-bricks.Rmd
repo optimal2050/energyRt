@@ -526,6 +526,32 @@ newTechnology(
   timeframe = "HOUR")            # dispatch hourly (else inferred from commodities)
 ```
 
+# Looking at a brick
+
+`draw()` shows the structure of a brick; printing it shows its data. Typing the name of an object prints the table of each slot that carries data, with the columns in use. The numbers in brackets are the rows and all the columns of the slot, and the unused columns are named below the table. A table with more than ten rows is cut to its first and last five.
+
+```{r look-table, results = "markup"}
+BOILER
+```
+
+The same content as a tree, in colour where the console supports it:
+
+```{r look-tree, results = "markup"}
+print(BOILER, format = "tree")
+```
+
+A third format, `"summary"`, gives one line per slot. Two arguments extend any of them: `show_defaults = TRUE` adds the default values of the unused columns, and `full = TRUE` shows every slot and column of the class, which answers what else could be declared.
+
+```{r look-defaults, results = "markup"}
+print(BOILER, format = "tree", show_defaults = TRUE)
+```
+
+The option `print_format` sets the format for the session, for the objects typed at the prompt as well:
+
+```{r look-option, eval = FALSE}
+set_option("print_format", "tree")   # "table" by default
+```
+
 # Units
 
 Every commodity and process should declare enough unit information to make its

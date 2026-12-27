@@ -142,8 +142,8 @@ en_config_read <- function(global = NULL) {
 #' interactively, check them with [en_config_show()], then call
 #' `en_config_write()` once.
 #'
-#' @param config named list of option values, using names *without* the `en.`
-#'   prefix (e.g. `list(gams_path = "C:/GAMS/48")`). `NULL` (default) collects
+#' @param config named list of option values, using names *without* the
+#'   `energyRt.` prefix (e.g. `list(gams_path = "C:/GAMS/48")`). `NULL` (default) collects
 #'   the currently non-default options.
 #' @param global logical. `TRUE` writes the user-wide config (see
 #'   [en_config_path()]), `FALSE` writes `./.energyRt.yml`.
@@ -325,7 +325,7 @@ en_config_show <- function() {
       # prefix, because the Pyomo NEOS shim reads it (see R/options.R).
       if (identical(n, "neos_email")) origin <- "NEOS_EMAIL"
     } else if (identical(src, "option")) {
-      origin <- paste0("en.", n)
+      origin <- paste0("energyRt.", n)
     }
     data.frame(
       option = n,

@@ -1,19 +1,19 @@
 #### methods for drawing schematic representation of processes
 
-#' Draw a schematic representation of a process
+#' Draw a schematic representation of a process, a commodity or a weather
 #'
 #' A generic method for drawing a schematic representation of
-#' processes-type classes.
+#' processes-type classes, commodities and weather factors.
 #'
 #' @param object The object to draw: `technology`, `storage`, `trade`, `demand`, `supply`,
-#' `export`, or `import`.
+#' `export`, `import`, `commodity`, or `weather`.
 #' @param ... Additional arguments passed to the specific method. The `trade`
 #'   method takes `region` (alias `node`), the node to draw the trade process
 #'   for, defaulting to the first node in the trade object.
 #'
 #' @family draw
 #' @rdname draw
-#' @return displays a schematic representation of the process, returns `NULL`.
+#' @return displays a schematic representation of the object, returns `NULL`.
 #'
 #' @export
 setGeneric("draw", function(object, ...) standardGeneric("draw"))
@@ -688,7 +688,9 @@ utils::globalVariables(
   supply = c(w = 0.25, h = 0.56),
   demand = c(w = 0.2, h = 0.56),
   export = c(w = 0.2, h = 0.56),
-  import = c(w = 0.2, h = 0.56)
+  import = c(w = 0.2, h = 0.56),
+  commodity = c(w = 0.46, h = 0.56),
+  weather = c(w = 0.46, h = 0.56)
 )
 
 # Combustion factors of a technology's inputs, named by commodity; NULL when
@@ -1036,7 +1038,7 @@ utils::globalVariables(
   if (is.numeric(sel)) {
     i <- as.integer(sel)[1]
     if (is.na(i) || i < 1L || i > length(levels)) {
-      stop("`", dim, "` index ", i, " is out of range; the technology has ",
+      stop("`", dim, "` index ", i, " is out of range; the object has ",
            length(levels), " ", dim, "s.", call. = FALSE)
     }
     return(i)
@@ -1149,7 +1151,8 @@ ghost_options <- function(alpha = 0.45, alpha_min = 0.12, scale = 0.72,
 #'   Other vintages are drawn as faded ghosts behind the selected one -- earlier
 #'   to the left, later to the right.
 #' @param cluster which cluster to draw, in the same forms as `vintage`, for a
-#'   clustered technology, storage, trade, supply, demand, import or export.
+#'   clustered technology, storage, trade, supply, demand, import, export,
+#'   commodity or weather.
 #'   The default `NULL` takes the FIRST declared cluster, declarations ranking
 #'   clusters best-resource-first. Clusters are not fanned out like vintages:
 #'   they coexist rather than succeed one another, and a process can carry
@@ -1158,7 +1161,8 @@ ghost_options <- function(alpha = 0.45, alpha_min = 0.12, scale = 0.72,
 #'   label.
 #' @param cluster_style how to show the cluster axis: `"rail"` (the default) a
 #'   strip of ticks with the selection filled, `"deck"` slivers at the box edge
-#'   suggesting a stack of cards, or `"none"`.
+#'   suggesting a stack of cards (not for a commodity or a
+#'   weather), or `"none"`.
 #' @param ghost geometry of the ghost stack: a [ghost_options()] object, or a
 #'   named list of overrides.
 #' @param max_facets refuse to lay out more than this many panels for
@@ -1188,12 +1192,13 @@ ghost_options <- function(alpha = 0.45, alpha_min = 0.12, scale = 0.72,
 #'   to 1.5, so the box widens in a wide figure and its labels keep their
 #'   room; `"square"` keeps the box the same shape on any device; `"fill"`
 #'   takes the whole device; a number is that ratio.
-#' @param label_size size of the labels inside the box, in points, 6 by default.
+#' @param label_size size of the labels inside the box, in points, 6 by default
+#'   (8 for a commodity and a weather).
 #'   A larger one suits a figure printed small; the box may need a larger
 #'   `box_width` to hold them.
 #' @param box_width,box_height width and height of the process box, as shares
 #'   of the width and the height of the drawing area. The defaults depend on
-#'   the class.
+#'   the class. A commodity is the largest circle within the box.
 draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
                             ghost = ghost_options(),
                             cluster_style = c("rail", "deck", "none"),
@@ -1237,7 +1242,11 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
     draw_ghost <- function(o, ...) .draw_ghost_box(box_width, box_height)
   }
 
-  v <- .process_variants(object)
+  v <- if (class(object)[1] %in% c("commodity", "weather")) {
+    .data_variants(object)
+  } else {
+    .process_variants(object)
+  }
   if (is.null(v)) return(draw_one(object, ..., area = area))
 
   is_all <- function(x) is.character(x) && identical(as.character(x)[1], "all")
@@ -2817,6 +2826,310 @@ draw.trade <- function(object, ..., vintage = NULL, cluster = NULL,
 #' draw(PIPELINE2, route = c("R3", "R2"))
 #' draw(PIPELINE2, node = "R2") # every route arriving at and leaving R2
 setMethod("draw", "trade", draw.trade)
+
+## draw.commodity, draw.weather ####
+# The tiers of a commodity or a weather, one object per declared cluster, in
+# the form `.process_variants()` returns. NULL with fewer than two clusters.
+#' @noRd
+.data_variants <- function(object) {
+  clus <- tryCatch(as.character(.variant_levels(object, "cluster")),
+                   error = function(e) character())
+  if (length(clus) < 2L) return(NULL)
+  objs <- lapply(clus, function(k) {
+    for (s in methods::slotNames(object)) {
+      d <- methods::slot(object, s)
+      if (!is.data.frame(d) || !"cluster" %in% names(d) || !nrow(d)) next
+      cl <- as.character(d$cluster)
+      # a row without a cluster holds for every tier but the roster
+      keep <- if (s == "cluster") cl %in% k else is.na(cl) | cl %in% k
+      methods::slot(object, s) <- d[keep, , drop = FALSE]
+    }
+    object
+  })
+  list(objects = objs,
+       prov = data.frame(base = object@name, vintage = NA_character_,
+                         cluster = clus, stringsAsFactors = FALSE),
+       vintages = NULL, clusters = clus)
+}
+
+# Opens the drawing area of one figure, as `draw_process()` does; the caller
+# pops the viewport.
+#' @noRd
+.draw_open_area <- function(newpage = TRUE, area = "auto", background = "white") {
+  if (isTRUE(newpage)) {
+    grid::grid.newpage()
+    if (!is.null(background) && !is.na(background)) {
+      grid::grid.rect(gp = grid::gpar(fill = background, col = NA))
+    }
+    grid::pushViewport(.draw_area_viewport(area))
+  } else {
+    grid::pushViewport(grid::viewport())
+  }
+}
+
+# Name and description above a shape whose top edge is at `y` (npc).
+#' @noRd
+.draw_title <- function(name, desc, y, name_size = 14, desc_size = 10) {
+  y <- grid::unit(y, "npc") + grid::unit(0.4 * desc_size, "pt")
+  desc <- desc[!is.na(desc) & nzchar(desc)]
+  if (length(desc)) {
+    grid::grid.text(desc[1], y = y, just = c("centre", "bottom"),
+                    gp = grid::gpar(fontsize = desc_size))
+    y <- y + grid::unit(1.25 * desc_size, "pt")
+  }
+  grid::grid.text(name, y = y, just = c("centre", "bottom"),
+                  gp = grid::gpar(fontsize = name_size))
+}
+
+# "name: value" of a character slot; nothing when it is not set.
+#' @noRd
+.draw_slot_line <- function(name, value) {
+  value <- unique(as.character(value))
+  value <- value[!is.na(value) & nzchar(value)]
+  if (!length(value)) return(character(0))
+  paste0(name, ": ", paste(value, collapse = ", "))
+}
+
+# One row per commodity of `@emis` or `@agg`: the arrow's label (with the unit
+# of that commodity, a side of the rate's unit) and the factor under it.
+#' @noRd
+.draw_comm_factors <- function(d, value, side) {
+  if (!is.data.frame(d) || !nrow(d)) return(NULL)
+  d <- d[!is.na(d$comm) & !is.na(d[[value]]), , drop = FALSE]
+  if (!nrow(d)) return(NULL)
+  num <- function(x) {
+    format(signif(x, 4), scientific = FALSE, drop0trailing = TRUE, trim = TRUE)
+  }
+  do.call(rbind, lapply(unique(as.character(d$comm)), function(cm) {
+    x <- d[as.character(d$comm) == cm, , drop = FALSE]
+    rate <- unique(as.character(x$unit))
+    rate <- rate[!is.na(rate) & nzchar(rate)]
+    own <- if (length(rate) == 1L && grepl("/", rate, fixed = TRUE)) {
+      trimws(if (side == "left") sub("/.*$", "", rate) else sub("^.*?/", "", rate))
+    }
+    data.frame(
+      label = make_label(cm, in_brackets = own, return_name_if_empty = TRUE),
+      factor = paste(c(paste(unique(num(range(x[[value]]))), collapse = "-"),
+                       if (length(rate) == 1L) rate), collapse = " "),
+      stringsAsFactors = FALSE)
+  }))
+}
+
+# One commodity (one tier of it): a circle with its basic parameters, the
+# commodities it adds up entering on the left, its emissions leaving on the
+# right.
+#' @noRd
+.draw_commodity_one <- function(object, newpage = TRUE, area = "auto",
+                                box_width = .draw_geom$commodity[["w"]],
+                                box_height = .draw_geom$commodity[["h"]],
+                                arrow_length = 0.175,
+                                box_fill = "#E8F6F3", box_border = "#117A65",
+                                box_lwd = 3,
+                                process_name_fontsize = 14,
+                                process_desc_fontsize = 10,
+                                label_size = 8,
+                                arrow_comm_color = "red3",
+                                arrow_emis_color = "#FF4500",
+                                fig_background = "white") {
+  .draw_open_area(newpage, area, fig_background)
+  on.exit(grid::popViewport(1))
+  w <- grid::convertWidth(grid::unit(1, "npc"), "in", valueOnly = TRUE)
+  h <- grid::convertHeight(grid::unit(1, "npc"), "in", valueOnly = TRUE)
+  # the largest circle within the box
+  r <- min(box_width * w, box_height * h) / 2
+
+  arrows <- function(d, dir, col, lty = "solid") {
+    if (is.null(d)) return(invisible(NULL))
+    n <- nrow(d)
+    dy <- if (n == 1L) 0 else seq(0.65, -0.65, length.out = n) * r
+    for (i in seq_len(n)) {
+      edge <- 0.5 + dir * sqrt(r^2 - dy[i]^2) / w
+      far <- 0.5 + dir * (r / w + arrow_length)
+      y <- 0.5 + dy[i] / h
+      x <- if (dir < 0) c(far, edge) else c(edge, far)
+      grid::grid.lines(
+        x = x, y = c(y, y),
+        arrow = grid::arrow(type = "closed", angle = 15,
+                            length = grid::unit(0.15, "inches")),
+        gp = grid::gpar(col = col, fill = col, lwd = 2, lty = lty))
+      # labels keep to the part of the arrow outside the circle's width
+      x_lab <- 0.5 + dir * c(r / w, r / w + arrow_length)
+      .draw_arrow_label(d$label[i], x0 = min(x_lab), x1 = max(x_lab), y_line = y,
+                        side = if (dir < 0) "input" else "output")
+      # the factor under the arrow, moved outward when it is the longer one
+      fw <- grid::convertWidth(grid::grobWidth(grid::textGrob(
+        d$factor[i], gp = grid::gpar(fontsize = label_size))), "npc", valueOnly = TRUE)
+      grid::grid.text(
+        d$factor[i], x = 0.5 + dir * (r / w + max(arrow_length, fw + 0.02) / 2),
+        y = grid::unit(y, "npc") - grid::unit(3, "pt"),
+        just = c("centre", "top"),
+        gp = grid::gpar(fontsize = label_size, col = "grey25"))
+    }
+  }
+  arrows(.draw_comm_factors(object@agg, "agg", "right"), -1, arrow_comm_color)
+  arrows(.draw_comm_factors(object@emis, "emis", "left"), 1, arrow_emis_color,
+         lty = "22")
+
+  grid::grid.circle(r = grid::unit(r, "in"),
+                    gp = grid::gpar(fill = box_fill, col = box_border, lwd = box_lwd))
+  .draw_title(object@name, object@desc, 0.5 + r / h,
+              process_name_fontsize, process_desc_fontsize)
+  txt <- c(.draw_slot_line("unit", getUnit(object)),
+           .draw_slot_line("timeframe", object@timeframe),
+           .draw_slot_line("geoframe", object@geoframe),
+           .draw_slot_line("limtype", object@limtype))
+  grid::grid.text(paste(txt, collapse = "\n"),
+                  gp = grid::gpar(fontsize = label_size, lineheight = 1.2))
+  invisible(NULL)
+}
+
+# The values of a dimension as one string: numbers in order, a run of three or
+# more consecutive ones as `first:last`. NULL when there are none.
+#' @noRd
+.draw_values <- function(x) {
+  x <- unique(x[!is.na(x) & nzchar(as.character(x))])
+  if (!length(x)) return(NULL)
+  if (!is.numeric(x)) return(as.character(x))
+  x <- sort(x)
+  run <- split(x, cumsum(c(TRUE, diff(x) != 1)))
+  unlist(lapply(run, function(v) {
+    if (length(v) > 2L) paste0(v[1], ":", v[length(v)]) else as.character(v)
+  }), use.names = FALSE)
+}
+
+# "name: a, b, c" broken over lines no wider than `width` (npc). Past
+# `max_lines` the line ends with "..." and the number of values.
+#' @noRd
+.draw_vector_lines <- function(name, value, width, fontsize, max_lines = 3L) {
+  value <- .draw_values(value)
+  if (is.null(value)) return(character(0))
+  fits <- function(s) {
+    grid::convertWidth(grid::grobWidth(grid::textGrob(
+      s, gp = grid::gpar(fontsize = fontsize))), "npc", valueOnly = TRUE) <= width
+  }
+  n <- length(value)
+  end <- paste0("... (", n, ")")
+  lines <- character(0)
+  line <- paste0(name, ":")
+  for (k in seq_len(n)) {
+    item <- paste0(value[k], if (k < n) ",")
+    last <- length(lines) == max_lines - 1L
+    if (fits(paste(line, item, if (last && k < n) end))) {
+      line <- paste(line, item)
+    } else if (last) {
+      return(c(lines, paste(line, end)))
+    } else {
+      lines <- c(lines, line)
+      line <- item
+    }
+  }
+  c(lines, line)
+}
+
+# One weather (one tier of it): a rectangle pointed on the right, with its
+# parameters, and the regions, weather years and years its series cover.
+#' @noRd
+.draw_weather_one <- function(object, newpage = TRUE, area = "auto",
+                              box_width = .draw_geom$weather[["w"]],
+                              box_height = .draw_geom$weather[["h"]],
+                              box_fill = "#EEF6EC", box_border = "forestgreen",
+                              box_lwd = 3,
+                              process_name_fontsize = 14,
+                              process_desc_fontsize = 10,
+                              label_size = 8,
+                              fig_background = "white") {
+  .draw_open_area(newpage, area, fig_background)
+  on.exit(grid::popViewport(1))
+  l <- 0.5 - box_width / 2
+  r <- 0.5 + box_width / 2
+  b <- 0.5 - box_height / 2
+  t <- 0.5 + box_height / 2
+  # the point takes a tenth of the width; the text keeps to the rectangle
+  neck <- r - 0.1 * box_width
+  grid::grid.polygon(
+    x = c(l, neck, r, neck, l), y = c(b, b, 0.5, t, t),
+    gp = grid::gpar(fill = box_fill, col = box_border, lwd = box_lwd,
+                    linejoin = "mitre"))
+  .draw_title(object@name, object@desc, t,
+              process_name_fontsize, process_desc_fontsize)
+
+  d <- as.data.frame(object@weather)
+  val <- d$wval[is.finite(d$wval)]
+  vec <- function(name, value) {
+    .draw_vector_lines(name, value, width = 0.92 * (neck - l), fontsize = label_size)
+  }
+  txt <- c(
+    .draw_slot_line("unit", getUnit(object)),
+    .draw_slot_line("timeframe", object@timeframe),
+    .draw_slot_line("geoframe", object@geoframe),
+    if (length(val)) make_label("wval:", val, bracket_type = "square"),
+    vec("region", if (any(!is.na(d$region))) d$region else object@region),
+    vec("wyear", d$wyear),
+    vec("year", d$year))
+  if (length(txt)) {
+    grid::grid.text(paste(txt, collapse = "\n"), x = (l + neck) / 2,
+                    gp = grid::gpar(fontsize = label_size, lineheight = 1.2))
+  }
+  invisible(NULL)
+}
+
+draw.commodity <- function(object, ..., cluster = NULL,
+                           cluster_style = c("rail", "none"),
+                           max_facets = 24L,
+    box_width = .draw_geom$commodity[["w"]],
+    box_height = .draw_geom$commodity[["h"]]) {
+  .draw_variants(object, function(o, ...) {
+    .draw_commodity_one(o, ..., box_width = box_width, box_height = box_height)
+  }, ..., cluster = cluster,
+                 cluster_style = match.arg(cluster_style), max_facets = max_facets,
+                 box_width = box_width, box_height = box_height)
+}
+#' @return
+#' For a commodity, a circle with its unit, `timeframe`, `geoframe` and
+#' `limtype`. The commodities it adds up (`@agg`) enter on the left, its
+#' emissions (`@emis`) leave on the right, with the factor under each arrow.
+#' @exportMethod draw
+#' @family draw commodity
+#' @rdname draw
+#'
+#' @examples
+#' COA <- newCommodity("COA",
+#'   desc = "Steam coal", unit = "PJ", timeframe = "ANNUAL",
+#'   emis = data.frame(comm = "CO2", unit = "kt/PJ", emis = 94.6)
+#' )
+#' draw(COA)
+setMethod("draw", "commodity", draw.commodity)
+
+draw.weather <- function(object, ..., cluster = NULL,
+                         cluster_style = c("rail", "none"),
+                         max_facets = 24L,
+    box_width = .draw_geom$weather[["w"]],
+    box_height = .draw_geom$weather[["h"]]) {
+  .draw_variants(object, function(o, ...) {
+    .draw_weather_one(o, ..., box_width = box_width, box_height = box_height)
+  }, ..., cluster = cluster,
+                 cluster_style = match.arg(cluster_style), max_facets = max_facets,
+                 box_width = box_width, box_height = box_height)
+}
+#' @return
+#' For a weather, a rectangle pointed on the right with its unit, `timeframe`,
+#' `geoframe`, the range of `wval`, and the regions, weather years (`wyear`)
+#' and model years (`year`) of its rows. `autoplot()` shows the series.
+#' @exportMethod draw
+#' @family draw weather
+#' @rdname draw
+#'
+#' @examples
+#' WSOL <- newWeather("WSOL",
+#'   desc = "Solar capacity factor", timeframe = "HOUR",
+#'   weather = data.frame(
+#'     region = "R1",
+#'     timeslice = sprintf("h%02d", 0:23),
+#'     wval = round(pmax(0, sin((0:23 - 6) / 12 * pi)), 2)
+#'   )
+#' )
+#' draw(WSOL)
+setMethod("draw", "weather", draw.weather)
 
 ## draw.weather ####
 

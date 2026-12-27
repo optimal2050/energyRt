@@ -10,7 +10,7 @@ set_option(name, value)
 get_option(name, default = NULL)
 }
 \arguments{
-\item{name}{character, the option name \emph{without} the \code{en.} prefix,
+\item{name}{character, the option name \emph{without} the \code{energyRt.} prefix,
 e.g. \code{"gams_path"}.}
 
 \item{value}{the new value.}
@@ -27,7 +27,7 @@ Generic accessors for any option in the energyRt registry. See
 option together with the source its current value came from.
 
 Each option can be set three ways, in decreasing priority: the R option
-(\verb{options(en.<name> = )}), the environment variable
+(\verb{options(energyRt.<name> = )}), the environment variable
 (\verb{ENERGYRT_<NAME>}), or the configuration file (see \code{\link[=en_config_write]{en_config_write()}}).
 }
 \examples{

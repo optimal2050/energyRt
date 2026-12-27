@@ -16,8 +16,8 @@ en_config_write(config = NULL, global = TRUE, backup = TRUE)
 \item{global}{logical. \code{TRUE} writes the user-wide config (see
 \code{\link[=en_config_path]{en_config_path()}}), \code{FALSE} writes \code{./.energyRt.yml}.}
 
-\item{config}{named list of option values, using names \emph{without} the \code{en.}
-prefix (e.g. \code{list(gams_path = "C:/GAMS/48")}). \code{NULL} (default) collects
+\item{config}{named list of option values, using names \emph{without} the
+\code{energyRt.} prefix (e.g. \code{list(gams_path = "C:/GAMS/48")}). \code{NULL} (default) collects
 the currently non-default options.}
 
 \item{backup}{logical. When writing the user-wide config, move any pre-0.74

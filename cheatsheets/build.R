@@ -461,13 +461,16 @@ item_figure <- function(it, where) {
     val <- run_code(it$figure, where)
     if (inherits(val, "ggplot")) print(val)   # autoplot() returns, it does not draw
   }, finally = grDevices::dev.off())
-  img <- magick::image_trim(magick::image_read(png), fuzz = 2)
+  raw <- magick::image_read(png)
+  img <- magick::image_trim(raw, fuzz = 2)
   # draw() reports its own errors and returns, leaving a blank device: a
   # figure that trims to almost nothing failed.
   if (min(magick::image_info(img)$width, magick::image_info(img)$height) < 60) {
     stop(where, ": figure `", it$figure, "` came out empty", call. = FALSE)
   }
-  img <- magick::image_border(img, "white", "24x24")
+  # `trim: false` keeps the whole canvas, so that figures of one size placed
+  # in a row stay at one scale and in line
+  img <- if (isFALSE(it$trim)) raw else magick::image_border(img, "white", "24x24")
   magick::image_write(img, png)
   width <- if (is.null(it$width)) "100%" else it$width
   b64 <- base64enc::base64encode(png)
@@ -475,10 +478,11 @@ item_figure <- function(it, where) {
   height <- if (is.null(it$height)) "auto" else it$height
   # The figure's last call is printed under it when it takes arguments beyond
   # the object (`draw(PP, vintage = "2035")`); a bare `draw(PP)` is not.
-  # `show_call: false` turns it off.
+  # `show_call: false` turns it off, `show_call: true` prints a bare call too.
   exprs <- parse(text = it$figure, keep.source = FALSE)
   last <- exprs[[length(exprs)]]
-  call_txt <- if (!isFALSE(it$show_call) && !isTRUE(it$show_code) && is.call(last) && length(last) > 2) {
+  call_txt <- if (!isFALSE(it$show_call) && !isTRUE(it$show_code) && is.call(last) &&
+                    (length(last) > 2 || isTRUE(it$show_call))) {
     paste(deparse(last, width.cutoff = 500L), collapse = "")
   }
   res <- list(typ = sprintf("#fig(%s, width: %s, height: %s, call: %s, caption: %s)",
@@ -557,12 +561,24 @@ item_gallery <- function(it, where) {
     if (is.null(f$w)) f$w <- it$w
     if (is.null(f$h)) f$h <- it$h
     if (is.null(f$height)) f$height <- it$height
+    if (is.null(f$trim)) f$trim <- it$trim
+    if (is.null(f$show_call)) f$show_call <- it$show_call
     item_figure(f, paste0(where, " gallery #", i))
   })
   ncol <- if (is.null(it$ncol)) 2L else as.integer(it$ncol)
-  list(typ = sprintf("#grid(columns: %d, column-gutter: 3pt, row-gutter: 2pt, %s)", ncol,
+  # `equal_scale: true` makes the columns as wide as their figures (`w`), so
+  # that one row of canvases of one height is printed at one scale
+  w <- vapply(it$gallery, function(f) {
+    as.numeric(if (!is.null(f$w)) f$w else if (!is.null(it$w)) it$w else 7)
+  }, numeric(1))
+  equal <- isTRUE(it$equal_scale) && length(w) == ncol
+  cols <- if (equal) paste0("(", paste0(w, "fr", collapse = ", "), ")") else ncol
+  grid_css <- if (equal) {
+    paste0(";--gt:", paste0("minmax(0,", w, "fr)", collapse = " "))
+  } else ""
+  list(typ = sprintf("#grid(columns: %s, column-gutter: 3pt, row-gutter: 2pt, %s)", cols,
                      paste0("[", vapply(figs, `[[`, "", "typ"), "]", collapse = ", ")),
-       html = sprintf("<div class=\"gallery\" style=\"--gc:%d\">%s</div>", ncol,
+       html = sprintf("<div class=\"gallery\" style=\"--gc:%d%s\">%s</div>", ncol, grid_css,
                       paste(vapply(figs, `[[`, "", "html"), collapse = "")))
 }
 
