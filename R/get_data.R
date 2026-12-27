@@ -162,6 +162,24 @@ findData <- function(object,
 #'   column `process`. A filter by the model's own
 #'   name (`tech = "ECOA"`, `stg_ = "BTR"`) works either way.
 #'   `options(energyRt.process_column = FALSE)` changes the default.
+#' @param proframe,commframe frames of the process and of the commodity scale
+#'   ([getProcessScale()], [getCommodityScale()]) to sum the results to, the
+#'   counterparts of `timeframe` and `geoframe`: `proframe = "flow"`,
+#'   `commframe = "carrier"`. Several frames give one column each,
+#'   `proframe = c("flow", "carrier")`. The columns take the place of `process`
+#'   and `comm`; name these too to keep them, `commframe = c("carrier", "comm")`.
+#'   A frame that is asked of both scales, or has the name of another column,
+#'   is named `process.carrier`, `comm.carrier`. Rows follow the order of the
+#'   scale; an object without a member in a frame has `NA`. `vDemInp`, which has
+#'   no process, is given that of the demands behind it. An input parameter is a
+#'   rate and not summed: it gains the columns and keeps its own. A variable
+#'   without a process, or without a commodity, is returned as it is.
+#' @param unit character, the unit to return results in, `unit = "PJ"`. Values
+#'   whose unit cannot be converted to it keep their own. With `unit`,
+#'   `proframe` or `commframe` results have a column `unit`, from the units the
+#'   objects declare. Values in different units are not summed: the call stops
+#'   and names them; a sum over a value of unknown unit has no unit, with a
+#'   warning.
 #' @param parameters if TRUE, parameters will be included in the search and returned if found.
 #' @param variables if TRUE, variables will be included in the search and returned if found.
 #' @param maps if TRUE, map-type parameters (membership mappings, no `value` column) are also returned.
@@ -264,6 +282,10 @@ findData <- function(object,
 #' elc2050 <- getData(scen, parameters = FALSE, comm = "ELC", year = 2050)
 #' names(elc2050)
 #' elc2050$vBalance
+#'
+#' # yearly output by the flow and carrier of the process scale, in PJ
+#' getData(scen, "vTechOut", merge = TRUE, timeframe = "ANNUAL",
+#'         proframe = c("flow", "carrier"), unit = "PJ")
 #' }
 #' @method getData scenario
 #' @export
@@ -275,6 +297,9 @@ getData.scenario <- function(
     timeframe = c("highest", "lowest", "all"),
     geoframe = c("finest", "coarsest", "all"),
     process = options::opt("process_column"),
+    proframe = NULL,
+    commframe = NULL,
+    unit = NULL,
     parameters = TRUE,
     variables = TRUE,
     sets = FALSE,
@@ -482,6 +507,10 @@ getData.scenario <- function(
   })))
   if (!is.null(name) &&
       (isTRUE(duals) || all(as.character(name) %in% dual_cns))) {
+    if (length(proframe) || length(commframe) || length(unit)) {
+      stop("getData(): duals are not summed or converted; leave out ",
+           "`proframe`, `commframe` and `unit`.", call. = FALSE)
+    }
     if (!any(vapply(object, .has_duals, logical(1)))) {
       stop("getData(duals = TRUE): no scenario here holds duals. Solve ",
            "with `duals = TRUE`.", call. = FALSE)
@@ -844,6 +873,10 @@ getData.scenario <- function(
     ll <- ll[!ii]
   }
 
+  # A demand has a process only in the scenario's inputs, see `proframe`.
+  # Before the roll-ups, at the resolution of the demand.
+  if (length(proframe) && length(ll) > 0) ll <- .split_demand(ll, object)
+
   # Technology variant provenance: attach `base` / `vintage` / `cluster` from
   # `modInp@sets$tech_variant` so results can be analysed (or rolled up) by
   # vintage and cluster without ever parsing the mangled variant names.
@@ -888,6 +921,12 @@ getData.scenario <- function(
   # The weighted mean over the weather years, see `wyear`. After the
   # roll-ups: they are linear, and each weather year is rolled up on its own.
   if (wyear_mean && length(ll) > 0) ll <- .apply_wyear_mean(ll, object)
+
+  # Process and commodity roll-up, see `proframe`, `commframe` and `unit`.
+  if (length(ll) > 0 &&
+      (length(proframe) || length(commframe) || length(unit))) {
+    ll <- .apply_scale_frames(ll, object, proframe, commframe, unit)
+  }
 
   # Renaming sets, after the steps above, which read the model's own names
   if (!is.null(newNames)) {

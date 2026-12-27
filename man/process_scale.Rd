@@ -72,6 +72,9 @@ automatically, an object that is gone is left out.
 What cannot be assigned goes to \code{Other} and is named in a message, as is a
 power plant whose carrier is not known.
 
+\code{getData(proframe =, commframe =)} sums results to the frames of the scales,
+see \code{\link[=getData]{getData()}}.
+
 The scales are kept in the \code{misc} slot of the model's \code{config} and of the
 scenario. They are not a part of the model's inputs and do not change its
 hash.

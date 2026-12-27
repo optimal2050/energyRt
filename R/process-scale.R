@@ -872,6 +872,9 @@ NULL
 #' What cannot be assigned goes to `Other` and is named in a message, as is a
 #' power plant whose carrier is not known.
 #'
+#' `getData(proframe =, commframe =)` sums results to the frames of the scales,
+#' see [getData()].
+#'
 #' The scales are kept in the `misc` slot of the model's `config` and of the
 #' scenario. They are not a part of the model's inputs and do not change its
 #' hash.
@@ -939,4 +942,274 @@ setCommodityScale <- function(object, scale, map = NULL, template = NULL) {
 setProcessScale <- function(object, scale, map = NULL, template = NULL) {
   drop <- !missing(scale) && is.null(scale)
   .set_scale(object, "process", if (!missing(scale)) scale, map, template, drop)
+}
+
+# -- results by a frame: getData(proframe =, commframe =, unit =) --------------
+
+# The table of a scale over several scenarios (the runs or the base year of one)
+# and the order of the members of each frame.
+#' @noRd
+.scale_lookup <- function(scens, what) {
+  def <- .scale_defs[[what]]
+  ss <- lapply(scens, function(x) .quiet(.get_scale(x, what)))
+  tab <- unique(dplyr::bind_rows(lapply(ss, as.data.frame)))
+  tab <- tab[!duplicated(tab[[def$leaf]]), , drop = FALSE]
+  fr <- unique(c(def$frames, unlist(lapply(ss, nestedscales::scale_frames))))
+  ord <- lapply(stats::setNames(fr, fr), function(f) {
+    unique(unlist(lapply(ss, function(s) {
+      if (f %in% nestedscales::scale_frames(s)) nestedscales::scale_members(s, f)
+    })))
+  })
+  for (f in setdiff(fr, names(tab))) tab[[f]] <- NA_character_
+  list(table = tab, leaf = def$leaf, frames = fr, order = ord)
+}
+
+#' @noRd
+.scale_check_frames <- function(frames, look, arg) {
+  if (is.null(frames)) return(NULL)
+  if (!is.character(frames) || anyNA(frames) || anyDuplicated(frames)) {
+    stop("`", arg, "` is the names of frames, each given once", call. = FALSE)
+  }
+  bad <- setdiff(frames, c(look$frames, look$leaf))
+  if (length(bad)) {
+    stop("Unknown '", arg, "' = '", paste(bad, collapse = "', '"),
+         "'. Use one or more of: ",
+         paste(c(look$frames, look$leaf), collapse = ", "), call. = FALSE)
+  }
+  frames
+}
+
+# Declared units of a scenario: those of commodities, and of processes by what
+# they measure (`capacity`, `activity`; `stock` is the unit of what is stored).
+#' @noRd
+.scale_units <- function(scen) {
+  objs <- .collect_model_objects(scen)
+  cls <- vapply(objs, function(o) class(o)[1], "")
+  cm <- objs[cls == "commodity"]
+  comm <- stats::setNames(vapply(cm, .levcost_unit_of, ""),
+                          vapply(cm, function(o) o@name, ""))
+  pr <- objs[cls %in% c("technology", "storage", "trade")]
+  one <- function(o, k) .object_units(o, k) %||% NA_character_
+  nm <- vapply(pr, function(o) o@name, "")
+  col <- function(k) {
+    stats::setNames(vapply(pr, one, "", k = k), nm)
+  }
+  stock <- vapply(pr, function(o) {
+    u <- unname(comm[.scale_chr(o, "commodity")])
+    if (length(u) && !is.na(u[1])) u[1] else one(o, "activity")
+  }, "")
+  list(commodity = comm, capacity = col("capacity"), activity = col("activity"),
+       stock = stats::setNames(stock, nm),
+       currency = .model_currency(scen@model) %||% NA_character_)
+}
+
+# The unit of every row of a result table; NA where the model does not say.
+#' @noRd
+.scale_row_units <- function(df, var, units, base) {
+  kind <- .variables[[var]]$unit %||% ""
+  if (identical(kind, "currency")) return(rep(units$currency, nrow(df)))
+  if ("comm" %in% names(df)) {
+    return(unname(units$commodity[as.character(df$comm)]))
+  }
+  pc <- .process_col(names(df))
+  if (identical(kind, "commodity")) kind <- "stock"
+  if (!length(pc) || is.null(units[[kind]])) {
+    return(rep(NA_character_, nrow(df)))
+  }
+  p <- as.character(df[[pc]])
+  b <- unname(base[p])
+  unname(units[[kind]][ifelse(is.na(b), p, b)])
+}
+
+#' @noRd
+.apply_scale_frames <- function(ll, scens, proframe, commframe, unit) {
+  if (!is.null(unit)) {
+    ok <- is.character(unit) && length(unit) == 1L && !is.na(unit) &&
+      !is.null(tryCatch(.find_unit(unit)$coef, error = function(e) NULL))
+    if (!ok) {
+      stop("`unit` is one unit that convert() knows, as \"PJ\"", call. = FALSE)
+    }
+  }
+  cache <- list()
+  of <- function(sc) {
+    if (is.null(cache[[sc]])) {
+      own <- scens[names(scens) == sc]
+      pro <- .scale_lookup(own, "process")
+      com <- if (length(commframe)) .scale_lookup(own, "commodity")
+      base <- pro$table[["base"]] %||% pro$table$process
+      cache[[sc]] <<- list(
+        pro = pro, com = com, units = .scale_units(own[[1]]),
+        base = stats::setNames(base, pro$table$process))
+      .scale_check_frames(proframe, pro, "proframe")
+      if (!is.null(com)) .scale_check_frames(commframe, com, "commframe")
+    }
+    cache[[sc]]
+  }
+  lapply(ll, function(df) {
+    if (!nrow(df) || !"value" %in% names(df)) return(df)
+    .scale_frame_df(df, of(as.character(df$scenario[1])), proframe, commframe,
+                    unit)
+  })
+}
+
+# One result table to the frames asked for.
+#' @noRd
+.scale_frame_df <- function(df, use, proframe, commframe, unit) {
+  var <- as.character(df$name[1])
+  solved <- !is.null(.variables[[var]])
+  if (solved) {
+    df$unit <- .scale_row_units(df, var, use$units, use$base)
+    if (!is.null(unit)) {
+      for (u in setdiff(unique(df$unit), c(NA, unit))) {
+        f <- tryCatch(as.numeric(convert(u, unit, 1)),
+                      error = function(e) NA_real_)
+        if (!is.finite(f)) next
+        i <- df$unit %in% u
+        df$value[i] <- df$value[i] * f
+        df$unit[i] <- unit
+      }
+    }
+  }
+
+  # the members beside each object, in the place of its column
+  rank <- list()
+  add <- function(df, id, frames, look, other) {
+    new <- setdiff(frames, look$leaf)
+    keep <- !solved || look$leaf %in% frames
+    if (identical(look$leaf, "process") && (length(new) || !keep)) {
+      drop <- if (keep) intersect(new, "base") else
+        c("class", "base", "vintage", "cluster")
+      df <- df[setdiff(names(df), drop)]
+    }
+    at <- match(id, names(df))
+    i <- match(as.character(df[[id]]), look$table[[look$leaf]])
+    cols <- lapply(new, function(f) look$table[[f]][i])
+    names(cols) <- ifelse(new %in% c(other, setdiff(names(df), id)),
+                          paste0(look$leaf, ".", new), new)
+    rank[names(cols)] <<- look$order[new]
+    # the object itself follows its groups
+    out <- c(as.list(df)[seq_len(at - 1L)], cols,
+             as.list(df)[seq_along(df) > at | (keep & seq_along(df) == at)])
+    as.data.frame(out, stringsAsFactors = FALSE, check.names = FALSE)
+  }
+  pc <- .process_col(names(df))
+  by_pro <- length(proframe) > 0 && length(pc) > 0
+  by_com <- length(commframe) > 0 && "comm" %in% names(df)
+  if (!by_pro && !by_com) return(df)
+  absorbed <- attr(df, "absorbed")
+  asked <- df
+  if (by_pro) df <- add(df, pc, proframe, use$pro, commframe)
+  if (by_com) df <- add(df, "comm", commframe, use$com, proframe)
+  if (!solved) return(df)
+
+  # sum what is in one unit
+  by <- setdiff(names(df), c("value", "unit"))
+  key <- dplyr::group_indices(
+    dplyr::group_by(df[by], dplyr::across(dplyr::everything())))
+  .scale_check_units(df, key, by, var, unit, c(names(rank), "comm", pc))
+  first <- !duplicated(key)
+  out <- df[first, , drop = FALSE]
+  # one unit unknown leaves that of the sum unknown
+  gap <- unique(key[is.na(df$unit)])
+  part <- intersect(gap, key[!is.na(df$unit)])
+  if (length(part)) {
+    what <- if ("comm" %in% names(asked)) asked$comm else asked[[pc]]
+    warning("getData(): '", var, "' adds values whose unit the model does not ",
+            "say: ", paste(unique(what[key %in% part & is.na(df$unit)]),
+                           collapse = ", "), call. = FALSE)
+  }
+  out$value <- as.numeric(rowsum(df$value, key, reorder = FALSE))
+  out$unit[key[first] %in% gap] <- NA_character_
+  ord <- lapply(by, function(k) {
+    if (is.null(rank[[k]])) out[[k]] else match(out[[k]], rank[[k]])
+  })
+  out <- out[do.call(order, unname(ord)), , drop = FALSE]
+  rownames(out) <- NULL
+  if (!is.null(absorbed)) attr(out, "absorbed") <- absorbed
+  out
+}
+
+# Stop where values in different units would be added.
+#' @noRd
+.scale_check_units <- function(df, key, by, var, unit, ids) {
+  known <- !is.na(df$unit)
+  u <- unique(data.frame(key = key[known], unit = df$unit[known]))
+  mix <- u$key[duplicated(u$key)]
+  if (!length(mix)) return(invisible())
+  where <- df[match(mix[1], key), intersect(by, ids), drop = FALSE]
+  where <- where[, !vapply(where, is.na, NA), drop = FALSE]
+  stop("getData(): '", var, "' would add ",
+       paste(sort(unique(u$unit[u$key %in% mix[1]])), collapse = " and "),
+       if (length(where)) paste0(" in ", paste(names(where), unlist(where),
+                                               collapse = ", ", sep = " = ")),
+       ". ", if (is.null(unit)) "Give `unit`, as `unit = \"PJ\"`, or keep" else
+         paste0("Not all of it can be converted to ", unit, "; keep"),
+       " the objects apart, as `commframe = \"comm\"`.", call. = FALSE)
+}
+
+# `vDemInp` by the demand behind it, in a column `dem`: the demand of each as
+# the model reads it gives its part.
+#' @noRd
+.split_demand <- function(ll, scens) {
+  for (i in seq_along(ll)) {
+    df <- ll[[i]]
+    if (!nrow(df) || !identical(as.character(df$name[1]), "vDemInp") ||
+        "dem" %in% names(df)) next
+    scen <- scens[[match(as.character(df$scenario[1]), names(scens))]]
+    df <- .split_demand_df(df, scen)
+    if ("dem" %in% names(df)) {
+      at <- match("comm", names(df))
+      df <- df[append(setdiff(names(df), "dem"), "dem", at - 1L)]
+    }
+    ll[[i]] <- df
+  }
+  ll
+}
+
+#' @noRd
+.split_demand_df <- function(df, scen) {
+  old <- as.list(.feas_env)
+  on.exit({
+    rm(list = ls(.feas_env, all.names = TRUE), envir = .feas_env)
+    list2env(old, .feas_env)
+  })
+  .feas_env$scen <- scen
+  .feas_env$read <- NULL
+  map <- .feas_par(scen@modInp, "mDemComm")
+  if (is.null(map)) return(df)
+  map <- unique(data.frame(dem = as.character(map$dem),
+                           comm = as.character(map$comm)))
+  several <- unique(map$comm[duplicated(map$comm)])
+  many <- as.character(df$comm) %in% several
+  a <- df[!many, , drop = FALSE]
+  a$dem <- map$dem[match(as.character(a$comm), map$comm)]
+  if (!any(many)) return(a)
+
+  b <- df[many, , drop = FALSE]
+  d <- .demand_by_wyear(scen@modInp)
+  d <- d[d$comm %in% several, , drop = FALSE]
+  by <- intersect(c("comm", "region", "year", "timeslice", "wyear"), names(b))
+  by <- by[vapply(by, function(k) !anyNA(d[[k]]), NA)]
+  k <- do.call(paste, c(d[by], sep = "\r"))
+  all <- rowsum(d$value, k)
+  d$.part <- d$value / all[k, 1]
+  d <- d[is.finite(d$.part), c("dem", by, ".part"), drop = FALSE]
+  if (anyDuplicated(d[c("dem", by)])) {
+    d <- stats::aggregate(d[".part"], d[c("dem", by)], sum)
+  }
+  key <- b
+  for (j in by) key[[j]] <- as.character(key[[j]])
+  m <- match(do.call(paste, c(d[by], sep = "\r")),
+             do.call(paste, c(key[by], sep = "\r")))
+  d <- d[!is.na(m), , drop = FALSE]
+  m <- m[!is.na(m)]
+  out <- b[m, , drop = FALSE]
+  out$value <- out$value * d$.part
+  out$dem <- d$dem
+  # nothing demanded: no parts to give
+  rest <- b[!seq_len(nrow(b)) %in% m, , drop = FALSE]
+  rest$dem <- rep(NA_character_, nrow(rest))
+  out <- rbind(a, out, rest)
+  rownames(out) <- NULL
+  out
 }
