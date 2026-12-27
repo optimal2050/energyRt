@@ -65,13 +65,16 @@ test_that("a commodity is drawn one tier at a time", {
 test_that("a weather is a pointed rectangle with its parameters", {
   g <- dd_grab(draw(newWeather("WSOL", desc = "Solar", timeframe = "HOUR",
     weather = data.frame(region = rep(c("R1", "R2"), each = 4),
-                         wyear = c(2019, 2022, 2023, 2025), year = 2030,
+                         wyear = c(2019, 2022, 2023, 2025),
                          timeslice = "h01", wval = 0:7 / 7))))
   expect_equal(sum(g$class == "polygon"), 1L)
   expect_false("lines" %in% g$class)
   expect_true(all(c("WSOL", "Solar", "timeframe: HOUR", "wval: [0,1]",
-                    "region: R1, R2", "wyear: 2019, 2022, 2023, 2025",
-                    "year: 2030") %in% g$text))
+                    "region: R1, R2", "wyear: 2019, 2022, 2023, 2025") %in%
+                    g$text))
+  trend <- dd_grab(draw(newWeather("WAGE", timeframe = "ANNUAL",
+    weather = data.frame(year = c(2025, 2050), wval = c(1, 0.9)))))
+  expect_true("year: 2025, 2050" %in% trend$text)
   # a key without values leaves no line
   bare <- dd_grab(draw(newWeather("W0")))
   expect_false(any(grepl("region|year|wval", bare$text)))

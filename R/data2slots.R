@@ -218,6 +218,28 @@
   subsidy = c("defVal", "interpolation")
 )
 
+# `defVal` and `interpolation` given as a list, `list(wval = "forw")`, are the
+# one-row table of the slot: the columns are the parameters overridden.
+#' @noRd
+.fold_override_list <- function(arg, class_name, name = "") {
+  open <- .open_slots[[as.character(class_name)[1]]]
+  for (s in intersect(c("defVal", "interpolation"), intersect(names(arg), open))) {
+    v <- arg[[s]]
+    if (is.data.frame(v) || !is.list(v)) next
+    if (!length(v)) {
+      arg[[s]] <- data.frame(row.names = 1L)
+      next
+    }
+    nm <- names(v)
+    if (is.null(nm) || !all(nzchar(nm)) || anyDuplicated(nm) || any(lengths(v) != 1L)) {
+      stop("`", s, "` as a list takes one value per parameter, each named once: ",
+           name, "@", s, ".", call. = FALSE)
+    }
+    arg[[s]] <- as.data.frame(v, stringsAsFactors = FALSE, optional = TRUE)
+  }
+  arg
+}
+
 .data2slots <- function(
     class_name = NULL,
     x,
@@ -266,6 +288,7 @@
     }
     arg <- arg[!sapply(arg, is.null)]
     arg <- .fold_unit_arg(arg, class_name, obj)
+    arg <- .fold_override_list(arg, class_name, x)
     arg <- .fold_defval_arg(arg, class_name, obj)
     if (any(!(names(arg) %in% names(slots)))) {
       # check consistency of the data in `...` with the object slots.

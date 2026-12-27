@@ -30,6 +30,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * Commodities, processes, constraints and other declared objects print, at the prompt too, as the tables that carry data: the columns in use, five first and five last rows, and the names of the unused columns below. `print(x, full = TRUE)` shows every slot and column, `show_defaults = TRUE` the default values of the unused ones. `format = "tree"` prints the slots, columns and values as a coloured tree, `format = "summary"` one line per slot; the option `print_format` sets the format, at the prompt too. A table is cut above `n` rows; `n` had no effect before.
 * `draw()` takes a commodity, a circle with its unit, `timeframe`, `geoframe` and `limtype`, its aggregated commodities and its emissions, and a weather, a rectangle pointed on the right with its unit, `timeframe`, `geoframe`, the range of `wval`, its regions, weather years and years. `cluster =` picks a tier of either.
 * Interpolation rules gain `prev` and `next`: the years between given ones take the previous or the next value, `interpolation = "back.prev.forw"`, instead of a linear step.
+* Weather years given by milestone are carried forward: ``wyear = list(`2025` = 2025, `2040` = 2019:2020)`` holds 2025 for the milestones before 2040. A year between milestones applies from the milestone whose period contains it. `interpolate_model()` prints the assignment.
+* `newWeather()` has the argument `interpolation`. `defVal` and `interpolation` of any object can be given as a list, `interpolation = list(wval = "back.inter.forw")`.
 * Process specs carry weather on efficiencies, storage targets, trade weather, `afs` bounds and capacity links to an auxiliary commodity, `units` of a storage and a trade, `geoframe` and `shared_activity`; `process_to_spec()` wrote some of them into a spec that did not read back and dropped the others.
 * `process_designer()` offers the `draw()` options: label size, brackets and the combustion mark of a technology, the route or region of a trade, the cluster axis.
 * `levcost()` of a solved scenario without a process name returns the cost of the system by component, region and process; its discounted total is `vObjective`. With `comm`, it is the average cost of supplying a commodity, or several together, or (`scope = "system"`) the whole cost per unit of it.
@@ -980,6 +982,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   the same region and timeslice (hourly matching, not unbundling).
 
 ## Breaking changes
+
+* A weather series with values by model `year` is no longer interpolated linearly: each value holds until the next one given (`back.prev.forw`). Set `interpolation = list(wval = "back.inter.forw")` on the object for a linear change. A model year left without a value is an error; it read as 0.
+
+* A weather object with values in both `year` and `wyear` is an error. Give a trend on top of weather years as a second weather object.
 
 * The interpolation token `forth` is now `forw`: `back.inter.forth` is stored and printed as `back.inter.forw`. `forth` is still accepted wherever a rule is given.
 

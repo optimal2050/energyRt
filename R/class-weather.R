@@ -92,6 +92,23 @@ setMethod("initialize", "weather", function(.Object, ...) {
 #' Weather factors are separated from the model parameters
 #' and can be added or replaced for different scenarios.
 #'
+#' `wyear` is the year the weather was observed in: alternative conditions for
+#' the same model year. A build reads the weather years named by
+#' `interpolate_model(wyear = )` or declared on the model; with several, one
+#' set of capacities is operated in each of them, and costs enter the objective
+#' as their weighted mean. Most series need only `wyear`.
+#'
+#' `year` is the model year a row applies to: the series changes along the
+#' horizon, for example with better turbines. The years between the given ones
+#' take the previous value, those before the first and after the last take the
+#' nearest (`back.prev.forw`). Another rule is set with `interpolation`, for
+#' example `list(wval = "back.inter.forw")` for a linear change; a model year
+#' the rule leaves without a value is an error.
+#'
+#' One object uses `year` or `wyear`, not both. For a trend on top of weather
+#' years, give the trend as a second weather object, with `year` and
+#' `timeframe = "ANNUAL"`, and link the process to both: the factors multiply.
+#'
 #' @md
 #' @param name `r get_slot_doc("weather", "name")`
 #' @param desc `r get_slot_doc("weather", "desc")`
@@ -104,6 +121,7 @@ setMethod("initialize", "weather", function(.Object, ...) {
 #' @param defVal `r get_slot_doc("weather", "defVal")`
 #' @param cluster `r get_slot_doc("weather", "cluster")`
 #' @param weather `r get_slot_doc("weather", "weather")`
+#' @param interpolation `r get_slot_doc("weather", "interpolation")`
 #' @param misc `r get_slot_doc("weather", "misc")`
 #'
 #' @return weather object with given specifications.
@@ -125,10 +143,18 @@ setMethod("initialize", "weather", function(.Object, ...) {
 #'   defVal = 0, # the hours without a row
 #'   weather = data.frame(
 #'     region = "R1",
-#'     year = 2015, # 
+#'     wyear = 2015, # the year of observation
 #'     timeslice = ttbl$HOUR,
 #'     wval = runif(nrow(ttbl), 0., 1) # use your data
 #'   )
+#' )
+#'
+#' # ageing of the panels: one factor per model year, linear in between
+#' WAGE <- newWeather(
+#'   name = "WAGE",
+#'   timeframe = "ANNUAL",
+#'   weather = data.frame(year = c(2025, 2050), wval = c(1, 0.9)),
+#'   interpolation = list(wval = "back.inter.forw")
 #' )
 #' }
 newWeather <- function(
@@ -142,9 +168,10 @@ newWeather <- function(
     defVal = data.frame(),
     cluster = data.frame(),
     weather = data.frame(),
+    interpolation = data.frame(),
     misc = list(),
     ...) {
-  .data2slots(
+  obj <- .data2slots(
     "weather",
     name,
     desc = desc,
@@ -156,10 +183,13 @@ newWeather <- function(
     defVal = defVal,
     cluster = cluster,
     weather = weather,
+    interpolation = interpolation,
     misc = misc,
     ...
     )
-  }
+  .assert_year_or_wyear(obj)
+  obj
+}
 
 #' @param object object of class weather
 #'
@@ -170,8 +200,27 @@ newWeather <- function(
 #' @method update weather
 #' @export
 setMethod("update", "weather", function(object, ...) {
-  .data2slots("weather", object, ...)
+  obj <- .data2slots("weather", object, ...)
+  .assert_year_or_wyear(obj)
+  obj
 })
+
+# The rows of a weather object are told apart by the year the weather was
+# observed in (`wyear`) or by the model year they apply to (`year`), not both.
+#' @noRd
+.assert_year_or_wyear <- function(w) {
+  wt <- w@weather
+  if (is.null(wt[["year"]]) || is.null(wt[["wyear"]]) ||
+      all(is.na(wt[["year"]])) || all(is.na(wt[["wyear"]]))) {
+    return(invisible(w))
+  }
+  stop('Weather "', w@name, '" has values in both `year` and `wyear`; use one. ',
+       "`wyear` is the year the weather was observed in, chosen with ",
+       "`interpolate_model(wyear = )`; `year` is the model year a row applies ",
+       "to. For a trend on top of weather years, give the trend as a second ",
+       "weather object with `year` and link the process to both: the factors ",
+       "multiply.", call. = FALSE)
+}
 
 
 
@@ -589,6 +638,7 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
   wyear <- .check_wyear(wyear)
   picked <- list()
   pick <- function(w) {
+    .assert_year_or_wyear(w)
     wt <- as.data.frame(w@weather)
     if (!"wyear" %in% names(wt)) return(w)
     wy <- suppressWarnings(as.integer(wt$wyear))
@@ -688,8 +738,8 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
 
 # `wyear` as declared on a model, brought to the table of the slot. Whole
 # years; named values are weights, `c(`2019` = 1, `2020` = 3)`; a list gives
-# milestones weather years of their own, `list(2019:2024, `2025` = 2025)`; a
-# data frame with the columns `wyear` and optionally `year` and `weight` is
+# milestones weather years of their own, `list(2019:2024, `2025` = 2025)`, held
+# until the next year named where there is no unnamed element; a data frame with the columns `wyear` and optionally `year` and `weight` is
 # the table itself.
 #' @noRd
 .wyear_declare <- function(wyear) {
@@ -745,24 +795,50 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
   d
 }
 
-# The declaration as a build reads it: the weather years of the rows with no
-# year, with the milestones' own in the attributes `by` (years) and
-# `by_weight` (weights, where given). NULL when nothing is declared.
+# The two halves of a declaration: `default`, the weather years of the rows
+# with no year, and `by`, those of the years named, with `by_weight` where
+# weights are given.
 #' @noRd
-.wyear_spec <- function(tbl) {
-  if (!NROW(tbl)) return(NULL)
+.wyear_parts <- function(tbl) {
   own <- tbl[!is.na(tbl$year), , drop = FALSE]
   def <- as.integer(tbl$wyear[is.na(tbl$year)])
-  if (!nrow(own)) return(def)
-  by <- split(as.integer(own$wyear), as.character(own$year))
-  byw <- lapply(split(own, as.character(own$year)), function(z) {
-    if (anyNA(z$weight)) NULL else stats::setNames(z$weight, z$wyear)
-  })
-  out <- sort(unique(as.integer(tbl$wyear)))
-  attr(out, "default") <- if (length(def)) def
-  attr(out, "by") <- by
-  attr(out, "by_weight") <- byw[!vapply(byw, is.null, logical(1))]
-  out
+  list(default = if (length(def)) def,
+       by = split(as.integer(own$wyear), as.character(own$year)),
+       by_weight = lapply(split(own, as.character(own$year)), function(z) {
+         if (anyNA(z$weight)) NULL else stats::setNames(z$weight, z$wyear)
+       }))
+}
+
+# For every milestone of a horizon, the position in `years` of the one that
+# holds there, NA for none. A year belongs to the milestone whose period
+# contains it; with `carry` it also holds in the later ones, up to the next.
+#' @noRd
+.wyear_at_milestones <- function(years, horizon, carry) {
+  h <- as.data.frame(horizon@intervals)
+  h <- h[order(h$mid), , drop = FALSE]
+  if (!length(years)) return(rep(NA_integer_, nrow(h)))
+  years <- as.integer(years)
+  at <- vapply(years, function(y) {
+    i <- which(h$end >= y)
+    if (length(i) && (carry || h$start[i[1]] <= y)) i[1] else NA_integer_
+  }, integer(1))
+  if (anyNA(at)) {
+    stop("`wyear` names ", .brief_list(years[is.na(at)]), ", which is not in ",
+         "the model horizon (", h$start[1], "-", h$end[nrow(h)],
+         ", milestones ", .brief_list(h$mid), ").", call. = FALSE)
+  }
+  inside <- years >= h$start[1]
+  dup <- at[inside][duplicated(at[inside])]
+  if (length(dup)) {
+    d <- dup[1]
+    stop("`wyear` names ", .brief_list(sort(years[inside & at == d])),
+         " for one milestone, ", h$mid[d], " (", h$start[d], "-", h$end[d],
+         "); give one of them.", call. = FALSE)
+  }
+  vapply(seq_len(nrow(h)), function(i) {
+    j <- which(if (carry) at <= i else at == i)
+    if (length(j)) j[which.max(years[j])] else NA_integer_
+  }, integer(1))
 }
 
 # The declared weights of the weather years that hold for every milestone,
@@ -786,7 +862,8 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
     return(if (is.data.frame(old)) old else NULL)
   }
   if (anyNA(d$year) || anyNA(d$weight)) {
-    return(.wyear_pairs(.wyear_spec(d), .lp_years(scen@settings@horizon),
+    hz <- scen@settings@horizon
+    return(.wyear_pairs(.build_wyear(NULL, d, hz), .lp_years(hz),
                         .wyear_weights(d)))
   }
   data.frame(year = as.integer(d$year), wyear = as.character(d$wyear),
@@ -821,43 +898,86 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
   as.integer(wyear)
 }
 
-# The weather years a build reads: those given, else all the model declares.
-# A year given must be one the model declares. A list assigns them by
+# The weather years a build reads: those given, else all the model declares
+# (`tbl`). A year given must be one the model declares. A list assigns them by
 # milestone: `list(2019:2024, `2025` = 2025)` operates the milestone 2025 in
-# its own weather year and every other one in 2019 to 2024 (with no unnamed
-# element, in those the model declares). The result is the union, with the
-# assignment in the attributes `default` and `by`.
+# its own weather year and every other one in 2019 to 2024. With no unnamed
+# element the others take what the model declares, and where that is nothing
+# for all milestones, each year named holds until the next one. The result is
+# the union over the milestones of the LP, with the assignment in the
+# attributes `by` and `by_weight`; NULL when nothing is given or declared.
 #' @noRd
-.build_wyear <- function(wyear, declared = integer()) {
+.build_wyear <- function(wyear, tbl, horizon) {
+  declared <- sort(unique(as.integer(tbl$wyear)))
+  known <- function(w) {
+    w <- .check_wyear(w)
+    miss <- if (length(declared)) setdiff(w, declared)
+    if (length(miss)) {
+      stop("Weather year ", .brief_list(miss), " is not one the model declares (",
+           .brief_list(declared), ").", call. = FALSE)
+    }
+    w
+  }
+  if (!is.null(wyear) && !is.list(wyear)) return(known(wyear))
+  model <- .wyear_parts(tbl)
+  given <- list(by = list())
   if (is.list(wyear)) {
     nm <- names(wyear) %||% rep("", length(wyear))
-    by <- lapply(wyear[nzchar(nm)], .check_wyear)
-    if (any(vapply(by, is.null, logical(1))) ||
-        anyNA(suppressWarnings(as.integer(names(by)))) || anyDuplicated(names(by))) {
+    given$by <- lapply(wyear[nzchar(nm)], .check_wyear)
+    if (any(vapply(given$by, is.null, logical(1))) ||
+        anyNA(suppressWarnings(as.integer(names(given$by)))) ||
+        anyDuplicated(names(given$by))) {
       stop("`wyear` as a list names milestones, each once, with their weather ",
            "years: list(2019:2024, `2025` = 2025).", call. = FALSE)
     }
     def <- unlist(wyear[!nzchar(nm)], use.names = FALSE)
-    def <- .build_wyear(if (length(def)) unique(def), declared)
-    if (is.null(def)) {
-      stop("`wyear` gives weather years to some milestones only; add those of ",
-           "the others as an unnamed element, or declare them on the model.",
-           call. = FALSE)
+    if (length(def)) model <- list(default = known(unique(def)), by = list())
+  }
+  if (!length(given$by) && !length(model$by)) return(model$default)
+
+  carry <- is.null(model$default)
+  mids <- sort(as.integer(horizon@intervals$mid))
+  own <- .wyear_at_milestones(names(given$by), horizon, carry)
+  mod <- .wyear_at_milestones(names(model$by), horizon, carry)
+  by <- byw <- list()
+  none <- integer()
+  for (i in which(mids %in% .lp_years(horizon))) {
+    m <- as.character(mids[i])
+    if (!is.na(own[i])) {
+      by[[m]] <- given$by[[own[i]]]
+    } else if (!is.na(mod[i])) {
+      by[[m]] <- model$by[[mod[i]]]
+      byw[[m]] <- model$by_weight[[mod[i]]]
+    } else if (!carry) {
+      by[[m]] <- model$default
+    } else {
+      none <- c(none, mids[i])
     }
-    out <- sort(unique(c(def, unlist(by, use.names = FALSE))))
-    attr(out, "default") <- def
-    attr(out, "by") <- by
-    return(out)
   }
-  wyear <- .check_wyear(wyear)
-  if (length(declared) == 0L) return(wyear)
-  if (is.null(wyear)) return(declared)
-  miss <- setdiff(wyear, declared)
-  if (length(miss)) {
-    stop("Weather year ", .brief_list(miss), " is not one the model declares (",
-         .brief_list(declared), ").", call. = FALSE)
+  if (length(none)) {
+    first <- min(as.integer(c(names(given$by), names(model$by))))
+    stop("`wyear` gives no weather years to ", .brief_list(none),
+         ": the first year it names is ", first, ", and weather years are ",
+         "carried forward only. Name ", none[1], " too, or give the weather ",
+         "years of the others as an unnamed element: list(2019:2024, `", first,
+         "` = 2025).", call. = FALSE)
   }
-  wyear
+  out <- sort(unique(unlist(by, use.names = FALSE)))
+  attr(out, "by") <- by
+  attr(out, "by_weight") <- byw
+  out
+}
+
+# "2025-2030: 2025; 2040-2050: 2019, 2020", the milestones operated in the same
+# weather years together.
+#' @noRd
+.wyear_label <- function(by) {
+  what <- vapply(by, function(w) paste(.draw_values(w), collapse = ", "),
+                 character(1))
+  run <- cumsum(c(TRUE, what[-1] != what[-length(what)]))
+  paste(vapply(split(seq_along(by), run), function(i) {
+    paste0(paste(unique(names(by)[range(i)]), collapse = "-"), ": ", what[i[1]])
+  }, character(1)), collapse = "; ")
 }
 
 # The weather years of each milestone and their weights: `year`, `wyear`,
@@ -870,26 +990,15 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
     return(data.frame(year = milestones, wyear = "0", weight = 1,
                       stringsAsFactors = FALSE))
   }
-  by <- attr(wyear, "by") %||% list()
-  byw <- attr(wyear, "by_weight") %||% list()
-  def <- if (length(by)) attr(wyear, "default") else as.integer(wyear)
-  unknown <- setdiff(names(by), as.character(milestones))
-  if (length(unknown)) {
-    stop("`wyear` names ", .brief_list(unknown), ", which is not a milestone (",
-         .brief_list(milestones), ").", call. = FALSE)
-  }
-  out <- lapply(milestones, function(m) {
-    yrs <- by[[as.character(m)]] %||% def
-    if (is.null(yrs)) {
-      stop("`wyear` gives weather years to some milestones only (not to ",
-           m, "); add those of the others.", call. = FALSE)
-    }
+  by <- attr(wyear, "by")
+  byw <- attr(wyear, "by_weight")
+  do.call(rbind, lapply(milestones, function(m) {
+    yrs <- if (is.null(by)) as.integer(wyear) else by[[as.character(m)]]
     data.frame(year = m, wyear = as.character(yrs),
                weight = .build_wyear_weight(
                  yrs, byw[[as.character(m)]] %||% declared),
                stringsAsFactors = FALSE)
-  })
-  do.call(rbind, out)
+  }))
 }
 
 # The weights of the weather years of a build, summing to 1: the declared
@@ -1377,6 +1486,62 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
     slices <- c(slices, lapply(split(as.character(fs$timeslice), fs$timeframe), unique))
   }
   list(reads = reads, slices = slices)
+}
+
+# Stop when the interpolation rule of a weather series leaves a milestone
+# without a value: `forw` alone before the first year given, `back.forw`
+# between two of them. A cell with a row naming no year has one everywhere.
+#' @noRd
+.assert_weather_milestones <- function(scen) {
+  p <- scen@modInp@parameters$pWeather
+  ov <- p@misc$override
+  ov <- ov[!is.na(ov$rule), , drop = FALSE]
+  base <- .interp_rule_at(p@interpolation, NULL)
+  fills <- function(rule) {
+    tok <- strsplit(rule, ".", fixed = TRUE)[[1]]
+    c("back" %in% tok, any(c("inter", "prev", "next") %in% tok), "forw" %in% tok)
+  }
+  if (all(vapply(c(base, ov$rule), function(r) all(fills(r)), logical(1)))) {
+    return(invisible(NULL))
+  }
+  raw <- get_data_slot(p)
+  if (!NROW(raw)) return(invisible(NULL))
+  raw <- as.data.frame(raw)
+  rule <- ov$rule[match(as.character(raw$weather), ov$member)]
+  rule[is.na(rule)] <- base
+  part <- !vapply(stats::setNames(nm = unique(rule)),
+                  function(r) all(fills(r)), logical(1))
+  raw <- raw[part[rule], , drop = FALSE]
+  if (!nrow(raw)) return(invisible(NULL))
+  raw <- .expand_partial_wildcards(scen, raw, p@dimSets, pname = "pWeather")
+  mids <- as.integer(scen@modInp@sets$year)
+  d <- data.table::as.data.table(raw)
+  given <- d[, list(years = if (anyNA(year)) NA_character_ else
+                      paste(sort(unique(as.integer(year))), collapse = " ")),
+             by = c("weather", "wyear", "region", "timeslice")]
+  given <- as.data.frame(given[!is.na(given$years), ])
+  u <- unique(given[, c("weather", "years")])
+  for (i in seq_len(nrow(u))) {
+    w <- as.character(u$weather[i])
+    r <- ov$rule[match(w, ov$member)]
+    if (is.na(r)) r <- base
+    f <- fills(r)
+    y <- as.integer(strsplit(u$years[i], " ", fixed = TRUE)[[1]])
+    gap <- mids[!mids %in% y &
+                  ((mids < min(y) & !f[1]) | (mids > max(y) & !f[3]) |
+                     (mids > min(y) & mids < max(y) & !f[2]))]
+    if (!length(gap)) next
+    k <- given[given$weather == w & given$years == u$years[i], ][1, ]
+    at <- c(region = as.character(k$region), timeslice = as.character(k$timeslice))
+    at <- at[!is.na(at)]
+    stop('Weather "', w, '" has no value for ', .brief_list(gap),
+         if (length(at)) paste0(" (", paste(names(at), at, collapse = ", "), ")"),
+         ": it gives ", .brief_list(y),
+         ' and its interpolation rule "', r, '" does not fill the rest. Add ',
+         "the rows, or set a rule that does: ",
+         '`interpolation = list(wval = "back.prev.forw")`.', call. = FALSE)
+  }
+  invisible(NULL)
 }
 
 # Stop when a weather series has no value where a process reads it. Run in

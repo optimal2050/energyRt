@@ -260,7 +260,8 @@ test_that("every catalogued rule is canonical, and a rule is stored canonical", 
   rs <- rs[!is.na(rs)]
   expect_equal(unname(energyRt:::.normalise_interp_rule(rs)), unname(rs),
                label = "the catalogue ships canonical spellings")
-  expect_setequal(unique(rs), c("back.inter.forw", "inter.forw", "inter", ""))
+  expect_setequal(unique(rs), c("back.inter.forw", "back.prev.forw",
+                                "inter.forw", "inter", ""))
 
   # whatever spelling is given, the parameter stores canonical
   p <- newParameter("pAliasNumpar", c("region", "year"), type = "numpar",

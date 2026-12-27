@@ -467,9 +467,141 @@ test_that("a milestone can be operated in weather years of its own", {
   expect_equal(w$value[w$year == 2025], 1)
   expect_equal(sort(w$value[w$year == 2030]), c(0.5, 0.5))
   expect_error(wy_interp(mod, wyear = list(2019:2020, `2040` = 2020)),
-               "not a milestone")
-  expect_error(wy_interp(mod, wyear = list(`2025` = 2020)),
-               "some milestones only")
+               "not in the model horizon")
+})
+
+# four milestones: 2025 alone, 2030 (2026-2034), 2040 (2035-2044), 2050
+wy_four <- function(name, ...) {
+  mod <- wy_model(two_years(), name)
+  mod@config@horizon <- newHorizon(intervals = data.frame(
+    start = c(2025L, 2026L, 2035L, 2045L), mid = c(2025L, 2030L, 2040L, 2050L),
+    end = c(2025L, 2034L, 2044L, 2055L)))
+  mod@config <- update(mod@config, ...)
+  mod
+}
+wy_by_year <- function(scen) {
+  d <- scen@settings@weatherYear
+  vapply(split(d$wyear, d$year), paste, character(1), collapse = " ")
+}
+
+test_that("weather years hold until the next ones named", {
+  mod <- wy_four("wycf")
+  want <- c(`2025` = "2020", `2030` = "2020", `2040` = "2019 2020",
+            `2050` = "2019 2020")
+  by <- list(`2025` = 2020, `2040` = 2019:2020)
+  expect_equal(wy_by_year(wy_interp(mod, wyear = by)), want)
+  # the same on the model, and with a year inside the period of 2040
+  expect_equal(wy_by_year(wy_interp(wy_four("wycf2", wyear = by))), want)
+  expect_equal(wy_by_year(wy_interp(mod, wyear = list(`2025` = 2020, `2037` = 2019:2020))),
+               want)
+  # a year before the horizon holds from its first milestone
+  expect_equal(wy_by_year(wy_interp(mod, wyear = list(`2019` = 2020, `2040` = 2019:2020))),
+               want)
+  expect_identical(.wyear_label(list(`2025` = 2025L, `2030` = 2025L, `2040` = 2019:2020,
+                                     `2050` = 2019:2022)),
+                   "2025-2030: 2025; 2040: 2019, 2020; 2050: 2019:2022")
+  out <- utils::capture.output(suppressWarnings(
+    interpolate_model(mod, name = "wycfp", ondisk = FALSE, wyear = by,
+                      verbose = TRUE)))
+  if (isVerbose(1)) {
+    expect_true(any(grepl("2025-2030: 2020; 2040-2050: 2019, 2020", out, fixed = TRUE)))
+  }
+})
+
+test_that("weather years are not carried back or named twice for a period", {
+  mod <- wy_four("wycb")
+  expect_error(wy_interp(mod, wyear = list(`2035` = 2019:2020)),
+               "no weather years to 2025, 2030")
+  expect_error(wy_interp(mod, wyear = list(`2025` = 2019, `2036` = 2019, `2041` = 2020)),
+               "2036, 2041 for one milestone, 2040")
+  expect_error(wy_interp(mod, wyear = list(`2025` = 2019, `2060` = 2020)),
+               "not in the model horizon")
+})
+
+test_that("nothing is carried where the others have weather years", {
+  want <- c(`2025` = "2019 2020", `2030` = "2020", `2040` = "2019 2020",
+            `2050` = "2019 2020")
+  # an unnamed element, and a declaration of the model
+  expect_equal(wy_by_year(wy_interp(wy_four("wyno"),
+                                    wyear = list(2019:2020, `2030` = 2020))), want)
+  decl <- wy_four("wyno2", wyear = 2019:2020)
+  expect_equal(wy_by_year(wy_interp(decl, wyear = list(`2030` = 2020))), want)
+  # the milestones the model names keep their own, weights included
+  own <- wy_four("wyno3", wyear = data.frame(
+    year = c(2025L, 2040L, 2040L), wyear = c(2019L, 2019L, 2020L),
+    weight = c(1, 1, 3)))
+  s <- wy_interp(own, wyear = list(`2030` = 2020))
+  expect_equal(wy_by_year(s), c(`2025` = "2019", `2030` = "2020", `2040` = "2020",
+                                `2050` = "2020"))
+  d <- wy_interp(own)@settings@weatherYear
+  expect_equal(d$weight[d$year == 2050], c(0.25, 0.75))
+})
+
+# --------------------------------------------------------------------------- #
+# model years
+
+test_that("a weather uses `year` or `wyear`", {
+  both <- data.frame(year = 2025L, wyear = 2019L, region = "R1",
+                     timeslice = c("WIN", "SUM"), wval = 0.5)
+  expect_error(wy_weather(both), "both `year` and `wyear`")
+  expect_error(update(two_years(), weather = both), "both `year` and `wyear`")
+  old <- two_years()
+  old@weather$year <- 2025L
+  expect_error(wy_interp(wy_model(old, "wyold"), wyear = 2019),
+               "both `year` and `wyear`")
+})
+
+test_that("a value by model year holds until the next one given", {
+  win <- function(...) {
+    w <- newWeather("WWIN", timeframe = "SEASON",
+                    weather = data.frame(year = rep(c(2025L, 2050L), each = 2),
+                                         region = "R1", timeslice = c("WIN", "SUM"),
+                                         wval = rep(c(0.2, 0.6), each = 2)), ...)
+    mod <- wy_model(w, "wyrule")
+    mod@config@horizon <- wy_four("wyrule")@config@horizon
+    d <- as.data.frame(getData(wy_interp(mod, fold = FALSE), "pWeather", merge = TRUE))
+    d <- d[d$timeslice == "WIN", ]
+    round(d$value[order(d$year)], 4)
+  }
+  expect_equal(win(), c(0.2, 0.2, 0.2, 0.6))
+  expect_equal(win(interpolation = list(wval = "back.next.forw")), c(0.2, 0.6, 0.6, 0.6))
+  linear <- c(0.2, 0.28, 0.44, 0.6)
+  expect_equal(win(interpolation = list(wval = "back.inter.forw")), linear)
+  expect_equal(win(interpolation = data.frame(wval = "back.inter.forw")), linear)
+  expect_error(win(interpolation = list(wval = "back.forw")),
+               'no value for 2030, 2040 .*timeslice .*"back.forw"')
+})
+
+test_that("a model year the rule leaves empty is an error", {
+  one <- function(years, rule) {
+    w <- newWeather("WWIN", timeframe = "SEASON", interpolation = list(wval = rule),
+                    weather = expand.grid(timeslice = c("WIN", "SUM"), year = years,
+                                          wval = 0.5, stringsAsFactors = FALSE))
+    mod <- wy_model(w, "wygap")
+    mod@config@horizon <- wy_four("wygap")@config@horizon
+    wy_interp(mod)
+  }
+  # given years around every milestone, and none in between
+  expect_error(one(c(2020L, 2060L), "back.forw"), "no value for 2025, 2030, 2040, 2050")
+  expect_error(one(2030L, "forw"), "no value for 2025")
+  expect_error(one(2030L, "back"), "no value for 2040, 2050")
+  expect_s4_class(one(2030L, "back.forw"), "scenario")
+  expect_s4_class(one(c(2025L, 2030L, 2040L, 2050L), "forw"), "scenario")
+})
+
+test_that("`defVal` and `interpolation` take a list in any class", {
+  s <- newSupply("S", commodity = "COA", defVal = list(ava.up = 5),
+                 interpolation = list(ava.up = "back.forw", cost = "forth"))
+  expect_equal(s@defVal, data.frame(ava.up = 5))
+  expect_equal(s@interpolation, data.frame(ava.up = "back.forw", cost = "forth"))
+  s <- update(s, interpolation = list(cost = "inter"))
+  ov <- .object_overrides(s)
+  expect_equal(paste(ov$key, ov$defVal, ov$interpolation), c("ava.up 5 NA", "cost NA inter"))
+  expect_error(newSupply("S", commodity = "COA",
+                         interpolation = list(cost = c("back", "forw"))),
+               "one value per parameter")
+  expect_error(newSupply("S", commodity = "COA", interpolation = list("forw")),
+               "one value per parameter")
 })
 
 test_that("each milestone costs what its own weather years cost", {

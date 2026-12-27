@@ -86,9 +86,15 @@
 #'   are used, together with the rows that name none. With several, the system
 #'   is operated in each weather year on the same capacities, and costs enter
 #'   the objective as their weighted mean. A list assigns them by milestone:
-#'   `list(2019:2024, `2025` = 2025)` operates the milestone 2025 in its own
-#'   weather year and every other one in 2019 to 2024; without the unnamed
-#'   element the others take the years the model declares. `NULL` (default) takes the years
+#'   `list(2019:2024, "2025" = 2025)` operates the milestone 2025 in its own
+#'   weather year and every other one in 2019 to 2024. Without the unnamed
+#'   element, the others take the years the model declares for all milestones;
+#'   where it declares none, the years given hold until the next ones:
+#'   `list("2025" = 2025, "2040" = 2019:2020)` operates the milestones
+#'   before 2040 in the weather year 2025, and the later ones in 2019 and 2020. A year between
+#'   milestones applies from the milestone whose period contains it. Nothing is
+#'   carried back: a milestone before the first year named is an error. The
+#'   build prints the assignment. `NULL` (default) takes the years
 #'   the model declares (`newModel(weatherYear = )`); with none declared it reads an
 #'   object holding one weather year as it is and stops on one holding
 #'   several. Recorded in `scen@settings@weatherYear`, by milestone and with the
@@ -1117,8 +1123,10 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # `sets$variant` (see R/variants.R).
   # the weather years given, else those the model declares, with their
   # assignment to milestones
-  wyear <- if (is.null(wyear)) .wyear_spec(.wyear_tbl(object)) else
-    .build_wyear(wyear, .wyear(object))
+  wyear <- .build_wyear(wyear, .wyear_tbl(object), scen@settings@horizon)
+  if (isTRUE(verbose) && !is.null(attr(wyear, "by"))) {
+    .say("Weather years: ", .wyear_label(attr(wyear, "by")))
+  }
   scen@misc$wyear_spec <- wyear
   .tech_variants <- .build_model(object, prefix = .variant_prefix(scen@settings),
                                  wyear = wyear, verbose = verbose)
@@ -1587,6 +1595,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   #
   .step(verbose, "interpolating parameters over milestone years",
         oneline = !.prg_shown())
+  .assert_weather_milestones(scen)
   scen <- interpolate_parameters(scen, drop_default = drop_default)
   .to_disk_now()
 

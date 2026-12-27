@@ -16,6 +16,7 @@ newWeather(
   defVal = data.frame(),
   cluster = data.frame(),
   weather = data.frame(),
+  interpolation = data.frame(),
   misc = list(),
   ...
 )
@@ -59,13 +60,16 @@ LIMITATION -- there are deliberately no share columns. A share ties parallel par
 \describe{
 \item{cluster}{character. Tier this row belongs to, NA for every tier. See the \code{cluster} slot.
 }
-\item{wyear}{integer. Weather year the row was observed in, NA for every weather year. One object can hold the series of several weather years; a build reads the one named by \code{interpolate_model(wyear = )}.
+\item{wyear}{integer. Weather year the row was observed in, NA for every weather year. One object can hold the series of several weather years; a build reads those named by \code{interpolate_model(wyear = )}. Not together with \code{year} in one object.
 }
 \item{region}{character. Region name to apply the parameter, NA for every region.}
-\item{year}{integer. Year to apply the parameter, NA for every year.}
+\item{year}{integer. Model year the row applies to, NA for every year. The years between the given ones take the previous value, those before the first and after the last the nearest; \code{interpolation} sets another rule. Not together with \code{wyear} in one object.
+}
 \item{timeslice}{character. Time timeslice to apply the parameter, NA for every timeslice.}
 \item{wval}{numeric. Weather factor value.}
 }}
+
+\item{interpolation}{data.frame. The interpolation rule of the series over the model years, for the rows that name a \code{year}: \code{interpolation = list(wval = "back.inter.forw")} in \code{newWeather()} for a linear change between the given years. The default is \code{back.prev.forw}, which holds each value until the next one given. \code{back} fills the years before the first, \code{forw} those after the last, and \code{inter} (linear), \code{prev} or \code{next} those in between. A model year the rule leaves without a value is an error. The rule holds for the whole object, its clusters included.}
 
 \item{misc}{list. Additional information.}
 
@@ -83,6 +87,23 @@ used to influence operation of processes in the model.
 \details{
 Weather factors are separated from the model parameters
 and can be added or replaced for different scenarios.
+
+\code{wyear} is the year the weather was observed in: alternative conditions for
+the same model year. A build reads the weather years named by
+\code{interpolate_model(wyear = )} or declared on the model; with several, one
+set of capacities is operated in each of them, and costs enter the objective
+as their weighted mean. Most series need only \code{wyear}.
+
+\code{year} is the model year a row applies to: the series changes along the
+horizon, for example with better turbines. The years between the given ones
+take the previous value, those before the first and after the last take the
+nearest (\code{back.prev.forw}). Another rule is set with \code{interpolation}, for
+example \code{list(wval = "back.inter.forw")} for a linear change; a model year
+the rule leaves without a value is an error.
+
+One object uses \code{year} or \code{wyear}, not both. For a trend on top of weather
+years, give the trend as a second weather object, with \code{year} and
+\code{timeframe = "ANNUAL"}, and link the process to both: the factors multiply.
 }
 \examples{
 \dontrun{
@@ -98,10 +119,18 @@ WSOL <- newWeather(
   defVal = 0, # the hours without a row
   weather = data.frame(
     region = "R1",
-    year = 2015, # 
+    wyear = 2015, # the year of observation
     timeslice = ttbl$HOUR,
     wval = runif(nrow(ttbl), 0., 1) # use your data
   )
+)
+
+# ageing of the panels: one factor per model year, linear in between
+WAGE <- newWeather(
+  name = "WAGE",
+  timeframe = "ANNUAL",
+  weather = data.frame(year = c(2025, 2050), wval = c(1, 0.9)),
+  interpolation = list(wval = "back.inter.forw")
 )
 }
 }

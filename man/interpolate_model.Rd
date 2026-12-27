@@ -196,9 +196,15 @@ years in the \code{wyear} column of its table; the rows of the years named here
 are used, together with the rows that name none. With several, the system
 is operated in each weather year on the same capacities, and costs enter
 the objective as their weighted mean. A list assigns them by milestone:
-\verb{list(2019:2024, }2025\verb{ = 2025)} operates the milestone 2025 in its own
-weather year and every other one in 2019 to 2024; without the unnamed
-element the others take the years the model declares. \code{NULL} (default) takes the years
+\code{list(2019:2024, "2025" = 2025)} operates the milestone 2025 in its own
+weather year and every other one in 2019 to 2024. Without the unnamed
+element, the others take the years the model declares for all milestones;
+where it declares none, the years given hold until the next ones:
+\code{list("2025" = 2025, "2040" = 2019:2020)} operates the milestones
+before 2040 in the weather year 2025, and the later ones in 2019 and 2020. A year between
+milestones applies from the milestone whose period contains it. Nothing is
+carried back: a milestone before the first year named is an error. The
+build prints the assignment. \code{NULL} (default) takes the years
 the model declares (\code{newModel(weatherYear = )}); with none declared it reads an
 object holding one weather year as it is and stops on one holding
 several. Recorded in \code{scen@settings@weatherYear}, by milestone and with the

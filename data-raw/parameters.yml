@@ -191,7 +191,7 @@ pWeather:
   - timeslice
   type: numpar
   defVal: 0.0
-  interpolation: back.inter.forw
+  interpolation: back.prev.forw
   unit: "{wval}"
   colName: wval
   recast: {space: weighted_mean, time: weighted_mean}

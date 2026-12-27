@@ -84,14 +84,14 @@ panels:
   - title: The weather class
     items:
       - fn: newWeather
-        args: [name, desc, unit, timeframe, region, defVal, cluster, weather]
+        args: [name, desc, unit, timeframe, region, defVal, cluster, weather, interpolation]
         note: 'An exogenous series; not a flow and not a commodity.'
       - slot: weather
         class: weather
-        short: 'the series, by region, year and timeslice'
+        short: 'the series, by region, timeslice and `year` (model year) or `wyear`, not both'
         cols:
           wval: the value of the factor
-          wyear: weather year of the row
+          wyear: year of observation
       - slot: timeframe
         class: weather
         short: 'calendar level of the series (`"HOUR"`, `"YDAY"`, `"ANNUAL"`)'
@@ -187,8 +187,8 @@ panels:
       - bullets:
           - 'One series can carry several **tiers** in `cluster`: mountings of solar, site grades of wind. A process cluster reads the tier of the same name; see *Vintages & clusters*.'
           - 'The `timeframe` of a series is the calendar level its timeslices belong to.'
-          - 'A series with a `year` column changes over the horizon; without one it repeats in every year.'
-          - 'The series is data apart from the processes: replace the `weather` object in the repository and the same technologies run on another weather year.'
+          - 'A series with a `year` column changes over the horizon, each value held until the next one given; `interpolation = list(wval = "back.inter.forw")` makes the change linear. Without `year` it repeats in every year.'
+          - 'One series can hold several weather years in `wyear`: `interpolate_model(wyear = 2019:2020)` reads them, and `wyear = list("2025" = 2025, "2040" = 2019:2020)` gives them by milestone, each held until the next.'
 
   - title: Efficiencies and other parameters
     items:

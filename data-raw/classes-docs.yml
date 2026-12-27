@@ -3789,13 +3789,18 @@ class:
           description: >
             Weather year the row was observed in, NA for every weather year.
             One object can hold the series of several weather years; a build
-            reads the one named by `interpolate_model(wyear = )`.
+            reads those named by `interpolate_model(wyear = )`. Not together
+            with `year` in one object.
         region:
           type: character
           description: Region name to apply the parameter, NA for every region.
         year:
           type: integer
-          description: Year to apply the parameter, NA for every year.
+          description: >
+            Model year the row applies to, NA for every year. The years between
+            the given ones take the previous value, those before the first and
+            after the last the nearest; `interpolation` sets another rule. Not
+            together with `wyear` in one object.
         timeslice:
           type: character
           description: Time timeslice to apply the parameter, NA for every timeslice.
@@ -3816,12 +3821,14 @@ class:
     interpolation:
       type: data.frame
       description: >
-        Optional per-object override of a parameter's INTERPOLATION RULE,
-        keyed exactly as `defVal` above: `interpolation$af.up <- "inter"`.
-        Any accepted spelling of a rule works and is normalised, so
-        `bwd.mid.fwd` is `back.inter.forw`. The override applies to THIS
-        object's rows only: every other object of the class keeps the rule
-        the catalogue or `config` gives it.
+        The interpolation rule of the series over the model years, for the
+        rows that name a `year`: `interpolation = list(wval = "back.inter.forw")`
+        in `newWeather()` for a linear change between the given years. The
+        default is `back.prev.forw`, which holds each value until the next one
+        given. `back` fills the years before the first, `forw` those after the
+        last, and `inter` (linear), `prev` or `next` those in between. A model
+        year the rule leaves without a value is an error. The rule holds for
+        the whole object, its clusters included.
     misc:
       type: list
       description: Additional information.

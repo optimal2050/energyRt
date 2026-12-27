@@ -251,7 +251,7 @@ sa_extra_formals <- list(
 sa_unset_slots <- list(
   # the per-object overrides are set with `$<-` or through `update()`;
   # `weather`/`tax`/`subsidy` keep a numeric `defVal =` argument, which
-  # `.fold_defval_arg()` folds into the table
+  # `.fold_defval_arg()` folds into the table; `newWeather()` has both
   technology = c("defVal", "interpolation"),
   storage = c("defVal", "interpolation"),
   trade = c("defVal", "interpolation"),
@@ -259,7 +259,6 @@ sa_unset_slots <- list(
   demand = c("defVal", "interpolation"),
   import = c("defVal", "interpolation"),
   export = c("defVal", "interpolation"),
-  weather = "interpolation",
   tax = "interpolation",
   subsidy = "interpolation",
   constraint = c("lhs", "misc"),
