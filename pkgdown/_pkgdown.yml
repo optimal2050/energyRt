@@ -202,6 +202,13 @@ reference:
   - check_model_levels
   - verify_aggregation
 
+- title: Commodity and process scales
+  desc: >
+    Nested groups of commodities and processes, by the rows of an energy
+    balance.
+  contents:
+  - process_scale
+
 - title: Process specifications
   desc: >
     Portable YAML/JSON process definitions, and the interactive designer.

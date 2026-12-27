@@ -400,6 +400,8 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     if (!is.null(.derived)) {
       # its inputs are its own, not the base's it was copied from
       .derived <- .inputs_stamp(.derived)
+      .derived <- .scen_scales(
+        .derived, given = base@misc[c("commodityScale", "processScale")])
       # built from the base's tables in memory; on disk is where it is asked
       # to live
       if (isTRUE(ondisk) && isInMemory(.derived)) {
@@ -410,9 +412,11 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   }
   # A scenario re-interpolates its model with its settings (calendar, horizon)
   .scen_settings <- NULL
+  .scales_given <- NULL
   .scen_baseyear_link <- NULL
   if (inherits(object, "scenario")) {
     .scen_settings <- object@settings
+    .scales_given <- object@misc[c("commodityScale", "processScale")]
     # the base-year source this scenario was built on, so re-interpolating it
     # does not silently lose the carry (resolved below, after the horizon)
     .scen_baseyear_link <- object@misc$base_year
@@ -1380,6 +1384,9 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   ## process class
   .step(verbose, "collecting sets: process classes", level = 2L)
   scen@modInp@sets$process_class <- get_process_class(scen)
+
+  ## commodity and process scales, of the objects as declared
+  scen <- .scen_scales(scen, .model_given, given = .scales_given)
 
   ## (keep for future use)
   process_class <- named_list_to_df(scen@modInp@sets$process_class,

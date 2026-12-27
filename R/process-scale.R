@@ -479,21 +479,25 @@ NULL
 # A stored scale over the automatic table: its members replace the assigned
 # ones, objects it does not have keep theirs, and objects that are gone are left
 # out. `extra` are its own levels; a scale built elsewhere keeps to its frames.
+# `corrected = TRUE` takes only the members that somebody assigned.
 #' @noRd
-.scale_overlay <- function(tab, s, what) {
+.scale_overlay <- function(tab, s, what, corrected = FALSE) {
   def <- .scale_defs[[what]]
   st <- as.data.frame(s)
   own <- nestedscales::scale_frames(s)
   leaf <- nestedscales::scale_leaf_column(s)
   own <- setdiff(own, c(leaf, "base"))
   i <- match(tab[[def$leaf]], st[[leaf]])
+  by <- .scale_meta(s)$assigned
+  if (corrected && !is.null(by)) {
+    i[!tab[[def$leaf]] %in% by$member[by$by %in% c("map", "given")]] <- NA
+  }
   hit <- !is.na(i)
   built <- !is.null(.scale_meta(s)$template)
   for (f in union(if (built) def$frames, own)) {
     if (is.null(tab[[f]])) tab[[f]] <- NA_character_
     tab[[f]][hit] <- if (f %in% own) st[[f]][i[hit]] else NA_character_
   }
-  by <- .scale_meta(s)$assigned
   tab$by[hit] <- if (is.null(by)) "given" else
     by$by[match(tab[[def$leaf]][hit], by$member)]
   tab$known[hit] <- if (is.null(by)) TRUE else
@@ -521,10 +525,7 @@ NULL
     tab <- .classify_processes(objs, .scale_table(x, "commodity", tpl,
                                                   model = model), tpl)
   }
-  if (is.null(tab) || !nrow(tab)) {
-    stop("the model has no ", if (what == "commodity") "commodities" else
-      "processes", call. = FALSE)
-  }
+  if (is.null(tab) || !nrow(tab)) return(NULL)
   if (scen && !is.null(s <- .scale_stored(mod, what))) {
     tab <- .scale_overlay(tab, s, what)
   }
@@ -736,17 +737,55 @@ NULL
 }
 
 #' @noRd
-.scale_say_unknown <- function(s, what) {
+.scale_need <- function(tab, what) {
+  if (is.null(tab)) {
+    stop("the model has no ", if (what == "commodity") "commodities" else
+      "processes", call. = FALSE)
+  }
+  tab
+}
+
+# Both scales of a scenario, as the interpolation leaves them: those of the
+# model (or already the scenario's own) over the automatic ones. `given`: the
+# scales of the scenario that is interpolated again, whose corrections carry
+# over. They feed no parameter, so a failure is a warning.
+#' @noRd
+.scen_scales <- function(scen, model = scen@model, given = NULL) {
+  for (what in names(.scale_defs)) {
+    s <- tryCatch({
+      old <- .scale_stored(scen, what) %||%
+        given[[.scale_defs[[what]]$slot]] %||% .scale_stored(model, what)
+      tpl <- .scale_template_of(NULL, old)
+      tab <- .scale_table(scen, what, tpl, model = model)
+      again <- given[[.scale_defs[[what]]$slot]]
+      if (!is.null(tab) && !is.null(again)) {
+        tab <- .scale_overlay(tab, again, what, corrected = TRUE)
+      }
+      if (!is.null(tab)) {
+        .scale_say_unknown(.scale_from_table(tab, what, tpl), what, level = 2L)
+      }
+    }, error = function(e) {
+      warning("the ", what, " scale is not built: ", conditionMessage(e),
+              call. = FALSE)
+      NULL
+    })
+    if (!is.null(s)) scen <- .scale_store(scen, what, s)
+  }
+  scen
+}
+
+#' @noRd
+.scale_say_unknown <- function(s, what, level = 1L) {
   a <- .scale_meta(s)$assigned
   nm <- a$member[!a$known]
   if (length(nm)) {
     .say(length(nm), " of ", nrow(a), " ",
          if (what == "commodity") "commodities" else "processes",
-         " without a place in the scale: ",
+         " not assigned in full: ",
          paste(utils::head(nm, 10), collapse = ", "),
          if (length(nm) > 10) ", ...",
          ". `map` of set", if (what == "commodity") "Commodity" else "Process",
-         "Scale() assigns them.")
+         "Scale() assigns them.", level = level)
   }
   invisible(s)
 }
@@ -756,7 +795,8 @@ NULL
   .scale_check_object(x)
   s <- if (is.null(template)) .scale_stored(x, what)
   tpl <- .scale_template_of(template, s)
-  tab <- .scale_table(x, what, tpl, stored = is.null(template))
+  tab <- .scale_need(.scale_table(x, what, tpl, stored = is.null(template)),
+                     what)
   if (!is.null(s) && setequal(tab[[.scale_defs[[what]]$leaf]],
                               as.data.frame(s)[[nestedscales::scale_leaf_column(s)]])) {
     return(s)
@@ -785,7 +825,7 @@ NULL
   # corrections add to what is stored; without them the scale is built anew
   old <- if (!is.null(scale) || !is.null(map)) .scale_stored(x, what)
   tpl <- .scale_template_of(template, old)
-  tab <- .scale_table(x, what, tpl, stored = !is.null(old))
+  tab <- .scale_need(.scale_table(x, what, tpl, stored = !is.null(old)), what)
   if (!is.null(scale)) {
     leaves <- as.data.frame(scale)[[nestedscales::scale_leaf_column(scale)]]
     if (!any(tab[[def$leaf]] %in% leaves)) {
@@ -821,13 +861,16 @@ NULL
 #' replace or remove the stored one.
 #'
 #' @details
-#' In a scenario the lowest level holds the names the solver uses, and the level
-#' `base` above them the declared process, see [getVariants()].
+#' [interpolate_model()] stores both scales in the scenario: those of the model,
+#' or the automatic ones. In a scenario the lowest level holds the names the solver uses, and the level
+#' `base` above them the declared process, see [getVariants()]. Corrections made in
+#' a scenario are kept when it is interpolated again.
 #'
 #' An object added to the model after its scale was stored is assigned
 #' automatically, an object that is gone is left out.
 #'
-#' What cannot be assigned goes to `Other` and is named in a message.
+#' What cannot be assigned goes to `Other` and is named in a message, as is a
+#' power plant whose carrier is not known.
 #'
 #' The scales are kept in the `misc` slot of the model's `config` and of the
 #' scenario. They are not a part of the model's inputs and do not change its

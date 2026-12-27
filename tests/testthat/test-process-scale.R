@@ -1,0 +1,276 @@
+# Commodity and process scales: assignment from the objects, corrections, and
+# what the interpolation stores.
+
+ps_topia <- local({
+  m <- NULL
+  function() {
+    if (is.null(m)) m <<- suppressMessages(build_topia(as = "model"))
+    m
+  }
+})
+
+ps_row <- function(x, id, what = "process") {
+  s <- if (what == "process") getProcessScale(x) else getCommodityScale(x)
+  d <- as.data.frame(s)
+  d[match(id, d[[if (what == "process") "process" else "comm"]]), , drop = FALSE]
+}
+
+ps_meta <- function(s, i) attr(s, "meta", exact = TRUE)[[i]]
+
+# two processes of a vintaged and clustered technology, on the small calendar
+ps_model <- function(name, ...) {
+  vt_model(
+    newTechnology("EWIN", desc = "Wind farm", output = list(comm = "ELC"),
+                  cluster = c("hi", "lo"),
+                  afs = data.frame(cluster = c("hi", "lo"),
+                                   timeslice = "ANNUAL", afs.up = c(.4, .2)),
+                  invcost = data.frame(invcost = 150),
+                  vintage = data.frame(olife = 25L), cap2act = 1),
+    ..., name = name)
+}
+
+test_that("TOPIA commodities are assigned", {
+  r <- ps_row(ps_topia(), c("COA", "ELC", "CO2", "LANDS"), "commodity")
+  expect_equal(r$kind, c("Energy", "Energy", "Emission", "Resource"))
+  expect_equal(r$carrier, c("FossilCoal", "Electricity", NA, NA))
+  d <- as.data.frame(getCommodityScale(ps_topia()))
+  expect_false("Other" %in% d$kind)
+})
+
+test_that("TOPIA processes are assigned", {
+  r <- ps_row(ps_topia(), c("SUP_COA", "IMP_COA", "EXP_H2", "ECOA", "ESOL",
+                            "STG_HYD", "H2PEM", "STG_ELC", "DEM_ELC", "VOLL",
+                            "RES_LANDS"))
+  expect_equal(r$flow, c("Production", "Imports", "Exports",
+                         rep("ElectricityPlants", 3), "HydrogenPlants",
+                         "Storage", "NotSpecified", "Unserved", "Resources"))
+  expect_equal(r$block, c(rep("Supply", 3), rep("Transformation", 5),
+                          "FinalConsumption", "Unserved", "NonEnergy"))
+  expect_equal(r$type[4:8], c("CoalFired", "Solar", "Hydro",
+                              "HydrogenProduction", "Storage"))
+  d <- as.data.frame(getProcessScale(ps_topia()))
+  expect_false("Other" %in% d$block)
+  expect_true(all(d$flow[grepl("^TBD_", d$process)] == "Transmission"))
+  expect_equal(nestedscales::scale_label(getProcessScale(ps_topia()),
+                                         "ElectricityPlants", "flow"),
+               "Electricity plants")
+})
+
+test_that("losses, potentials, services and converters are told apart", {
+  m <- newModel("ps", region = "R1", repo = newRepository(
+    "r",
+    newCommodity("CNG"), newCommodity("LAND", unit = "kha"),
+    newCommodity("CNG_LEAK"), newCommodity("CNG_REFUEL"),
+    newCommodity("SINK", desc = "Stored CO2 in geological formations"),
+    newCommodity("ELC"), newCommodity("UHV"),
+    newCommodity("PKM", unit = "bpkm", desc = "Passenger cars"),
+    newSupply("RES_SINK", commodity = "SINK"),
+    newTechnology("REFUEL", input = list(comm = "LAND"),
+                  output = list(comm = "CNG_REFUEL"),
+                  aux = data.frame(acomm = "CNG_LEAK"),
+                  aeff = data.frame(acomm = "CNG_LEAK", act2aout = .01)),
+    newTechnology("CAR", input = list(comm = "CNG"),
+                  output = list(comm = "PKM"),
+                  aux = data.frame(acomm = "CNG_REFUEL"),
+                  aeff = data.frame(acomm = "CNG_REFUEL", act2ainp = 1)),
+    newTechnology("UP", input = list(comm = "ELC"), output = list(comm = "UHV")),
+    newTechnology("DOWN", input = list(comm = "UHV"),
+                  output = list(comm = "ELC"))))
+  r <- ps_row(m, c("CNG", "CNG_LEAK", "CNG_REFUEL", "SINK", "PKM", "UHV"),
+              "commodity")
+  expect_equal(r$kind, c("Energy", "Emission", "Service", "Resource",
+                         "Service", "Energy"))
+  expect_equal(r$carrier[c(1, 6)], c("FossilGas", "Electricity"))
+  r <- ps_row(m, c("RES_SINK", "REFUEL", "CAR", "UP"))
+  expect_equal(r$flow, c("Resources", "Infrastructure", "Transport",
+                         "Conversion"))
+  expect_equal(r$type[3], "Road")
+})
+
+test_that("a correction moves the levels above and adds up", {
+  m <- setProcessScale(ps_topia(),
+                       map = data.frame(process = "EBIO", flow = "CHPPlants"))
+  r <- ps_row(m, "EBIO")
+  expect_equal(c(r$block, r$sector, r$type),
+               c("Transformation", "EnergyTransformation", "CHPPlants"))
+  m <- setProcessScale(m, map = data.frame(process = c("ECOA", "EGAS"),
+                                           ets = "ETS"))
+  r <- ps_row(m, c("EBIO", "ECOA", "EGAS"))
+  expect_equal(r$flow[1], "CHPPlants")
+  expect_equal(r$ets, c(NA, "ETS", "ETS"))
+  a <- ps_meta(getProcessScale(m), "assigned")
+  expect_equal(a$by[match(c("EBIO", "ENUC"), a$member)], c("map", "outputs"))
+
+  k <- setCommodityScale(ps_topia(),
+                         map = data.frame(comm = "COA", type = "Lignite"))
+  expect_equal(unlist(ps_row(k, "COA", "commodity")[c("carrier", "type")],
+                      use.names = FALSE), c("FossilCoal", "Lignite"))
+  # the process scale follows the corrected commodities
+  k <- setCommodityScale(ps_topia(),
+                         map = data.frame(comm = "COA", carrier = "FossilGas"))
+  expect_equal(ps_row(k, "ECOA")$type, "GasFired")
+})
+
+test_that("wrong corrections are errors", {
+  bad <- function(...) setProcessScale(ps_topia(), map = data.frame(...))
+  expect_error(bad(process = "XX", flow = "Storage"), "no such process.*XX")
+  expect_error(bad(process = "ECOA", flow = "XX"), "no flow 'XX'")
+  expect_error(bad(process = "ECOA", flow = "Storage", block = "Supply"),
+               "belongs to 'Transformation'")
+  expect_error(bad(process = "ECOA", type = "Rail", sector = "Industry"),
+               "belongs to 'Transport'")
+  expect_error(bad(process = c("ECOA", "ECOA"), flow = "Storage"), "once")
+  expect_error(bad(process = "ECOA", known = "a"), "new level")
+  expect_error(bad(comm = "ECOA"), "column `process`")
+  expect_error(setCommodityScale(ps_topia(), map = data.frame(
+    comm = "COA", type = "Lignite", carrier = "FossilGas")), "together")
+  expect_error(getProcessScale(1), "model or a scenario")
+  expect_error(getProcessScale(ps_topia(), template = "zz"), "unknown scale")
+  expect_error(setProcessScale(ps_topia(), "a"), "NestedScale")
+  expect_error(setProcessScale(ps_topia(), NULL,
+                               map = data.frame(process = "ECOA")), "removes")
+})
+
+test_that("a finished scale is kept, and NULL returns to the automatic one", {
+  own <- nestedscales::scale_from_leaftable(
+    data.frame(grp = c("A", "B"), process = c("ECOA", "EGAS")),
+    frames = "grp", leaf = "process", name = "mine",
+    labels = data.frame(frame = "grp", member = "A", label = "First"))
+  m <- setProcessScale(ps_topia(), own)
+  s <- getProcessScale(m)
+  expect_equal(nestedscales::scale_frames(s), "grp")
+  expect_equal(ps_meta(s, "name"), "mine")
+  expect_equal(nestedscales::scale_label(s, "A", "grp"), "First")
+  expect_equal(ps_row(m, c("ECOA", "EGAS", "ENUC"))$grp, c("A", "B", NA))
+  m <- setProcessScale(m, NULL)
+  expect_null(m@config@misc$processScale)
+  expect_equal(ps_row(m, "ECOA")$flow, "ElectricityPlants")
+  expect_error(setProcessScale(ps_topia(), nestedscales::scale_example()),
+               "no process of the model")
+})
+
+test_that("an object added later is assigned, and the hash does not move", {
+  m <- setProcessScale(ps_topia(), map = data.frame(process = "EBIO", ets = "X"))
+  expect_identical(energyRt:::model_hash(m), energyRt:::model_hash(ps_topia()))
+  m <- add(m, newTechnology("ENEW", input = list(comm = "GAS"),
+                            output = list(comm = "ELC")))
+  r <- ps_row(m, c("EBIO", "ENEW"))
+  expect_equal(r$ets, c("X", NA))
+  expect_equal(r$type[2], "GasFired")
+})
+
+test_that("the interpolation stores both scales, variants under their base", {
+  m <- setProcessScale(ps_model("psi"),
+                       map = data.frame(process = "EWIN", ets = "RES"))
+  sc <- vt_interp(m, "psi")
+  s <- sc@misc$processScale
+  expect_s3_class(s, "nestedscales::NestedScale")
+  expect_s3_class(sc@misc$commodityScale, "nestedscales::NestedScale")
+  d <- as.data.frame(s)
+  expect_setequal(d$process, sc@modInp@sets$process)
+  v <- d[d$base == "EWIN", ]
+  expect_setequal(v$process, c("EWIN_CLhi", "EWIN_CLlo"))
+  expect_equal(unique(v$type), "Wind")
+  expect_equal(unique(v$ets), "RES")
+
+  # the declared process stands for its variants, a variant's own row wins
+  sc <- setProcessScale(sc, map = data.frame(
+    process = c("EWIN", "EWIN_CLhi"), ets = c("A", "B")))
+  expect_equal(ps_row(sc, c("EWIN_CLhi", "EWIN_CLlo"))$ets, c("B", "A"))
+
+  # an older scenario has none
+  sc@misc$processScale <- sc@misc$commodityScale <- NULL
+  expect_equal(ps_row(sc, "EWIN_CLlo")$ets, "RES")
+})
+
+test_that("an object given to interpolate_model() is in the scale", {
+  x <- newTechnology("EGAS2", input = list(comm = "COA"),
+                     output = list(comm = "ELC"))
+  sc <- suppressMessages(suppressWarnings(
+    interpolate_model(ps_model("psx"), x, name = "psx")))
+  expect_equal(ps_row(sc, "EGAS2")$type, "CoalFired")
+})
+
+test_that("a scenario on a base has the scales of its own processes", {
+  base <- vt_interp(ps_model("psb"), "psb")
+  base <- setProcessScale(base, map = data.frame(process = "ECOA", ets = "E"))
+  run <- function(...) suppressMessages(suppressWarnings(
+    interpolate_model(base, ..., name = "psb2")))
+  tax <- run(newTax("CTAX", comm = "COA",
+                    tax = data.frame(year = 2030, bal = 1)))
+  expect_equal(ps_row(tax, "ECOA")$ets, "E")
+  new <- run(newTechnology("EGAS2", input = list(comm = "COA"),
+                           output = list(comm = "ELC")))
+  d <- as.data.frame(new@misc$processScale)
+  expect_setequal(d$process, new@modInp@sets$process)
+  expect_equal(d$ets[match(c("ECOA", "EGAS2"), d$process)], c("E", NA))
+  # interpolated again in full, with other settings
+  full <- run(horizon = newHorizon(2020:2030, intervals = 5))
+  expect_equal(ps_row(full, "ECOA")$ets, "E")
+})
+
+test_that("a scale that cannot be built does not stop the interpolation", {
+  m <- ps_model("psf")
+  m@config@misc$processScale <- "broken"
+  expect_warning(
+    sc <- suppressMessages(interpolate_model(m, name = "psf")),
+    "process scale is not built")
+  expect_true(sc@status$interpolated)
+  expect_null(sc@misc$processScale)
+})
+
+test_that("a scenario saved and loaded keeps its scales", {
+  sc <- vt_interp(ps_model("pss"), "pss")
+  p <- withr::local_tempdir()
+  suppressMessages(save_scenario(sc, path = file.path(p, "pss"),
+                                 verbose = FALSE))
+  back <- suppressMessages(load_scenario(file.path(p, "pss"), env = NULL,
+                                         verbose = FALSE))
+  expect_equal(as.data.frame(getProcessScale(back)),
+               as.data.frame(getProcessScale(sc)))
+
+  # a copy to share keeps them, without the paths of this machine
+  r <- suppressMessages(strip_local_details(back, path = file.path(p, "share"),
+                                            verbose = FALSE))
+  expect_false(any(r$check$findings$severity == "red"))
+  back <- suppressMessages(load_scenario(file.path(p, "share"), env = NULL,
+                                         verbose = FALSE))
+  expect_equal(as.data.frame(getProcessScale(back)),
+               as.data.frame(getProcessScale(sc)))
+  expect_output(print(getProcessScale(back)), "NestedScale")
+})
+
+test_that("a template can be edited and passed as a list or a file", {
+  tpl <- yaml::read_yaml(system.file("scales", "energy_balance.yml",
+                                     package = "energyRt"))
+  tpl$process$class$demand <- "Buildings"
+  s <- getProcessScale(ps_topia(), template = tpl)
+  d <- as.data.frame(s)
+  expect_equal(d$flow[d$process == "DEM_ELC"], "Buildings")
+  f <- withr::local_tempfile(fileext = ".yml")
+  yaml::write_yaml(tpl, f)
+  m <- setProcessScale(ps_topia(), template = f)
+  unlink(f)
+  m <- setProcessScale(m, map = data.frame(process = "EBIO", ets = "X"))
+  expect_equal(ps_row(m, "DEM_ELC")$flow, "Buildings")
+})
+
+test_that("the template names members of energypal", {
+  skip_if_not_installed("energypal")
+  tpl <- energyRt:::.scale_template()
+  sec <- tpl$process$sector
+  p <- energypal::energypal_table("processes", include_groups = TRUE)$name
+  expect_setequal(setdiff(c(names(sec), unlist(lapply(sec, `[[`, "type"))), p),
+                  character())
+  k <- energyRt:::.scale_carriers(tpl)
+  k <- k[k$kind == "Energy", ]
+  a <- energypal::energypal_table("carriers", include_groups = TRUE)$name
+  expect_setequal(setdiff(c(k$is, k$category), a), character())
+  # what the rules point at exists
+  flows <- energyRt:::.scale_flow_block(tpl)
+  rules <- c(unlist(lapply(tpl$process$technology, `[[`, "flow")),
+             unlist(lapply(tpl$process$word, `[[`, "flow")),
+             unlist(tpl$process$class), unlist(tpl$process$kind),
+             names(tpl$process$assign))
+  expect_setequal(setdiff(rules, c(names(flows), "sector")), character())
+})

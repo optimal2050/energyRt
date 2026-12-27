@@ -689,6 +689,10 @@ drop_solver_outputs <- function(object, runs = NULL, dry_run = TRUE,
         .sld_scrub_deep(methods::slot(obj, sl), root)
     }
   }
+  # an S7 object carries its class, with the source files of its package
+  for (k in intersect(c("commodityScale", "processScale"), names(obj@misc))) {
+    obj@misc[[k]] <- .sld_scrub_deep(obj@misc[[k]], root)
+  }
 
   # scrubbed in place, in the current format: a legacy .RData read here is
   # rewritten as .rds and the old file removed
