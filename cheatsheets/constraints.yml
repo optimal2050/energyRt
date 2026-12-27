@@ -90,6 +90,12 @@ bands:
           - slot: cluster_
             class: summand
             short: clusters, by regular expression
+          - slot: proframe
+            class: summand
+            short: 'group of processes, e.g. `list(flow = "ElectricityPlants", carrier = "FossilCoal")`'
+          - slot: commframe
+            class: summand
+            short: 'group of commodities, e.g. `list(carrier = "FossilGas")`'
           - slot: timeframe
             class: summand
             short: 'take the variable at one time level, e.g. `"ANNUAL"`'

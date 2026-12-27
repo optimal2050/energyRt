@@ -2145,7 +2145,9 @@ plot_lever_year <- function(object, year = NULL, interpolate = TRUE, ...) {
     lhs <- tryCatch(vapply(object@lhs, function(l) {
       over <- names(l@for.sum)
       paste0(l@variable, if (length(over))
-        paste0(" summed over ", paste(over, collapse = ", ")))
+        paste0(" summed over ", paste(over, collapse = ", ")),
+        if (length(g <- .summand_groups_text(l)))
+          paste0(" (", paste(g, collapse = "; "), ")"))
     }, character(1)), error = function(e) character())
     if (length(lhs)) {
       ylab <- paste0("rhs of ", paste(vapply(object@lhs, function(l)

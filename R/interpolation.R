@@ -6101,6 +6101,9 @@ setMethod("interpolate", signature(object = "scenario"),
   why <- .base_refusal(object, base, args, given, fold, sparse, prune,
                        check_model = !is.null(object),
                        name = name %||% paste0("scen_", base@model@name))
+  if (is.null(why) && .scales_matter(object, base@model, args)) {
+    why <- "the model has another process or commodity scale"
+  }
   if (!is.null(why)) {
     .say("base = '", base@name, "': ", why, "; interpolating in full.")
     return(NULL)

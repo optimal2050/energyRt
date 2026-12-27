@@ -1061,10 +1061,12 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #' @noRd
 .inputs_stamp <- function(scen) {
   inp <- .inputs_parts(scen)
-  scen@misc$inputs_id <- rlang::hash(list(
+  parts <- list(
     model = as.character(inp$model)[1],
     sets = .sets_text(scen),
-    rows = .rows_text(inp$rows)))
+    rows = .rows_text(inp$rows))
+  parts$groups <- tryCatch(.scale_groups_used(scen), error = function(e) NULL)
+  scen@misc$inputs_id <- rlang::hash(parts)
   scen
 }
 

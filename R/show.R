@@ -398,6 +398,7 @@
       v <- .view_scalar(methods::slot(s, k))
       if (!identical(v, "(empty)")) vals <- c(vals, paste(k, v))
     }
+    vals <- c(vals, .summand_groups_text(s))
     list(slot = paste("term", i), type = "term", rows = "",
          keys = .view_labelled("sum over", .view_sets(s@for.sum)),
          values = list(vals))
@@ -425,7 +426,7 @@
     } else if (sl == "lhs") {
       out <- c(out, .view_terms(v))
       next
-    } else if (sl == "for.sum") {
+    } else if (sl %in% c("for.sum", .summand_group_slots)) {
       if (!length(v) && !full) next
       e <- list(slot = sl, type = "list", rows = "",
                 keys = if (length(v)) list(.view_sets(v)),

@@ -29,6 +29,13 @@ Every summand is defined as a list with the following elements:
 \item \code{variable} - name of the variable in the summand.
 \item \code{mult} - multiplier for the variable in the summand.
 \item \code{for.sum} - list of sets for which the summand is defined.
+\item \code{proframe}, \code{commframe} - groups of processes and of commodities, by
+frames of the nested scales (\code{\link[=getProcessScale]{getProcessScale()}}, \code{\link[=getCommodityScale]{getCommodityScale()}}):
+\code{proframe = list(flow = "ElectricityPlants", carrier = c("FossilCoal", "FossilGas"))}.
+A member of any of the names of a frame is taken, and it has to fit all
+frames given.
+\item \code{process_}, \code{classes}, \code{vintage}, \code{cluster}, \code{timeframe}, \code{geoframe} -
+other filters, see \link{class-constraint}.
 The summands can be passed as named or unnamed lists.
 They will be added to the \code{lhs} slot of the constraint object
 as linear terms of mulipliers and variables.
@@ -94,6 +101,18 @@ cnst <- newConstraint(
   total = list(variable = "vExportTot", for.sum = list(region = "R1"))
 )
 cnst
+
+# cap the capacity of all coal-fired power plants
+coal <- newConstraint(
+  name = "COAL_CAP",
+  eq = "<=",
+  for.each = data.frame(year = 2030L),
+  rhs = 10,
+  cap = list(
+    variable = "vTechCap",
+    proframe = list(flow = "ElectricityPlants", carrier = "FossilCoal"))
+)
+coal
 
 }
 \seealso{

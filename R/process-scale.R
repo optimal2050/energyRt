@@ -697,9 +697,7 @@ NULL
   sec <- tpl$process
   block <- .scale_flow_block(tpl)
   types <- lapply(sec$sector, function(z) unlist(z$type))
-  has <- list(block = names(sec$block), flow = names(block),
-              carrier = .scale_carriers(tpl)$carrier, sector = names(types),
-              type = unlist(types))
+  has <- .scale_template_members(tpl, "process")
   for (f in names(new)) if (!new[[f]] %in% has[[f]]) {
     stop("the template has no ", f, " '", new[[f]], "'")
   }
@@ -979,6 +977,107 @@ setProcessScale <- function(object, scale, map = NULL, template = NULL) {
   })
   for (f in setdiff(fr, names(tab))) tab[[f]] <- NA_character_
   list(table = tab, leaf = def$leaf, frames = fr, order = ord)
+}
+
+# A scale as a group of a constraint reads it: the table, with the declared
+# object of a tier or a variant in `base`, the frames, and the members of the
+# template, which a model need not have.
+#' @noRd
+.scale_groups <- function(x, what) {
+  tpl <- .scale_template_of(NULL, .scale_stored(x, what))
+  if (methods::is(x, "scenario")) {
+    look <- .scale_lookup(list(x), what)
+  } else {
+    tab <- as.data.frame(.quiet(.get_scale(x, what)))
+    def <- .scale_defs[[what]]
+    look <- list(table = tab, leaf = def$leaf,
+                 frames = unique(c(def$frames, setdiff(names(tab), def$leaf))))
+  }
+  tab <- look$table
+  for (f in setdiff(look$frames, names(tab))) tab[[f]] <- NA_character_
+  if (what == "commodity") {
+    v <- if (methods::is(x, "scenario")) .scale_tiers(x)
+    tab$base <- dplyr::coalesce(as.character(v$base[match(tab$comm, v$name)]),
+                                tab$comm)
+  }
+  look$table <- tab
+  look$known <- .scale_template_members(tpl, what)
+  look
+}
+
+#' @noRd
+.scale_template_members <- function(tpl, what) {
+  if (what == "commodity") {
+    return(as.list(.scale_carriers(tpl)[.scale_defs$commodity$frames]))
+  }
+  sec <- tpl$process
+  block <- .scale_flow_block(tpl)
+  list(block = names(sec$block), flow = names(block),
+       carrier = .scale_carriers(tpl)$carrier, sector = names(sec$sector),
+       type = unlist(lapply(sec$sector, `[[`, "type"), use.names = FALSE))
+}
+
+# The objects in a group: in any of the members of a frame, in all frames.
+#' @noRd
+.scale_group <- function(look, group, arg, label) {
+  frames <- setdiff(look$frames, "base")
+  bad <- setdiff(names(group), frames)
+  if (length(bad)) {
+    stop(label, ": unknown frame in `", arg, "`: ", paste(bad, collapse = ", "),
+         ". Use one or more of: ", paste(frames, collapse = ", "), ".",
+         call. = FALSE)
+  }
+  tab <- look$table
+  keep <- rep(TRUE, nrow(tab))
+  for (f in names(group)) {
+    has <- unique(tab[[f]][!is.na(tab[[f]])])
+    bad <- setdiff(group[[f]], c(has, look$known[[f]]))
+    if (length(bad)) {
+      stop(label, ": `", arg, "` has no ", f, " '",
+           paste(bad, collapse = "', '"), "'. The model has: ",
+           paste(has, collapse = ", "), ".", call. = FALSE)
+    }
+    keep <- keep & tab[[f]] %in% group[[f]]
+  }
+  tab[[look$leaf]][keep]
+}
+
+# Whether constraints among `args` take groups from a scale that differs between
+# the two models.
+#' @noRd
+.scales_matter <- function(object, model, args) {
+  if (!methods::is(object, "model")) return(FALSE)
+  objs <- unlist(lapply(args, function(a) {
+    if (methods::is(a, "repository")) a@data else list(a)
+  }), recursive = FALSE)
+  grouped <- vapply(objs, function(o) methods::is(o, "constraint") &&
+    any(vapply(o@lhs, function(s) length(.summand_groups(s)) > 0, NA)), NA)
+  tab <- function(m, w) {
+    s <- .scale_stored(m, w)
+    if (!is.null(s)) as.data.frame(s)
+  }
+  any(grouped) && !all(vapply(names(.scale_defs), function(w)
+    identical(tab(object, w), tab(model, w)), NA))
+}
+
+# What the groups in the constraints of a model or a scenario stand for: one
+# text per term, NULL without groups.
+#' @noRd
+.scale_groups_used <- function(x) {
+  mod <- if (methods::is(x, "scenario")) x@model else x
+  objs <- .collect_model_objects(mod)
+  objs <- objs[vapply(objs, methods::is, NA, "constraint")]
+  look <- list()
+  out <- unlist(lapply(objs, function(o) lapply(o@lhs, function(sm) {
+    g <- .summand_groups(sm)
+    lapply(names(g), function(arg) {
+      what <- if (arg == "proframe") "process" else "commodity"
+      if (is.null(look[[what]])) look[[what]] <<- .scale_groups(x, what)
+      paste(c(o@name, arg, sort(.scale_group(look[[what]], g[[arg]], arg,
+                                             o@name))), collapse = "\r")
+    })
+  })), use.names = FALSE)
+  out
 }
 
 # The names the solver has for the tiers of clustered commodities.

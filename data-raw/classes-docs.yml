@@ -3950,6 +3950,20 @@ class:
     cluster_:
       type: character
       description: Cluster filter as a regular expression.
+    proframe:
+      type: list
+      description: >
+        Groups of processes, by frames of the process scale
+        (`getProcessScale()`), e.g. `list(flow = "ElectricityPlants",
+        carrier = c("FossilCoal", "FossilGas"))`. A process is taken when it
+        belongs to any of the names given for a frame, in all frames given.
+        The groups become process names at interpolation. A group without a
+        process in the variable is an error.
+    commframe:
+      type: list
+      description: >
+        The same for commodities, by frames of the commodity scale
+        (`getCommodityScale()`), e.g. `list(carrier = "FossilGas")`.
     mult:
       type: data.frame
       description: >

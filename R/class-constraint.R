@@ -86,6 +86,8 @@ setMethod("initialize", "constraint", function(.Object, ...) {
 #' @slot vintage_ `r get_slot_doc("summand", "vintage_")`
 #' @slot cluster `r get_slot_doc("summand", "cluster")`
 #' @slot cluster_ `r get_slot_doc("summand", "cluster_")`
+#' @slot proframe `r get_slot_doc("summand", "proframe")`
+#' @slot commframe `r get_slot_doc("summand", "commframe")`
 #' @slot mult `r get_slot_doc("summand", "mult")`
 #' @slot defVal `r get_slot_doc("summand", "defVal")`
 #' @slot misc `r get_slot_doc("summand", "misc")`
@@ -100,6 +102,47 @@ NULL
 # variants; these cover what `for.sum` cannot say.
 .summand_target_slots <- c("process_", "classes",
                            "vintage", "vintage_", "cluster", "cluster_")
+
+# Groups of processes and commodities, by frames of their nested scales
+# (R/process-scale.R): lists, one entry per frame.
+.summand_group_slots <- c("proframe", "commframe")
+
+# A group as the slots keep it: a named list of members, one entry per frame.
+#' @noRd
+.summand_group <- function(v, arg, where) {
+  if (!length(v)) return(list())
+  nm <- names(v)
+  if (is.null(nm) || anyNA(nm) || !all(nzchar(nm)) ||
+      !all(vapply(v, function(x) is.character(x) || is.factor(x), NA))) {
+    stop(where, ": `", arg, "` names members by frame, as `", arg, " = list(",
+         if (arg == "proframe") "flow = \"ElectricityPlants\"" else
+           "carrier = \"FossilGas\"", ")`.", call. = FALSE)
+  }
+  v <- lapply(split(unname(as.list(v)), factor(nm, unique(nm))), function(x)
+    unique(as.character(unlist(lapply(x, as.character)))))
+  bad <- vapply(v, function(x) !length(x) || anyNA(x) || !all(nzchar(x)), NA)
+  if (any(bad)) {
+    stop(where, ": `", arg, "` has no member for ",
+         paste(names(v)[bad], collapse = ", "), ".", call. = FALSE)
+  }
+  v
+}
+
+# The groups of a summand, empty for one saved without the slots.
+#' @noRd
+.summand_groups <- function(sm) {
+  out <- lapply(stats::setNames(nm = .summand_group_slots), function(sl) {
+    if (methods::.hasSlot(sm, sl)) methods::slot(sm, sl) else list()
+  })
+  out[lengths(out) > 0]
+}
+
+# The same in words, one item per frame: "flow ElectricityPlants".
+#' @noRd
+.summand_groups_text <- function(sm) {
+  unlist(lapply(unname(.summand_groups(sm)), function(g)
+    paste(names(g), vapply(g, paste, "", collapse = ", "))))
+}
 
 # Dimension NAMES of a variable (positions, not sets -- six variables index one
 # set twice). `for.sum` is keyed by these.
@@ -196,6 +239,7 @@ NULL
   for (sl in .summand_target_slots) {
     if (!(sl %in% a)) attr(s, sl) <- character()
   }
+  for (sl in setdiff(.summand_group_slots, a)) attr(s, sl) <- list()
   s
 }
 
@@ -236,6 +280,8 @@ setClass("summand",
     vintage_ = "character",
     cluster = "character",
     cluster_ = "character",
+    proframe = "list",
+    commframe = "list",
     mult = "data.frame",
     defVal = "numeric",
     misc = "list"
@@ -265,6 +311,8 @@ setClass("summand",
     vintage_ = character(),
     cluster = character(),
     cluster_ = character(),
+    proframe = list(),
+    commframe = list(),
     mult = data.frame(),
     defVal = 1,
     misc = list()
@@ -306,6 +354,13 @@ setClass("summand",
 #' - `variable` - name of the variable in the summand.
 #' - `mult` - multiplier for the variable in the summand.
 #' - `for.sum` - list of sets for which the summand is defined.
+#' - `proframe`, `commframe` - groups of processes and of commodities, by
+#' frames of the nested scales ([getProcessScale()], [getCommodityScale()]):
+#' `proframe = list(flow = "ElectricityPlants", carrier = c("FossilCoal", "FossilGas"))`.
+#' A member of any of the names of a frame is taken, and it has to fit all
+#' frames given.
+#' - `process_`, `classes`, `vintage`, `cluster`, `timeframe`, `geoframe` -
+#' other filters, see [class-constraint].
 #' The summands can be passed as named or unnamed lists.
 #' They will be added to the `lhs` slot of the constraint object
 #' as linear terms of mulipliers and variables.
@@ -342,6 +397,18 @@ setClass("summand",
 #'   total = list(variable = "vExportTot", for.sum = list(region = "R1"))
 #' )
 #' cnst
+#'
+#' # cap the capacity of all coal-fired power plants
+#' coal <- newConstraint(
+#'   name = "COAL_CAP",
+#'   eq = "<=",
+#'   for.each = data.frame(year = 2030L),
+#'   rhs = 10,
+#'   cap = list(
+#'     variable = "vTechCap",
+#'     proframe = list(flow = "ElectricityPlants", carrier = "FossilCoal"))
+#' )
+#' coal
 #'
 #' @export
 newConstraint <- function(
@@ -488,13 +555,16 @@ addSummand <- function(
     vintage_ = character(),
     cluster = character(),
     cluster_ = character(),
+    proframe = list(),
+    commframe = list(),
     arg) {
   if (!is.null(names(arg))) {
     # An unknown field used to be dropped SILENTLY -- e.g. `tech = "X"`
     # (instead of `for.sum = list(tech = "X")`) quietly turned a per-tech
     # cap into a global one. Refuse rather than mislead.
     known <- c("variable", "mult", "for.sum", "defVal", "timeframe",
-               "geoframe", "for.each", "desc", .summand_target_slots)
+               "geoframe", "for.each", "desc", .summand_target_slots,
+               .summand_group_slots)
     bad <- setdiff(names(arg), known)
     if (length(bad) > 0) {
       stop("Unknown summand field(s) in constraint '", eqt@name, "': ",
@@ -508,7 +578,7 @@ addSummand <- function(
     if (any(names(arg) == "defVal")) defVal <- arg$defVal
     if (any(names(arg) == "timeframe")) timeframe <- arg$timeframe
     if (any(names(arg) == "geoframe")) geoframe <- arg$geoframe
-    for (sl in .summand_target_slots) {
+    for (sl in c(.summand_target_slots, .summand_group_slots)) {
       if (any(names(arg) == sl)) assign(sl, arg[[sl]])
     }
     if (any(names(arg) == "for.each")) {
@@ -560,6 +630,10 @@ addSummand <- function(
     v <- get(sl)
     v <- if (is.null(v)) character() else as.character(v)
     methods::slot(st, sl) <- v[!is.na(v) & nzchar(v)]
+  }
+  for (sl in .summand_group_slots) {
+    methods::slot(st, sl) <- .summand_group(
+      get(sl), sl, paste0("constraint '", eqt@name, "'"))
   }
   if (all(names(.variable_set) != variable)) {
     stop(paste0('Unknown variable "', variable, '"in summand "', eqt@name, '"'))
@@ -682,6 +756,90 @@ addSummand <- function(
   fe <- as.data.frame(fe)
   lab <- do.call(paste, c(lapply(names(fe), function(n) paste0(n, " ", fe[[n]])), sep = ", "))
   paste(utils::head(lab, 6), collapse = "; ")
+}
+
+# `proframe` and `commframe` of a summand turned into members of `for.sum`, those
+# of the group that the variable has. `approxim$scale` gives the scales of the
+# scenario.
+#' @noRd
+.resolve_summand_groups <- function(sm, name, prec, approxim, stop_fn) {
+  groups <- .summand_groups(sm)
+  v <- sm@variable
+  label <- paste0('constraint "', name, '", variable "', v, '"')
+  for (arg in names(groups)) {
+    process <- arg == "proframe"
+    dim <- if (process) .summand_process_dim(v) else
+      intersect("comm", .summand_dims(v))
+    if (!length(dim)) {
+      stop_fn(paste0("`", arg, '` is set on variable "', v, '", which has no ',
+                     if (process) "process" else "commodity", " dimension."))
+    }
+    look <- approxim$scale(if (process) "process" else "commodity")
+    group <- .scale_group(look, groups[[arg]], arg, label)
+    prov <- if (process) approxim$variant
+    if (process) .stop_shared_group(group, prov, v, arg, label)
+    pool <- .variable_domain_values(prec, v, dim)
+    got <- intersect(group, pool %||% as.character(prec@sets[[dim]]))
+    if (process) got <- .shared_side(got, prov, v)
+    if (!length(got)) {
+      stop_fn(paste0(
+        "`", arg, "` (", paste(names(groups[[arg]]), vapply(
+          groups[[arg]], paste, "", collapse = ", "), collapse = "; "),
+        ") selects ", if (length(group)) paste0(
+          .brief_list(group), ', which variable "', v, '" does not have') else
+            "nothing: no object is in all of these groups", "."))
+    }
+    asked <- sm@for.sum[[dim]]
+    if (.for_sum_unrestricted(asked)) {
+      # an aggregate holds its members already
+      ag <- if (!process) .agg_pairs(prec, got)
+      if (NROW(ag)) {
+        stop_fn(paste0(
+          "`commframe` selects ", ag$agg[1], " and ", ag$comm[1],
+          ", which is a part of it, and would count it twice. ",
+          "Name the commodities in `for.sum = list(comm = ...)`."))
+      }
+    } else {
+      # a declared name stands for its variants or tiers
+      base <- look$table$base[match(got, look$table[[look$leaf]])]
+      got <- got[got %in% asked | base %in% asked]
+      if (!length(got)) {
+        stop_fn(paste0("`", arg, "` and `for.sum = list(", dim, ' = ...)` ',
+                       'select nothing in common for variable "', v, '".'))
+      }
+    }
+    sm@for.sum[[dim]] <- got
+  }
+  sm
+}
+
+# Commodities of `comm` that are added up in another one of them.
+#' @noRd
+.agg_pairs <- function(prec, comm) {
+  p <- prec@parameters[["pAggregateFactor"]]
+  d <- if (!is.null(p)) as.data.frame(get_data_slot(p))
+  if (!NROW(d)) return(NULL)
+  d <- data.frame(agg = as.character(d$comm), comm = as.character(d$commp),
+                  w = d$value, stringsAsFactors = FALSE)
+  d[d$agg %in% comm & d$comm %in% comm & d$agg != d$comm & d$w != 0, ,
+    drop = FALSE]
+}
+
+# Variants that share one activity are one process in the variables of activity
+# and flows: a group that has some of them only cannot be told there.
+#' @noRd
+.stop_shared_group <- function(group, prov, v, arg, label) {
+  if (is.null(prov) || !"carrier" %in% names(prov) || v %in% .CAP_SIDE_VARS) {
+    return(invisible())
+  }
+  p <- prov[!is.na(prov$carrier), , drop = FALSE]
+  p <- p[(p$name %in% group) != (p$carrier %in% group), , drop = FALSE]
+  if (nrow(p)) {
+    stop(label, ": `", arg, "` has some of the variants of ", p$base[1],
+         " only, and they share one activity. Give them one group in the ",
+         "process scale, or select by `vintage`.", call. = FALSE)
+  }
+  invisible()
 }
 
 .getSetEquation <- function(prec, stm, approxim) {
@@ -1028,6 +1186,12 @@ addSummand <- function(
       both
     }
     stm@lhs[[i]] <- sm
+  }
+
+  # Groups by frames of the process and commodity scales become names.
+  for (i in seq_along(stm@lhs)) {
+    stm@lhs[[i]] <- .resolve_summand_groups(stm@lhs[[i]], stm@name, prec,
+                                            approxim, stop.constr)
   }
 
   # Every remaining `for.sum` value must be a MEMBER OF ITS SET. Only region and

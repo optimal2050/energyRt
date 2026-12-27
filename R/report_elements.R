@@ -424,6 +424,7 @@ NULL
         for.sum = fs_str,
         timeframe = .slot_chr_report(s, "timeframe"),
         geoframe = .slot_chr_report(s, "geoframe"),
+        group = paste(.summand_groups_text(s), collapse = "; "),
         mult = mult, stringsAsFactors = FALSE)
     })
     .report_drop_empty_cols(do.call(rbind, rows))

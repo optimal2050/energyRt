@@ -48,6 +48,10 @@
         try(slot(x, s) <- v, silent = TRUE)
       }
     }
+    # a term without groups is the one of before the slots were there
+    if (methods::is(x, "summand")) {
+      for (s in .summand_group_slots) if (!length(attr(x, s))) attr(x, s) <- NULL
+    }
     return(x)
   }
   if (is.data.frame(x)) {
@@ -78,7 +82,9 @@
 #' timestamps) and the `inMemory` flag are removed, recursively, before
 #' hashing. Two models built identically hash identically; renaming a folder,
 #' saving, or loading does not change the hash — changing any modeled content
-#' does.
+#' does. A model with a constraint on a group of processes or commodities
+#' (`proframe`, `commframe`) also changes when a correction of its scales
+#' changes the members of the group.
 #'
 #' Note: a model whose data slots were thinned to disk (e.g. inside an
 #' on-disk scenario) hashes differently from its in-memory original, because
@@ -95,7 +101,12 @@
 #' }
 model_hash <- function(object) {
   stopifnot(is(object, "model"))
-  rlang::hash(.strip_volatile(object))
+  # the processes and commodities behind the groups in its constraints are
+  # content too; the scales that define them are in `@misc`
+  groups <- tryCatch(.scale_groups_used(object),
+                     error = function(e) conditionMessage(e))
+  h <- rlang::hash(.strip_volatile(object))
+  if (length(groups)) rlang::hash(list(h, groups)) else h
 }
 
 #' Content hash of any energyRt object

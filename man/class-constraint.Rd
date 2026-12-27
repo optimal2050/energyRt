@@ -76,6 +76,10 @@ for which the summand is defined.
 
 \item{\code{cluster_}}{character. Cluster filter as a regular expression.}
 
+\item{\code{proframe}}{list. Groups of processes, by frames of the process scale (\code{getProcessScale()}), e.g. \code{list(flow = "ElectricityPlants", carrier = c("FossilCoal", "FossilGas"))}. A process is taken when it belongs to any of the names given for a frame, in all frames given. The groups become process names at interpolation. A group without a process in the variable is an error.}
+
+\item{\code{commframe}}{list. The same for commodities, by frames of the commodity scale (\code{getCommodityScale()}), e.g. \code{list(carrier = "FossilGas")}.}
+
 \item{\code{mult}}{data.frame. Multiplying coefficients to the variable for each set in the \code{for.sum} slot.}
 
 \item{\code{defVal}}{numeric. Default value for the summand.}

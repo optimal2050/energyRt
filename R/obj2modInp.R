@@ -1211,6 +1211,12 @@ setMethod(
     fullsets = TRUE,
     optimizeRetirement = ss@optimizeRetirement
   )
+  # the scales behind `proframe` / `commframe`, read when a term asks for one
+  scales <- list()
+  out$scale <- function(what) {
+    if (is.null(scales[[what]])) scales[[what]] <<- .scale_groups(scen, what)
+    scales[[what]]
+  }
   # entity set members: `.getCostEquation` filters a cost's `subset`/`mult`
   # columns against these (a missing set would silently empty the map)
   for (nm in c("comm", "tech", "stg", "trade", "sup", "dem", "expp", "imp",

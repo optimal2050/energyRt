@@ -613,6 +613,21 @@ newConstraint(
   for.each = data.frame(year = 2030), rhs = 100)
 ```
 
+Processes and commodities can also be selected by group. `proframe` and
+`commframe` name members of the process and commodity scales, which are built
+from the model (`getProcessScale()`, `getCommodityScale()`). Several names of
+one frame mean any of them; several frames have to match together:
+
+```{r conS3, results = "markup", eval = FALSE}
+# all coal- and gas-fired power plants, whatever they are called
+newConstraint(
+  name = "FOSCAP", eq = "<=",
+  cap = list(variable = "vTechCap",
+             proframe = list(flow = "ElectricityPlants",
+                             carrier = c("FossilCoal", "FossilGas"))),
+  for.each = data.frame(year = 2030), rhs = 100)
+```
+
 # Structures
 
 The bricks above are collected into three nested containers.

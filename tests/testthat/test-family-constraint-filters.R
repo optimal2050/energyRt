@@ -192,3 +192,174 @@ test_that("family constraint-filters: a term that could only be zero errors", {
                         rhs = 1000, defVal = 0)
   expect_s4_class(cnf_interp(cns2, "cnf_ok9"), "scenario")
 })
+
+# Groups by frames of the process and commodity scales. Beside TA and TB (coal)
+# a gas plant TG, a wind farm TW and a heat plant TH.
+cng_objs <- function(...) {
+  list(
+    newCommodity("GAS", timeframe = "ANNUAL"),
+    newCommodity("HEA", desc = "Heat", timeframe = "ANNUAL"),
+    newSupply("SUP_GAS", commodity = "GAS", supply = data.frame(cost = 2)),
+    newTechnology("TG", input = list(comm = "GAS"), output = list(comm = "ELC"),
+                  invcost = list(invcost = 400), cap2act = 1,
+                  vintage = data.frame(olife = 30L)),
+    newTechnology("TW", desc = "Wind farm", output = list(comm = "ELC"),
+                  invcost = list(invcost = 5000), cap2act = 1,
+                  vintage = data.frame(olife = 30L)),
+    newTechnology("TH", desc = "Heat plant", input = list(comm = "COA"),
+                  output = list(comm = "HEA"),
+                  invcost = list(invcost = 100), cap2act = 1,
+                  vintage = data.frame(olife = 30L)),
+    newDemand("DEM_HEA", commodity = "HEA", demand = data.frame(demand = 5)),
+    ...)
+}
+
+cng_model <- function(...) do.call(cnf_build, cng_objs(...))
+
+cng_interp <- function(m, tag, ...) {
+  suppressMessages(suppressWarnings(
+    interpolate_model(m, name = tag, overwrite = TRUE, ...)))
+}
+
+# members of one dimension in the maps of the constraint
+cng_members <- function(scen, dim, name = "CNF") {
+  out <- lapply(grep(paste0("^mCns", name, "_"), names(scen@modInp@parameters),
+                     value = TRUE), function(n) {
+    d <- as.data.frame(get_data_slot(scen@modInp@parameters[[n]]))
+    as.character(d[[dim]])
+  })
+  sort(unique(unlist(out)))
+}
+
+test_that("family constraint-filters: a group of processes becomes names", {
+  coal <- c("TA_VIN2025", "TA_VIN2035", "TB")
+  at <- function(...) cng_members(
+    cng_interp(cng_model(cnf_cns(mult = 1, ...)), "cng"), "tech")
+  expect_equal(at(proframe = list(flow = "ElectricityPlants",
+                                  carrier = "FossilCoal")), coal)
+  # any member of a frame, all frames
+  expect_equal(at(proframe = list(flow = "ElectricityPlants",
+                                  carrier = c("FossilCoal", "FossilGas"))),
+               c(coal, "TG"))
+  expect_equal(at(proframe = list(carrier = "FossilCoal")), sort(c(coal, "TH")))
+  # with the other filters
+  expect_equal(at(proframe = list(carrier = "FossilCoal"), vintage = "2035"),
+               "TA_VIN2035")
+  expect_equal(at(proframe = list(carrier = "FossilCoal"),
+                  for.sum = list(tech = c("TA", "TG"))),
+               c("TA_VIN2025", "TA_VIN2035"))
+  # a member of the template that this model lacks, beside one it has
+  expect_equal(at(proframe = list(carrier = c("FossilOil", "FossilGas"))), "TG")
+})
+
+test_that("family constraint-filters: a group of commodities becomes names", {
+  cns <- newConstraint("CNF", eq = "<=", for.each = data.frame(year = 2025),
+                       s = list(variable = "vSupOut",
+                                commframe = list(category = "FossilFuels",
+                                                 carrier = "FossilGas")),
+                       rhs = 1000, defVal = 0)
+  expect_equal(cng_members(cng_interp(cng_model(cns), "cngc"), "comm"), "GAS")
+  # both groups on a variable of both dimensions
+  cns <- newConstraint("CNF", eq = "<=", for.each = data.frame(year = 2025),
+                       o = list(variable = "vTechOut",
+                                proframe = list(carrier = "FossilCoal"),
+                                commframe = list(carrier = "Electricity")),
+                       rhs = 1000, defVal = 0)
+  s <- cng_interp(cng_model(cns), "cngb")
+  expect_equal(cng_members(s, "comm"), "ELC")
+  # the vintages share the activity of TA
+  expect_equal(cng_members(s, "tech"), c("TA", "TB", "TH"))
+})
+
+test_that("family constraint-filters: a commodity and its aggregate", {
+  fos <- newCommodity("FOS", desc = "Coal", timeframe = "ANNUAL",
+                      agg = data.frame(comm = "COA", agg = 1))
+  cns <- function(...) newConstraint(
+    "CNF", eq = "<=", for.each = data.frame(year = 2025),
+    o = list(variable = "vOutTot", commframe = list(carrier = "FossilCoal"),
+             ...), rhs = 1000, defVal = 0)
+  expect_error(cng_interp(cng_model(fos, cns()), "cnga"), "count it twice")
+  s <- cng_interp(cng_model(fos, cns(for.sum = list(comm = "FOS"))), "cnga2")
+  expect_equal(cng_members(s, "comm"), "FOS")
+})
+
+test_that("family constraint-filters: a wrong group is an error", {
+  bad <- function(..., msg) expect_error(
+    cng_interp(cng_model(cnf_cns(mult = 1, ...)), "cnge"), msg)
+  bad(proframe = list(fuel = "FossilCoal"), msg = "unknown frame.*fuel")
+  bad(proframe = list(carrier = c("FossilCoal", "Cole")),
+      msg = "no carrier 'Cole'.*FossilCoal")
+  bad(proframe = list(carrier = "FossilOil"), msg = "selects nothing")
+  bad(proframe = list(block = "Supply"), msg = "does not have")
+  bad(commframe = list(carrier = "FossilGas"), msg = "no commodity dimension")
+  bad(proframe = list(carrier = "FossilGas"), for.sum = list(tech = "TA"),
+      msg = "nothing in common")
+  expect_error(cnf_cns(proframe = "ElectricityPlants"), "names members by frame")
+  expect_error(cnf_cns(proframe = list(flow = character())), "no member for flow")
+  cns <- newConstraint("CNB", eq = "<=", for.each = data.frame(year = 2025),
+                       bal = list(variable = "vBalance",
+                                  proframe = list(carrier = "FossilCoal")),
+                       rhs = 1000, defVal = 0)
+  expect_error(cng_interp(cng_model(cns), "cnge2"), "no process dimension")
+})
+
+test_that("family constraint-filters: groups in print and in old objects", {
+  cns <- cnf_cns(proframe = c(flow = "ElectricityPlants", carrier = "FossilCoal",
+                              carrier = "FossilGas"))
+  expect_equal(cns@lhs[[1]]@proframe,
+               list(flow = "ElectricityPlants",
+                    carrier = c("FossilCoal", "FossilGas")))
+  out <- paste(capture.output(print(cns)), collapse = " ")
+  expect_match(out, "flow ElectricityPlants")
+  expect_match(out, "carrier FossilCoal, +FossilGas")
+  old <- cnf_cns(process_ = "^T")@lhs[[1]]
+  h <- object_hash(old)
+  attr(old, "proframe") <- attr(old, "commframe") <- NULL
+  expect_equal(object_hash(old), h)
+  expect_length(.summand_groups(old), 0)
+  expect_equal(.upgrade_summand(old)@proframe, list())
+})
+
+test_that("family constraint-filters: a corrected scale moves the group", {
+  coal <- cnf_cns(proframe = list(carrier = "FossilCoal"), mult = 1)
+  m <- cng_model(coal)
+  tb <- data.frame(process = "TB", carrier = "FossilGas")
+  m2 <- setProcessScale(m, map = tb)
+  s <- cng_interp(m, "cngs")
+  s2 <- cng_interp(m2, "cngs")
+  expect_true("TB" %in% cng_members(s, "tech"))
+  expect_false("TB" %in% cng_members(s2, "tech"))
+  # the model is another one, unless the group stays as it was
+  expect_false(model_hash(m) == model_hash(m2))
+  expect_false(.inputs_id(s) == .inputs_id(s2))
+  expect_equal(model_hash(m), model_hash(setProcessScale(m, map = data.frame(
+    process = "TG", carrier = "FossilOil"))))
+  # without a group the scale is no content
+  p <- cng_model()
+  expect_equal(model_hash(p), model_hash(setProcessScale(p, map = tb)))
+
+  # added on a base: the scale of the model given
+  b <- cng_interp(p, "cngp")
+  a <- cng_interp(p, "cngp1", base = b, coal)
+  expect_equal(a@misc$base$name, "cngp")
+  expect_equal(cng_members(a, "tech"), cng_members(s, "tech"))
+  a <- cng_interp(setProcessScale(p, map = tb), "cngp2", base = b, coal)
+  expect_equal(cng_members(a, "tech"), cng_members(s2, "tech"))
+})
+
+# @covers vTechCap depth=S backends=glpk
+test_that("family constraint-filters: a cap on a group binds", {
+  skip_if_no_solver()
+  # 40 of electricity; at most 15 from coal, the rest from the dearer gas plant
+  cns <- newConstraint("CNF", eq = "<=", for.each = data.frame(year = 2025),
+                       cap = list(variable = "vTechCap",
+                                  proframe = list(flow = "ElectricityPlants",
+                                                  carrier = "FossilCoal")),
+                       rhs = 15, defVal = Inf)
+  s <- vt_solve(cng_interp(cng_model(cns), "cngv"))
+  d <- as.data.frame(getData(s, "vTechCap", merge = TRUE, year = 2025,
+                             proframe = c("flow", "carrier")))
+  d <- d[d$flow == "ElectricityPlants", ]
+  expect_equal(sum(d$value[d$carrier == "FossilCoal"]), 15)
+  expect_equal(sum(d$value[d$carrier == "FossilGas"]), 25)
+})

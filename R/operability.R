@@ -259,7 +259,11 @@ process_operability <- function(object) {
       tm@defVal > 0
     if (!rhs0 || !mult_pos) next
     procs <- tm@for.sum[[key]]
-    if (is.null(procs) || all(is.na(procs))) procs <- "(all)"
+    if (is.null(procs) || all(is.na(procs))) {
+      g <- .summand_groups_text(tm)
+      procs <- if (length(g)) paste0("(", paste(g, collapse = "; "), ")") else
+        "(all)"
+    }
     fe <- k@for.each
     reg <- if ("region" %in% colnames(fe)) .nonblank(fe$region) else character(0)
     yrs <- if ("year" %in% colnames(fe)) .nonblank(fe$year) else character(0)
