@@ -50,7 +50,7 @@ There is deliberately no \code{region} column: a commodity has no \code{region} 
 }
 }}
 
-\item{\code{agg}}{data.frame. Makes this commodity a weighted sum of others, a total to report, tax or limit (greenhouse gases in CO2 equivalent). Its output is the sum of \code{agg} times the output of each member: all that is produced or emitted, before any of it is captured or used. The members keep their own balances, and using the aggregate takes nothing from them. The \code{timeframe} must be that of the coarsest member, or a coarser one.
+\item{\code{agg}}{data.frame. Makes this commodity a weighted sum of others, a total to report, tax or limit (greenhouse gases in CO2 equivalent). Its output is the sum of \code{agg} times the output of each member: all that is produced or emitted, before any of it is captured or used. The members keep their own balances, and using the aggregate takes nothing from them. The \code{timeframe} and the \code{geoframe} must be those of the coarsest member, or coarser: the aggregate is computed at its own level, from the totals of the members there.
 
 \describe{
 \item{cluster}{character. Tier this row applies to, NA for every tier. See the \code{cluster} slot: grades of one commodity differ in exactly this kind of data (carbon content, heat value), so a row may be shared or per tier.

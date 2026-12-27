@@ -1058,56 +1058,78 @@ map_mAggregateFactor <- function(scen, fmp) {
   .set_map(scen, "mAggregateFactor", af, fmp)
 }
 
-# mAggOut: aggregate-output total = aggregate commodities x region x year x the
-# timeslices of the aggregate's OWN timeframe. The equation reads `vOutTot` of a
-# member there, which holds the sum of its finer timeslices; the totals above
-# come from `eqOutTot`, as for any commodity.
+# mAggOut: aggregate-output total = aggregate commodities x year x the regions
+# and timeslices of the aggregate's OWN geoframe and timeframe. The equation
+# reads `vOutTot` of a member there, which holds the sum of its finer regions
+# and timeslices; the totals above come from `eqOutTot`, as for any commodity.
 map_mAggOut <- function(scen, fmp) {
   agg <- .gds(scen, "pAggregateFactor"); comm_timeslice <- .gds(scen, "mCommTimeslice")
   regions    <- as.character(scen@settings@region)
   milestones <- .lp_years(scen@settings@horizon)
   if (is.null(agg) || is.null(comm_timeslice) ||
       length(regions) == 0 || length(milestones) == 0) return(scen)
-  timeslices <- unique(comm_timeslice$timeslice)
+  # empty without a geoscale: every commodity is then balanced in each region
+  comm_region <- .gds(scen, "mCommRegion")
+  .check_aggregate_frames(scen, agg, comm_timeslice, comm_region)
   a <- .reduce_sect(agg, "comm")
-  a <- merge0(a, data.frame(region = regions, stringsAsFactors = FALSE))
+  if (is.null(comm_region) || nrow(as.data.frame(comm_region)) == 0) {
+    a <- merge0(a, data.frame(region = regions, stringsAsFactors = FALSE))
+  } else {
+    a <- merge0(as.data.frame(a), as.data.frame(comm_region), by = "comm")
+  }
   a <- merge0(as.data.frame(a), data.frame(year = milestones))
-  a <- merge0(as.data.frame(a),
-              data.frame(timeslice = as.character(timeslices), stringsAsFactors = FALSE))
-  .check_aggregate_timeframe(agg, comm_timeslice, scen@settings@calendar)
+  a <- merge0(as.data.frame(a), as.data.frame(comm_timeslice), by = "comm")
   .set_map(scen, "mAggOut",
-           .restrict_comm_timeslice(.reduce_dup(a), comm_timeslice), fmp)
+           .reduce_dup(as.data.frame(a)[, c("comm", "region", "year", "timeslice")]),
+           fmp)
 }
 
-# An aggregate adds up its members in each of its own timeslices, so a member
-# balanced in coarser ones has nothing to give there.
+# An aggregate adds up its members at its own level, in time and in space, so a
+# member balanced at a coarser one would have to be split.
 #' @noRd
-.check_aggregate_timeframe <- function(agg, comm_timeslice, cal) {
+.check_aggregate_frames <- function(scen, agg, comm_timeslice, comm_region) {
   agg <- as.data.frame(agg)
   agg <- agg[!is.na(agg$value) & agg$value != 0, , drop = FALSE]
-  ts <- lapply(split(as.character(comm_timeslice$timeslice),
-                     as.character(comm_timeslice$comm)), unique)
+  cal <- scen@settings@calendar
   anc <- as.data.frame(cal@timeslice_ancestry)
-  frame <- function(x) {
-    f <- names(cal@timeframes)[vapply(cal@timeframes, function(z)
-      any(x %in% as.character(z)), logical(1))]
-    paste(f, collapse = ", ")
+  .stop_finer_aggregate(
+    agg, comm_timeslice, "timeslice",
+    data.frame(parent = as.character(anc$parent), child = as.character(anc$child)),
+    cal@timeframes, "timeframe")
+  if (is.null(comm_region) || nrow(as.data.frame(comm_region)) == 0) {
+    return(invisible(NULL))
+  }
+  anc <- .region_ancestry(scen)
+  .stop_finer_aggregate(
+    agg, comm_region, "region",
+    data.frame(parent = as.character(anc$region), child = as.character(anc$regionp)),
+    .scen_geo_hierarchy(scen)$members, "geoframe")
+}
+
+# `own`: (comm, `col`) members each commodity is balanced in; `anc`: every
+# (parent, child) pair of them; `levels`: the members of each level, by name.
+#' @noRd
+.stop_finer_aggregate <- function(agg, own, col, anc, levels, slot) {
+  own <- as.data.frame(own)
+  own <- lapply(split(as.character(own[[col]]), as.character(own$comm)), unique)
+  level <- function(x) {
+    hit <- vapply(levels, function(z) all(x %in% as.character(z)), logical(1))
+    if (any(hit)) names(levels)[hit][1] else paste(utils::head(x, 3), collapse = ", ")
   }
   bad <- character()
   for (i in seq_len(nrow(agg))) {
-    own <- ts[[as.character(agg$comm[i])]]
-    member <- ts[[as.character(agg$commp[i])]]
-    under <- as.character(anc$child)[as.character(anc$parent) %in% own]
-    if (length(own) && length(setdiff(member, c(own, under)))) {
+    total <- own[[as.character(agg$comm[i])]]
+    member <- own[[as.character(agg$commp[i])]]
+    if (length(total) &&
+        length(setdiff(member, c(total, anc$child[anc$parent %in% total])))) {
       bad <- c(bad, sprintf('"%s" (%s) adds up "%s" (%s)', agg$comm[i],
-                            frame(own), agg$commp[i], frame(member)))
+                            level(total), agg$commp[i], level(member)))
     }
   }
   if (length(bad)) {
-    stop("An aggregate commodity is finer in time than a member: ",
-         paste(unique(bad), collapse = "; "), ". The member has no output in ",
-         "those timeslices. Set `timeframe` of the aggregate to that of its ",
-         "coarsest member, or coarser.", call. = FALSE)
+    stop("The `", slot, "` of an aggregate commodity is finer than that of a ",
+         "member: ", paste(unique(bad), collapse = "; "), ". Set it to that of ",
+         "the coarsest member, or coarser.", call. = FALSE)
   }
   invisible(NULL)
 }

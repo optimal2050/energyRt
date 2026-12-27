@@ -1284,7 +1284,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
-* An aggregating commodity (`agg`) counts members of a finer `timeframe`; its output was zero, so a tax or a limit on it had no effect. Its annual total is no longer doubled when both are finer than annual. An aggregate finer than a member is an error.
+* An aggregating commodity (`agg`) is computed at its own `timeframe` and `geoframe`. It counts members of a finer `timeframe`; its output was zero, so a tax or a limit on it had no effect. It counts what a process declared at a coarser region emits, when its `geoframe` is that coarse. Its annual total is no longer doubled when both are finer than annual. An aggregate finer than a member is an error.
 
 * `prepare_for_sharing()` warns about dropped custom costs only when the scenario has some, and the copy keeps its cost equation; it warned for every scenario and dropped the equation.
 

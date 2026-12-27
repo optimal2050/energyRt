@@ -125,7 +125,71 @@ test_that("family commodity: an aggregate finer than its member is an error", {
     suppressMessages(suppressWarnings(interpolate_model(
       cm_agg_frames("ANNUAL", "SEASON"), name = "cm_agg_fine",
       overwrite = TRUE))),
-    "\"GHG\" \\(SEASON\\) adds up \"CO2\" \\(ANNUAL\\)")
+    "`timeframe`.*\"GHG\" \\(SEASON\\) adds up \"CO2\" \\(ANNUAL\\)")
+})
+
+# One plant in region A, one declared at the nation P, at least 5 of output
+# each. CO2 = 30 * 0.09 = 2.7, GHG = 5.4, tax 5 per unit = 27.
+cm_agg_geo <- function(member, total) {
+  plant <- function(r) {
+    newTechnology(paste0("ECOA_", r), region = r,
+                  input = list(comm = "COA", combustion = 1),
+                  output = list(comm = "ELC"), olife = 30, cap2act = 1)
+  }
+  share <- function(r) {
+    newConstraint(paste0("SHR_", r), eq = ">=", rhs = 5,
+                  for.each = data.frame(region = r, year = 2025),
+                  term1 = list(variable = "vTechAct",
+                               for.sum = list(tech = paste0("ECOA_", r),
+                                              timeslice = NULL)))
+  }
+  m <- newModel("cmag",
+    repo = newRepository("cmag_repo",
+      newCommodity("COA", geoframe = "nation",
+                   emis = data.frame(comm = "CO2", emis = 0.09)),
+      newCommodity("ELC", geoframe = "nation"),
+      newCommodity("CO2", geoframe = member),
+      newCommodity("GHG", geoframe = total,
+                   agg = data.frame(comm = "CO2", agg = 2)),
+      newTax("TGHG", comm = "GHG", tax = data.frame(out = 5)),
+      newSupply("SUP", commodity = "COA", region = "P",
+                supply = data.frame(cost = 1)),
+      plant("A"), plant("P"), share("A"), share("P"),
+      newDemand("DEM", commodity = "ELC", region = "P",
+                demand = data.frame(demand = 30))),
+    calendar = newCalendar(
+      timetable = make_timetable(struct = list(ANNUAL = "ANNUAL")),
+      name = "cmag_cal"),
+    region = c("A", "B"), horizon = newHorizon(2025), discount = 0)
+  setGeoscale(m, geoscales::geoscale_from_leaftable(
+    data.frame(nation = "P", region = c("A", "B")),
+    geoframes = c("nation", "region"), key = "region", name = "cmag_geo"))
+}
+
+# @covers eqAggOutTot mAggOut depth=S backends=glpk
+test_that("family commodity: an aggregate is computed at its own geoframe", {
+  skip_if_no_solver()
+  for (member in c("region", "nation")) {
+    scen <- suppressMessages(suppressWarnings(interpolate_model(
+      cm_agg_geo(member, "nation"), name = "cm_agg_geo", overwrite = TRUE)))
+    expect_setequal(as.character(ff_param(scen, "mAggOut")$region), "P")
+    scen <- .fork_solve(scen, solver_options$glpk)
+    expect_true(verify_solution(scen)$ok, label = member)
+    # the plant at the nation counts, and the one in the region counts once
+    expect_equal(ff_solution_sum(scen, "vAggOutTot"), 5.4,
+                 tolerance = 1e-6, label = member)
+    expect_equal(.fork_objective(scen), 30 + 27, tolerance = 1e-4,
+                 label = member)
+  }
+})
+
+# @covers mAggOut depth=I backends=glpk
+test_that("family commodity: an aggregate of a finer geoframe is an error", {
+  expect_error(
+    suppressMessages(suppressWarnings(interpolate_model(
+      cm_agg_geo("nation", "region"), name = "cm_agg_geofine",
+      overwrite = TRUE))),
+    "`geoframe`.*\"GHG\" \\(region\\) adds up \"CO2\" \\(nation\\)")
 })
 
 # @covers meqBalLo meqBalUp meqBalFx depth=I backends=glpk

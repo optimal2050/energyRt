@@ -133,7 +133,9 @@ class:
         `agg` times the output of each member: all that is produced or emitted,
         before any of it is captured or used. The members keep their own
         balances, and using the aggregate takes nothing from them. The
-        `timeframe` must be that of the coarsest member, or a coarser one.
+        `timeframe` and the `geoframe` must be those of the coarsest member, or
+        coarser: the aggregate is computed at its own level, from the totals of
+        the members there.
       columns:
         cluster:
           type: character

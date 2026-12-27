@@ -172,7 +172,7 @@ bands:
           - code: |
               output = sum(agg * output[comm])
             eval: false
-          - text: 'Members keep their own balances. **timeframe**: as the coarsest member, or coarser.'
+          - text: 'Members keep their own balances. **timeframe**, **geoframe**: as the coarsest member, or coarser.'
       - title: '`@cluster` - tiers'
         items:
           - text: 'Grades that must not mix, each with its own balance.'
