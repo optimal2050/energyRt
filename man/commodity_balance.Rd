@@ -163,6 +163,7 @@ commodity_balance(scen, "ELC", region = "R10", year = 2050,
 }
 }
 \seealso{
+\code{\link[=energy_balance]{energy_balance()}} for all energy commodities in one table,
 \code{\link[=dual_price]{dual_price()}} for the price of the same balance row,
 \code{\link[=verify_solution]{verify_solution()}} for the identity as a check, \code{\link[=check_matrix]{check_matrix()}} for
 the written matrix as a whole, \code{\link[=getMix]{getMix()}} for the generation mix as a
@@ -171,6 +172,7 @@ chart.
 Other solving:
 \code{\link[=check_convergence]{check_convergence()}},
 \code{\link[=dual_price]{dual_price()}},
+\code{\link[=energy_balance]{energy_balance()}},
 \code{\link[=mm_run]{mm_run()}},
 \code{\link[=read_solution]{read_solution()}},
 \code{\link[=solve_by_region]{solve_by_region()}},

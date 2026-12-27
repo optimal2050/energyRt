@@ -89,7 +89,8 @@
 }
 
 # A name the scenario does not hold is an error, not an empty balance.
-.balance_known <- function(object, commodity, flt) {
+.balance_known <- function(object, commodity, flt,
+                           fun = "commodity_balance") {
   sets <- tryCatch(object@modInp@sets, error = function(e) NULL)
   if (!length(sets)) return(invisible())
   geo <- tryCatch(unlist(.scen_geo_hierarchy(object)$members, use.names = FALSE),
@@ -106,7 +107,7 @@
     if (!length(all_k)) next
     bad <- setdiff(as.character(got[[k]]), all_k)
     if (length(bad)) {
-      stop("commodity_balance(): `", k, "` \"", paste(bad, collapse = "\", \""),
+      stop(fun, "(): `", k, "` \"", paste(bad, collapse = "\", \""),
            "\" is not in scenario '", object@name, "'. It holds: ",
            paste(utils::head(all_k, 12), collapse = ", "),
            if (length(all_k) > 12) ", ..." else "", ".", call. = FALSE)
@@ -766,7 +767,8 @@
 #' commodity_balance(scen, "ELC", region = "R10", year = 2050,
 #'                   timeslice = "d001_h12", view = "matrix")
 #' }
-#' @seealso [dual_price()] for the price of the same balance row,
+#' @seealso [energy_balance()] for all energy commodities in one table,
+#'   [dual_price()] for the price of the same balance row,
 #'   [verify_solution()] for the identity as a check, [check_matrix()] for
 #'   the written matrix as a whole, [getMix()] for the generation mix as a
 #'   chart.
@@ -929,4 +931,537 @@ commodity_balance <- function(object, commodity, region = NULL, year = NULL,
   if (length(gap)) attr(d, "residual") <- gap
   if (length(skipped)) attr(d, "skipped") <- skipped
   d
+}
+
+# ---- energy balance -------------------------------------------------------
+
+#' Energy balance of a solved scenario
+#'
+#' @description
+#' The balances of all energy commodities in one table: production, imports and
+#' exports, what each kind of plant takes and gives, losses, final consumption.
+#' Rows are frames of the process scale ([getProcessScale()]), columns are
+#' frames of the commodity scale ([getCommodityScale()]).
+#'
+#' @details
+#' The rows of [commodity_balance()] are summed over the year and over the
+#' processes of a frame. What takes energy is negative, what gives it is
+#' positive, and every carrier sums to zero.
+#'
+#' Besides the flows of the process scale the balance has
+#'
+#' * `Surplus`: what is produced and not used, `vBalance` with the sign
+#'   reversed.
+#' * `NetImport`, for a `region`: what arrives from other regions less what is
+#'   sent to them. Trade inside the region leaves its losses, in
+#'   `Transmission`.
+#' * `FromZone`, for a `region`, named after the level of the geoscale: what the
+#'   region takes from a commodity that is balanced for a group of regions
+#'   (`geoframe` of the commodity), less what it gives to it.
+#'
+#' **Plants without an energy input.** The energy of wind or sun is not a
+#' commodity in most models. With `primary = TRUE` the output of such a plant,
+#' less its own use, is counted as production of the plant's carrier and as its
+#' input. With `primary = FALSE` the output appears at the plant alone.
+#'
+#' **Units.** Values in different units are not added: `unit` names the one to
+#' convert to. A commodity that cannot be converted can be left out by
+#' `commodity`.
+#'
+#' `print()` shows the table with the carriers in columns, one table per
+#' scenario, region and year, with subtotals of supply and of final
+#' consumption. The subtotals are not rows of the data.
+#'
+#' @param object a solved `scenario`, or a list of them.
+#' @param year,region optional filters. Without `region` the balance is that of
+#'   all regions together; each region given has a balance of its own. A region
+#'   of a coarser level of the geoscale stands for all regions in it.
+#' @param unit character, the unit of the balance, `unit = "PJ"`. Not needed
+#'   when all commodities have the same.
+#' @param proframe,commframe frames of the process and of the commodity scale,
+#'   as in [getData()]; `"process"` and `"comm"` are the objects themselves.
+#' @param commodity character, the commodities to include; by default those of
+#'   the kind `Energy`.
+#' @param primary logical, count the output of plants without an energy input
+#'   as production of their carrier; see Details.
+#' @param wyear `"mean"` (default), the mean over the weather years of the
+#'   scenario, or one weather year.
+#'
+#' @return A data.frame of class `energy_balance` with `scenario`, `region`
+#'   (when asked for), `year`, the columns of `proframe` and `commframe`, `unit`
+#'   and `value`. A frame of both scales gives `process.carrier` and
+#'   `comm.carrier`.
+#'
+#' @examples
+#' \dontrun{
+#' energy_balance(scen, year = 2030, unit = "PJ")
+#'
+#' # one region, with what it takes from the others
+#' energy_balance(scen, year = 2030, region = "R02", unit = "PJ")
+#'
+#' # plants by fuel, commodities one by one
+#' energy_balance(scen, year = 2030, unit = "PJ",
+#'                proframe = c("block", "flow", "carrier"), commframe = "comm")
+#'
+#' # two scenarios as data
+#' b <- energy_balance(list(REF, CAP), unit = "PJ")
+#' as.data.frame(b)
+#' }
+#' @seealso [commodity_balance()] for one commodity in the variables of the
+#'   model, [setProcessScale()] to move a process to another row.
+#' @family solving
+#' @export
+energy_balance <- function(object, year = NULL, region = NULL, unit = NULL,
+                           proframe = c("block", "flow"), commframe = "carrier",
+                           commodity = NULL, primary = TRUE, wyear = "mean") {
+  scens <- if (methods::is(object, "scenario")) list(object) else object
+  if (!is.list(scens) || !length(scens) ||
+      !all(vapply(scens, methods::is, NA, "scenario"))) {
+    stop("energy_balance() needs a solved `scenario` or a list of them; got '",
+         class(object)[1], "'.", call. = FALSE)
+  }
+  if (!length(proframe) || !length(commframe)) {
+    stop("`proframe` and `commframe` each name at least one frame",
+         call. = FALSE)
+  }
+  if (!is.logical(primary) || length(primary) != 1L || is.na(primary)) {
+    stop("`primary` takes TRUE or FALSE.", call. = FALSE)
+  }
+  if (is.null(wyear) || length(wyear) != 1L || is.na(wyear)) {
+    stop("`wyear` takes \"mean\" or one weather year.", call. = FALSE)
+  }
+  nm <- vapply(scens, function(s) s@name, "")
+  if (anyDuplicated(nm)) {
+    stop("energy_balance(): scenarios with the same name: ",
+         paste(unique(nm[duplicated(nm)]), collapse = ", "), call. = FALSE)
+  }
+  one <- lapply(unname(scens), .energy_balance_one, year = year,
+                region = region, unit = unit, proframe = proframe,
+                commframe = commframe, commodity = commodity,
+                primary = primary, wyear = wyear)
+  both <- intersect(proframe, commframe)
+  name <- function(f, leaf) ifelse(f %in% both, paste0(leaf, ".", f), f)
+  frames <- list(process = name(proframe, "process"),
+                 commodity = name(commframe, "comm"))
+  cols <- unlist(frames, use.names = FALSE)
+  # members in the order of the scales, over all scenarios
+  members <- lapply(stats::setNames(seq_along(cols), cols), function(i)
+    unique(unlist(lapply(one, function(o) o$order[[i]]))))
+  labels <- unique(do.call(rbind, lapply(one, function(o) {
+    lb <- lapply(seq_along(cols), function(i) {
+      k <- o$labels[[i]]
+      if (nrow(k)) data.frame(column = cols[i], k, stringsAsFactors = FALSE)
+    })
+    do.call(rbind, lb)
+  })))
+  out <- do.call(rbind, lapply(one, `[[`, "data"))
+  names(out)[match(paste0(".f", seq_along(cols)), names(out))] <- cols
+  rank <- c(list(match(out$scenario, nm)),
+            if (!is.null(region)) list(match(out$region, region)),
+            list(out$year),
+            lapply(cols, function(k) match(out[[k]], members[[k]])))
+  out <- out[do.call(order, rank), , drop = FALSE]
+  if (is.null(region)) out$region <- NULL
+  rownames(out) <- NULL
+  structure(out, class = c("energy_balance", "data.frame"),
+            frames = frames, members = members, labels = labels)
+}
+
+# The balance of one scenario: `data` with the frames in columns `.f1`, `.f2`,
+# ..., and for each of these the order and the labels of its members.
+#' @noRd
+.energy_balance_one <- function(scen, year, region, unit, proframe, commframe,
+                                commodity, primary, wyear) {
+  pro <- .scale_lookup(list(scen), "process")
+  com <- .scale_lookup(list(scen), "commodity")
+  .scale_check_frames(proframe, pro, "proframe")
+  .scale_check_frames(commframe, com, "commframe")
+  comm <- commodity %||% com$table$comm[com$table$kind %in% "Energy"]
+  tier <- .scale_tiers(scen)
+  comm <- unique(c(comm, tier$name[tier$base %in% comm]))
+  if (!length(comm)) {
+    stop("energy_balance(): scenario '", scen@name, "' has no commodity of the ",
+         "kind Energy; see getCommodityScale().", call. = FALSE)
+  }
+  known <- unique(as.character(scen@modInp@sets$comm))
+  if (length(known)) comm <- setdiff(comm, setdiff(
+    if (is.null(commodity)) comm else tier$base, known))
+  flt <- list(wyear = wyear)
+  if (!is.null(year)) flt$year <- year
+  .balance_known(scen, comm, c(flt, list(region = region)[!is.null(region)]),
+                 "energy_balance")
+
+  # the regions of each balance: a region with all those below it
+  hier <- tryCatch(.scen_geo_hierarchy(scen), error = function(e) NULL)
+  below <- function(r) {
+    repeat {
+      add <- setdiff(hier$family$regionp[hier$family$region %in% r], r)
+      if (!length(add)) return(r)
+      r <- c(r, add)
+    }
+  }
+  parts <- lapply(stats::setNames(region, region), below)
+  if (length(parts)) flt$region <- unique(unlist(parts))
+
+  d <- do.call(commodity_balance, c(
+    list(scen, comm, detail = "process", by = c("region", "year")), flt))
+  if (!nrow(d)) {
+    b <- .balance_get(scen, "vObjective", NULL, list(), "lowest")
+    if (is.null(b)) {
+      stop("energy_balance(): scenario '", scen@name, "' has no solution.",
+           call. = FALSE)
+    }
+  }
+  d <- d[c("scenario", "group", "name", "process", "partner", "comm", "region",
+           "year", "value")]
+  d <- .energy_balance_demand(scen, d, flt)
+
+  # what is left over, at the level each commodity is balanced at
+  at <- .comm_region_df(scen)
+  vb <- .balance_get(scen, "vBalance", comm, flt, "lowest")
+  if (!is.null(vb) && !is.null(at)) {
+    vb <- vb[paste(vb$comm, vb$region) %in% paste(at$comm, at$region), ,
+             drop = FALSE]
+  }
+  if (!is.null(vb) && nrow(vb)) {
+    vb <- data.frame(scenario = scen@name, group = "surplus", name = "vBalance",
+                     process = NA_character_, partner = NA_character_,
+                     comm = as.character(vb$comm),
+                     region = as.character(vb$region), year = vb$year,
+                     value = -as.numeric(vb$value), stringsAsFactors = FALSE)
+    d <- rbind(d, vb)
+  }
+  d$year <- as.integer(as.character(d$year))
+  d <- .energy_balance_unit(d, .scale_units(scen)$commodity, unit)
+
+  # rows and carriers
+  i <- match(d$process, pro$table$process)
+  use <- unique(c("block", "flow", "carrier", proframe))
+  for (f in use) d[[paste0("p.", f)]] <- pro$table[[f]][i]
+  j <- match(d$comm, com$table$comm)
+  d$c.carrier <- com$table$carrier[j]
+  for (f in commframe) d[[paste0("c.", f)]] <- com$table[[f]][j]
+  put <- function(d, w, block, flow) {
+    d$p.block[w] <- block
+    d$p.flow[w] <- flow
+    # a row without a member in any frame asked for is named by its flow
+    f <- paste0("p.", proframe)
+    none <- w & rowSums(!is.na(d[f])) == 0
+    d[[f[1]]][none] <- flow
+    d
+  }
+  none <- is.na(d$p.flow)
+  d <- put(d, none & d$group == "demand", "FinalConsumption", "NotSpecified")
+  d <- put(d, d$name == "vDummyImport", "Unserved", "Unserved")
+  d <- put(d, d$group == "surplus" | d$name == "vDummyExport",
+           "Surplus", "Surplus")
+  d <- put(d, is.na(d$p.flow), "Other", "Other")
+  ptpl <- .scale_template_of(NULL, .scale_stored(scen, "process"))
+  ctpl <- .scale_template_of(NULL, .scale_stored(scen, "commodity"))
+  if (primary) d <- .energy_balance_primary(d, put, commframe, ctpl)
+
+  # each region, or all of them
+  level <- function(r) {
+    k <- which(vapply(hier$levels, function(l) r %in% hier$members[[l]], NA))
+    if (length(k)) max(k) else NA_integer_
+  }
+  lab <- list()
+  if (!length(parts)) parts <- list(`NA` = NULL)
+  one <- lapply(names(parts), function(r) {
+    s <- parts[[r]]
+    x <- if (is.null(s)) d else d[d$region %in% s, , drop = FALSE]
+    if (!nrow(x)) return(NULL)
+    x$region <- if (is.null(s)) NA_character_ else r
+    if (!is.null(s)) {
+      x <- put(x, x$group == "trade" & !x$partner %in% s, "Supply", "NetImport")
+    }
+    # what the rows leave open
+    key <- paste(x$comm, x$year, sep = "\r")
+    gap <- rowsum(x$value, key, reorder = FALSE)[, 1]
+    size <- rowsum(abs(x$value), key, reorder = FALSE)[, 1]
+    open <- names(gap)[abs(gap) > 1e-4 * size]
+    if (length(open)) {
+      y <- x[match(open, key), , drop = FALSE]
+      y$value <- -gap[open]
+      lv <- vapply(y$comm, function(k) {
+        a <- at$region[at$comm == k]
+        if (length(a)) level(a[1]) else NA_integer_
+      }, 1L)
+      up <- if (is.null(s)) rep(FALSE, nrow(y)) else
+        !is.na(lv) & lv < level(r)
+      if (any(!up)) {
+        warning("energy_balance(): the rows of ",
+                paste(unique(y$comm[!up]), collapse = ", "),
+                " do not sum to zero in scenario '", scen@name, "'",
+                if (!is.null(s)) paste0(", region ", r), call. = FALSE)
+      }
+      y <- y[up, , drop = FALSE]
+      lv <- hier$levels[lv[up]]
+      if (nrow(y)) {
+        y[paste0("p.", use)] <- NA_character_
+        flow <- paste0("From", toupper(substr(lv, 1, 1)), substring(lv, 2))
+        lab[unique(flow)] <<- paste("From the", unique(lv))
+        y <- put(y, rep(TRUE, nrow(y)), "Supply", flow)
+        x <- rbind(x, y)
+      }
+    }
+    x
+  })
+  d <- do.call(rbind, one)
+
+  cols <- c(paste0("p.", proframe), paste0("c.", commframe))
+  if (is.null(d)) {
+    d <- data.frame(scenario = character(), region = character(),
+                    year = integer(), unit = character(), value = numeric())
+    for (k in cols) d[[k]] <- character()
+  }
+  by <- c("scenario", "region", "year", cols, "unit")
+  big <- if (nrow(d)) max(abs(d$value)) else 0
+  d <- d |>
+    dplyr::group_by(dplyr::across(dplyr::all_of(by))) |>
+    dplyr::summarise(value = sum(value), .groups = "drop") |>
+    as.data.frame(stringsAsFactors = FALSE)
+  d <- d[abs(d$value) > 1e-9 * big, , drop = FALSE]
+  names(d)[match(cols, names(d))] <- paste0(".f", seq_along(cols))
+
+  # members in the order of the template, then what a scale adds
+  flows <- .scale_flow_block(ptpl)
+  sup <- names(flows)[flows == "Supply"]
+  tail <- c("Surplus", "NetImport", names(lab))
+  ord <- function(f, look, known) {
+    o <- unique(c(known, look$order[[f]]))
+    if (f == "flow") {
+      return(c(intersect(o, sup), "NetImport", names(lab), setdiff(o, sup),
+               "Surplus"))
+    }
+    if (f == look$leaf) o <- unique(c(o, look$table[[f]]))
+    c(setdiff(o, tail), "FinalConsumption", "NotSpecified", "Unserved", "Other",
+      tail) |> unique()
+  }
+  carriers <- unique(stats::na.omit(.scale_carriers(ctpl)$carrier))
+  labels <- function(look, what, tpl) {
+    own <- as.data.frame(nestedscales::scale_labels(
+      .quiet(.get_scale(scen, what))))[c("frame", "member", "label")]
+    l <- rbind(own, if (what == "process") .scale_process_labels(tpl) else
+      .scale_label_rows(tpl$commodity))
+    l[!duplicated(l[c("frame", "member")]) & !is.na(l$member), , drop = FALSE]
+  }
+  lp <- labels(pro, "process", ptpl)
+  lp$label[lp$frame == "flow" & lp$member == "Transmission"] <-
+    "Transmission losses"
+  extra <- c(list(NetImport = "Net import from regions"), lab)
+  named <- rbind(lp[lp$frame == "flow", ], data.frame(
+    frame = "flow", member = names(extra),
+    label = unlist(extra, use.names = FALSE)))
+  named <- named[named$member %in% c(names(extra), "NotSpecified"), ]
+  lp <- rbind(lp, do.call(rbind, lapply(unique(c("flow", proframe)), function(f) {
+    named$frame <- rep(f, nrow(named))
+    named
+  })))
+  lp <- lp[!duplicated(lp[c("frame", "member")]), , drop = FALSE]
+  lc <- labels(com, "commodity", ctpl)
+  # a plant's carrier stands among the commodities under its own name
+  own <- lc[lc$frame == "carrier" & !lc$member %in% com$table$comm, ]
+  own$frame <- rep("comm", nrow(own))
+  lc <- rbind(lc, own)
+  pick <- function(l, f) l[l$frame == f, c("member", "label"), drop = FALSE]
+  list(
+    data = d,
+    order = c(
+      lapply(proframe, function(f) ord(f, pro, switch(f,
+        block = names(ptpl$process$block), flow = names(flows),
+        carrier = carriers, NULL))),
+      lapply(commframe, function(f) if (f == "comm")
+        unique(c(com$table$comm, carriers)) else ord(f, com, switch(f,
+          category = names(ctpl$commodity$category), carrier = carriers,
+          NULL)))),
+    labels = c(lapply(proframe, function(f) pick(lp, f)),
+               lapply(commframe, function(f) pick(lc, f))))
+}
+
+# `vDemInp` by the demand behind it, as getData(proframe =) splits it.
+#' @noRd
+.energy_balance_demand <- function(scen, d, flt) {
+  w <- d$name == "vDemInp"
+  if (!any(w)) return(d)
+  p <- do.call(getData, c(list(scen, "vDemInp", merge = TRUE,
+                               comm = unique(d$comm[w]), proframe = "process",
+                               timeframe = "lowest"), flt))
+  if (is.null(p) || !NROW(p) || !"process" %in% names(p)) return(d)
+  p <- stats::aggregate(
+    list(part = as.numeric(p$value)),
+    data.frame(process = as.character(p$process) |>
+                 dplyr::coalesce(""), comm = as.character(p$comm),
+               region = as.character(p$region), year = as.character(p$year),
+               stringsAsFactors = FALSE), sum)
+  p <- p[p$part != 0, , drop = FALSE]
+  key <- function(x) paste(x$comm, x$region, x$year, sep = "\r")
+  k <- key(p)
+  p$part <- p$part / stats::ave(p$part, k, FUN = sum)
+  x <- d[w, , drop = FALSE]
+  hit <- key(x) %in% k
+  m <- match(k, key(x))
+  y <- x[m[!is.na(m)], , drop = FALSE]
+  y$process <- p$process[!is.na(m)]
+  y$process[!nzchar(y$process)] <- NA_character_
+  y$value <- y$value * p$part[!is.na(m)]
+  rbind(d[!w, , drop = FALSE], y, x[!hit, , drop = FALSE])
+}
+
+# The rows in one unit, which is also a column.
+#' @noRd
+.energy_balance_unit <- function(d, units, unit) {
+  u <- unname(units[d$comm])
+  has <- unique(u[!is.na(u)])
+  who <- function(k) {
+    paste(utils::head(unique(d$comm[u %in% k]), 5), collapse = ", ")
+  }
+  if (is.null(unit)) {
+    if (length(has) > 1L) {
+      stop("energy_balance(): commodities in different units: ",
+           paste0(vapply(has, who, ""), " in ", has, collapse = "; "),
+           ". Give `unit`, as `unit = \"PJ\"`.", call. = FALSE)
+    }
+    if (length(has) && anyNA(u)) {
+      warning("energy_balance(): no unit declared for ", who(NA),
+              "; taken to be in ", has, call. = FALSE)
+    }
+    d$unit <- rep(if (length(has)) has else NA_character_, nrow(d))
+    return(d)
+  }
+  .scale_check_unit(unit)
+  k <- vapply(has, function(x) tryCatch(as.numeric(convert(x, unit, 1)),
+                                        error = function(e) NA_real_), 1)
+  bad <- c(has[!is.finite(k)], if (anyNA(u)) NA)
+  if (length(bad)) {
+    stop("energy_balance(): cannot be converted to ", unit, ": ",
+         paste0(vapply(bad, who, ""), ifelse(is.na(bad), " (no unit declared)",
+                                             paste0(" (", bad, ")")),
+                collapse = "; "),
+         ". `commodity` names the ones to include.", call. = FALSE)
+  }
+  d$value <- d$value * k[match(u, has)]
+  d$unit <- rep(unit, nrow(d))
+  d
+}
+
+# Output of a plant that takes no other carrier, less its own use: production of
+# the plant's carrier, and its input.
+#' @noRd
+.energy_balance_primary <- function(d, put, commframe, tpl) {
+  plant <- d$group %in% c("technology", "storage") &
+    d$p.block %in% "Transformation" & !d$p.flow %in% "Storage"
+  what <- ifelse(is.na(d$c.carrier), d$comm, d$c.carrier)
+  id <- paste(d$process, what, sep = "\r")
+  out <- unique(id[plant & d$value > 0])
+  other <- unique(d$process[plant & d$value < 0 & !id %in% out])
+  w <- plant & !d$process %in% other & !is.na(d$p.carrier) &
+    !d$p.carrier %in% "Other" & !d$p.carrier == what
+  w <- w & !is.na(w)
+  if (!any(w)) return(d)
+  a <- d[w, , drop = FALSE]
+  k <- a$p.carrier
+  carr <- .scale_carriers(tpl)
+  for (f in commframe) {
+    a[[paste0("c.", f)]] <- switch(
+      f, kind = "Energy", category = carr$category[match(k, carr$is)],
+      carrier = k, comm = k, NA_character_)
+  }
+  a$c.carrier <- k
+  # not a balance row of the commodity put out
+  a$comm <- paste0("<", k, ">")
+  b <- a
+  b$value <- -b$value
+  for (f in intersect(c("p.sector", "p.type"), names(a))) a[[f]] <- NA
+  a <- put(a, rep(TRUE, nrow(a)), "Supply", "Production")
+  rbind(d, a, b)
+}
+
+#' @rdname energy_balance
+#' @param x an `energy_balance`.
+#' @param digits number of decimals; by default four digits of the largest
+#'   value.
+#' @param ... passed to `print()` of a matrix.
+#' @method print energy_balance
+#' @export
+print.energy_balance <- function(x, digits = NULL, ...) {
+  fr <- attr(x, "frames", exact = TRUE)
+  need <- c(unlist(fr, use.names = FALSE), "value")
+  if (is.null(fr) || !all(need %in% names(x)) || !nrow(x)) {
+    print(as.data.frame(x), ...)
+    return(invisible(x))
+  }
+  lb <- attr(x, "labels", exact = TRUE)
+  read <- function(col) {
+    v <- as.character(x[[col]])
+    l <- lb$label[lb$column == col][match(v, lb$member[lb$column == col])]
+    dplyr::coalesce(l, v)
+  }
+  text <- function(cols, none = "(none)") {
+    m <- do.call(cbind, lapply(cols, read))
+    if (is.null(m)) return(none)
+    m <- apply(m, 1L, function(v) paste(v[!is.na(v)], collapse = " / "))
+    ifelse(nzchar(m), m, none)
+  }
+  block <- if ("block" %in% fr$process) as.character(x$block) else
+    rep(NA_character_, nrow(x))
+  deep <- length(fr$process) > 1L && "block" %in% fr$process
+  row <- if (deep) text(setdiff(fr$process, "block"), read("block")) else
+    text(fr$process)
+  col <- text(fr$commodity)
+  cols <- unique(col[do.call(order, lapply(fr$commodity, function(k) {
+    match(x[[k]], attr(x, "members", exact = TRUE)[[k]])
+  }))])
+  if (is.null(digits)) {
+    top <- max(abs(x$value))
+    digits <- if (top > 0) min(6, max(0, 3 - floor(log10(top)))) else 0
+  }
+  num <- function(m) {
+    s <- formatC(m, format = "f", digits = digits, big.mark = ",")
+    z <- !grepl("[1-9]", s)
+    s[z] <- sub("-", "", s[z], fixed = TRUE)
+    s
+  }
+  id <- intersect(c("scenario", "region", "year", "unit"), names(x))
+  tab <- do.call(paste, c(lapply(x[id], function(k)
+    ifelse(is.na(k), "", as.character(k))), sep = "\r"))
+  for (k in unique(tab)) {
+    w <- which(tab == k)
+    h <- strsplit(k, "\r", fixed = TRUE)[[1]]
+    cat(if (k != tab[1]) "\n", "Energy balance: ",
+        paste(h[nzchar(h)], collapse = ", "), "\n", sep = "")
+    key <- paste(block[w], row[w], sep = "\r")
+    rows <- unique(key)
+    m <- tapply(x$value[w], list(factor(key, rows),
+                                 factor(col[w], intersect(cols, col[w]))), sum)
+    s <- m
+    s[is.na(s)] <- 0
+    full <- cbind(s, Total = rowSums(s))
+    empty <- cbind(is.na(m), FALSE)
+    txt <- num(full)
+    txt[empty] <- ""
+    bl <- sub("\r.*$", "", rows)
+    nm <- sub("^[^\r]*\r", "", rows)
+    out <- NULL
+    for (b in unique(bl)) {
+      i <- which(bl == b)
+      sum_up <- deep && b %in% c("Supply", "FinalConsumption")
+      lab <- lb$label[lb$column == "block" & lb$member == b]
+      # one row without a name of its own is the block
+      alone <- sum_up && length(i) == 1L &&
+        all(as.character(x$flow[w][key == rows[i]]) %in% "NotSpecified")
+      p <- txt[i, , drop = FALSE]
+      rownames(p) <- if (alone) lab else
+        paste0(if (sum_up) "  ", nm[i])
+      if (sum_up && !alone) {
+        p <- rbind(p, ifelse(colSums(!empty[i, , drop = FALSE]) > 0,
+                             num(colSums(full[i, , drop = FALSE])), ""))
+        rownames(p)[nrow(p)] <- lab
+      }
+      out <- rbind(out, p)
+    }
+    out <- rbind(out, Sum = num(colSums(full)))
+    print(out, quote = FALSE, right = TRUE, ...)
+  }
+  invisible(x)
 }

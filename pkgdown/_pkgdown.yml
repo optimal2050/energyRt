@@ -301,6 +301,7 @@ reference:
   contents:
   - getData
   - commodity_balance
+  - energy_balance
   - dual_price
   - get_variable
   - get_weather

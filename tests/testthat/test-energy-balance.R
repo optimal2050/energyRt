@@ -1,0 +1,183 @@
+# energy_balance(): the balances of all energy commodities in one table.
+
+# three regions in two zones: gas balanced by zone, a wind farm, a line that
+# loses, two demands of electricity of which one is in industry
+eb_scen <- local({
+  s <- NULL
+  function() {
+    skip_if_no_solver()
+    skip_if_not_installed("geoscales")
+    if (!is.null(s)) return(s)
+    regs <- c("A1", "A2", "B1")
+    gs <- geoscales::geoscale_from_leaftable(
+      data.frame(nation = "N", zone = c("ZA", "ZA", "ZB"), region = regs),
+      geoframes = c("nation", "zone", "region"), key = "region", name = "eb")
+    m <- newModel(
+      "eb", region = regs, discount = 0,
+      calendar = newCalendar(timetable = make_timetable(struct = list(
+        ANNUAL = "ANNUAL", SEASON = c("WIN", "SUM"))), name = "eb"),
+      horizon = newHorizon(2020:2021, intervals = c(1, 1)),
+      repo = newRepository(
+        "eb",
+        newCommodity("GAS", timeframe = "ANNUAL", geoframe = "zone",
+                     unit = "PJ"),
+        newCommodity("ELC", timeframe = "SEASON", unit = "GWh"),
+        newCommodity("CO2", timeframe = "ANNUAL", unit = "kt"),
+        newSupply("SUP_GAS", commodity = "GAS", geoframe = "zone",
+                  supply = data.frame(cost = 1)),
+        newTechnology("EGAS", input = list(comm = "GAS"),
+                      output = list(comm = "ELC"), region = c("A1", "B1"),
+                      ceff = data.frame(comm = "GAS", cinp2use = 100),
+                      capacity = data.frame(stock = 500, ncap.up = 0),
+                      vintage = data.frame(olife = 30L), cap2act = 1),
+        newTechnology("EWIN", desc = "Wind farm", output = list(comm = "ELC"),
+                      afs = data.frame(timeslice = "ANNUAL", afs.fx = 0.5),
+                      capacity = data.frame(stock = 20, ncap.up = 0),
+                      vintage = data.frame(olife = 30L), cap2act = 1),
+        newTrade("LINE", commodity = "ELC", cap2act = 1,
+                 routes = data.frame(src = c("A1", "B1"), dst = "A2"),
+                 trade = data.frame(teff = 0.9),
+                 capacity = data.frame(stock = 100, ncap.up = 0),
+                 vintage = data.frame(olife = 30L)),
+        newDemand("DEM_ELC", commodity = "ELC", demand = data.frame(
+          timeslice = c("WIN", "SUM"), demand = c(30, 20))),
+        newDemand("DEM_IND", desc = "Industry", commodity = "ELC",
+                  demand = data.frame(timeslice = c("WIN", "SUM"),
+                                      demand = 10))))
+    m <- setGeoscale(m, gs)
+    s <<- vt_solve(vt_interp(m, "eb"))
+    s
+  }
+})
+
+eb <- function(...) as.data.frame(energy_balance(eb_scen(), ...))
+eb_sum <- function(d, by) {
+  v <- tapply(d$value, d[by], sum)
+  max(abs(v), na.rm = TRUE)
+}
+
+test_that("every carrier sums to zero", {
+  d <- eb(unit = "GWh")
+  expect_named(d, c("scenario", "year", "block", "flow", "carrier", "unit",
+                    "value"))
+  expect_setequal(d$year, 2020:2021)
+  expect_lt(eb_sum(d, c("carrier", "year")), 1e-4)
+  expect_setequal(unique(d$carrier), c("FossilGas", "Electricity", "Wind"))
+  expect_equal(unique(d$unit), "GWh")
+})
+
+test_that("the rows are the results of the model", {
+  s <- eb_scen()
+  d <- eb(year = 2020, unit = "GWh")
+  v <- function(flow, carrier) sum(d$value[d$flow == flow &
+                                             d$carrier == carrier])
+  tot <- function(name, ...) {
+    sum(getData(s, name, ..., year = 2020, timeframe = "ANNUAL", merge = TRUE,
+                unit = "GWh")$value)
+  }
+  expect_equal(v("Production", "FossilGas"), tot("vSupOut"), tolerance = 1e-6)
+  expect_equal(v("ElectricityPlants", "FossilGas"), -tot("vTechInp"),
+               tolerance = 1e-6)
+  # both demands, each in its own row
+  expect_equal(v("Industry", "Electricity"), -60, tolerance = 1e-6)
+  expect_equal(v("NotSpecified", "Electricity"), -150, tolerance = 1e-6)
+  # the line leaves its losses
+  expect_equal(v("Transmission", "Electricity"), -0.1 * tot("vTradeIr"),
+               tolerance = 1e-6)
+  expect_false("NetImport" %in% d$flow)
+})
+
+test_that("a plant without an energy input is production of its carrier", {
+  d <- eb(year = 2020, unit = "GWh")
+  # three farms of 10
+  w <- d[d$carrier == "Wind", ]
+  expect_equal(w$value[w$flow == "Production"], 30, tolerance = 1e-6)
+  expect_equal(w$value[w$flow == "ElectricityPlants"], -30, tolerance = 1e-6)
+  p <- eb(year = 2020, unit = "GWh", primary = FALSE)
+  expect_false("Wind" %in% p$carrier)
+  e <- function(x) x$value[x$flow == "ElectricityPlants" &
+                             x$carrier == "Electricity"]
+  expect_equal(e(p), e(d))
+})
+
+test_that("a region has its net import and what it takes from its zone", {
+  d <- eb(year = 2020, region = c("A2", "A1", "ZA", "N"), unit = "GWh")
+  expect_equal(unique(d$region), c("A2", "A1", "ZA", "N"))
+  expect_lt(eb_sum(d, c("carrier", "region")), 1e-4)
+  v <- function(r, flow) sum(d$value[d$region == r & d$flow == flow])
+  # A2 has no gas plant: 70 of demand less 10 of wind come by the line
+  expect_equal(v("A2", "NetImport"), 60, tolerance = 1e-6)
+  expect_false("FromZone" %in% d$flow[d$region == "A2"])
+  expect_lt(v("A1", "NetImport"), 0)
+  expect_equal(v("A1", "FromZone"),
+               -sum(d$value[d$region == "A1" & d$carrier == "FossilGas" &
+                              d$flow == "ElectricityPlants"]),
+               tolerance = 1e-6)
+  # the zone holds the supply of its gas
+  expect_false("FromZone" %in% d$flow[d$region %in% c("ZA", "N")])
+  n <- d[d$region == "N", setdiff(names(d), "region")]
+  expect_equal(n, eb(year = 2020, unit = "GWh"), ignore_attr = TRUE)
+})
+
+test_that("frames of both scales make the rows and columns", {
+  d <- eb(year = 2020, unit = "PJ", proframe = c("block", "carrier"),
+          commframe = c("carrier", "comm"))
+  expect_true(all(c("process.carrier", "comm.carrier", "comm") %in% names(d)))
+  expect_lt(eb_sum(d, "comm.carrier"), 1e-6)
+  p <- eb(year = 2020, unit = "PJ", proframe = c("flow", "process"))
+  expect_true(all(c("SUP_GAS", "EGAS", "EWIN", "DEM_IND") %in% p$process))
+  expect_error(eb(unit = "PJ", proframe = "nope"), "proframe")
+  expect_error(eb(unit = "PJ", commframe = NULL), "at least one")
+})
+
+test_that("units are converted or refused", {
+  expect_error(eb(), "ELC in GWh; GAS in PJ")
+  a <- eb(year = 2020, unit = "GWh")
+  b <- eb(year = 2020, unit = "PJ")
+  expect_equal(a$value, b$value * convert("PJ", "GWh", 1))
+  expect_error(eb(unit = "km2"), "cannot be converted")
+  expect_error(eb(unit = "nope"), "convert")
+  # one unit needs no conversion
+  d <- eb(commodity = "ELC", year = 2020)
+  expect_equal(unique(d$unit), "GWh")
+  expect_error(eb(commodity = "NOPE", unit = "PJ"), "energy_balance.*NOPE")
+})
+
+test_that("a correction of the scale moves a row", {
+  s <- setProcessScale(eb_scen(), map = data.frame(process = "DEM_ELC",
+                                                   flow = "Buildings"))
+  d <- as.data.frame(energy_balance(s, year = 2020, unit = "GWh"))
+  expect_false("NotSpecified" %in% d$flow)
+  expect_equal(d$value[d$flow == "Buildings"], -150, tolerance = 1e-6)
+})
+
+test_that("scenarios stand one below the other", {
+  a <- eb_scen()
+  b <- a
+  b@name <- "other"
+  d <- energy_balance(list(a, b), year = 2020, unit = "GWh")
+  expect_equal(unique(d$scenario), c("eb", "other"))
+  expect_equal(d$value[d$scenario == "eb"], d$value[d$scenario == "other"])
+  expect_error(energy_balance(list(a, a), unit = "GWh"), "same name")
+  expect_error(energy_balance(1), "solved `scenario`")
+})
+
+test_that("print shows carriers in columns, subtotals and the sum", {
+  d <- energy_balance(eb_scen(), unit = "GWh")
+  out <- capture.output(r <- withVisible(print(d)))
+  expect_false(r$visible)
+  expect_length(grep("^Energy balance: eb, 202[01], GWh", out), 2)
+  expect_match(out[2], "Natural gas +Wind +Electricity +Total")
+  for (k in c("^  Production", "^Supply", "^Electricity plants",
+              "^Transmission losses", "^  Industry", "^  Not specified",
+              "^Final consumption")) {
+    expect_length(grep(k, out), 2)
+  }
+  expect_match(grep("^Sum", out, value = TRUE), "^Sum[ 0.]+$")
+  out <- capture.output(print(energy_balance(eb_scen(), year = 2020,
+                                             region = "A1", unit = "GWh")))
+  expect_true(any(grepl("^  Net import from regions", out)))
+  expect_true(any(grepl("^  From the zone", out)))
+  # without its frames it is data
+  expect_output(print(d[1:2, c("flow", "carrier", "value")]), "FossilGas")
+})

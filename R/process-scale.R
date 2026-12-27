@@ -422,23 +422,29 @@ NULL
   sec <- tpl$process
   frames <- c("block", "flow", "carrier", "sector", "type", extra, "base")
   flows <- .scale_flow_block(tpl)
-  lab <- function(frame, x) {
-    x <- lapply(x, function(v) if (is.list(v)) v$label else v)
-    data.frame(frame = frame, member = names(x),
-               label = unlist(x, use.names = FALSE), stringsAsFactors = FALSE)
-  }
-  ct <- tpl$commodity$category
-  carr <- unlist(lapply(unname(ct), `[[`, "carrier"), recursive = FALSE)
+  carr <- unlist(lapply(unname(tpl$commodity$category), `[[`, "carrier"),
+                 recursive = FALSE)
   .scale_build(
     tab, "process", frames,
     order = list(block = names(sec$block), flow = names(flows),
                  carrier = names(carr), sector = names(sec$sector),
                  type = unlist(lapply(sec$sector, `[[`, "type"))),
-    labels = rbind(lab("block", sec$block),
-                   lab("flow", unlist(lapply(unname(sec$block), `[[`, "flow"),
-                                      recursive = FALSE)),
-                   lab("carrier", carr), lab("sector", sec$sector)),
-    tpl = tpl)
+    labels = .scale_process_labels(tpl), tpl = tpl)
+}
+
+# Readable names of the members of the process frames.
+#' @noRd
+.scale_process_labels <- function(tpl) {
+  sec <- tpl$process
+  lab <- function(frame, x) {
+    x <- lapply(x, function(v) if (is.list(v)) v$label else v)
+    data.frame(frame = frame, member = names(x),
+               label = unlist(x, use.names = FALSE), stringsAsFactors = FALSE)
+  }
+  sub <- function(x, k) unlist(lapply(unname(x), `[[`, k), recursive = FALSE)
+  rbind(lab("block", sec$block), lab("flow", sub(sec$block, "flow")),
+        lab("carrier", sub(tpl$commodity$category, "carrier")),
+        lab("sector", sec$sector))
 }
 
 # -- a scale of a model or a scenario -----------------------------------------
@@ -953,6 +959,17 @@ setProcessScale <- function(object, scale, map = NULL, template = NULL) {
   def <- .scale_defs[[what]]
   ss <- lapply(scens, function(x) .quiet(.get_scale(x, what)))
   tab <- unique(dplyr::bind_rows(lapply(ss, as.data.frame)))
+  # a clustered commodity is one member of the scale, the solver has its tiers
+  if (what == "commodity") {
+    tab <- dplyr::bind_rows(c(list(tab), lapply(scens, function(x) {
+      v <- .scale_tiers(x)
+      i <- match(v$base, tab$comm)
+      v <- v[!is.na(i), , drop = FALSE]
+      out <- tab[i[!is.na(i)], , drop = FALSE]
+      out$comm <- v$name
+      out
+    })))
+  }
   tab <- tab[!duplicated(tab[[def$leaf]]), , drop = FALSE]
   fr <- unique(c(def$frames, unlist(lapply(ss, nestedscales::scale_frames))))
   ord <- lapply(stats::setNames(fr, fr), function(f) {
@@ -962,6 +979,27 @@ setProcessScale <- function(object, scale, map = NULL, template = NULL) {
   })
   for (f in setdiff(fr, names(tab))) tab[[f]] <- NA_character_
   list(table = tab, leaf = def$leaf, frames = fr, order = ord)
+}
+
+# The names the solver has for the tiers of clustered commodities.
+#' @noRd
+.scale_tiers <- function(scen) {
+  objs <- .collect_model_objects(scen)
+  objs <- objs[vapply(objs, methods::is, NA, "commodity")]
+  prefix <- .variant_prefix(scen)
+  out <- lapply(objs, function(o) {
+    cl <- unique(.declared_clusters(o)$cluster)
+    if (!length(cl)) return(NULL)
+    nm <- vapply(cl, function(k) .variant_name(o@name, NA, k, prefix), "")
+    data.frame(name = unname(nm), base = o@name, stringsAsFactors = FALSE)
+  })
+  out <- do.call(rbind, c(list(data.frame(name = character(),
+                                          base = character())), out))
+  # a scenario interpolated without tiers has none
+  known <- as.character(scen@modInp@sets$comm)
+  if (length(known)) out <- out[out$name %in% known, , drop = FALSE]
+  rownames(out) <- NULL
+  out
 }
 
 #' @noRd
@@ -988,6 +1026,8 @@ setProcessScale <- function(object, scale, map = NULL, template = NULL) {
   cm <- objs[cls == "commodity"]
   comm <- stats::setNames(vapply(cm, .levcost_unit_of, ""),
                           vapply(cm, function(o) o@name, ""))
+  v <- .scale_tiers(scen)
+  comm <- c(comm, stats::setNames(comm[v$base], v$name))
   pr <- objs[cls %in% c("technology", "storage", "trade")]
   one <- function(o, k) .object_units(o, k) %||% NA_character_
   nm <- vapply(pr, function(o) o@name, "")
@@ -1022,14 +1062,19 @@ setProcessScale <- function(object, scale, map = NULL, template = NULL) {
 }
 
 #' @noRd
-.apply_scale_frames <- function(ll, scens, proframe, commframe, unit) {
-  if (!is.null(unit)) {
-    ok <- is.character(unit) && length(unit) == 1L && !is.na(unit) &&
-      !is.null(tryCatch(.find_unit(unit)$coef, error = function(e) NULL))
-    if (!ok) {
-      stop("`unit` is one unit that convert() knows, as \"PJ\"", call. = FALSE)
-    }
+.scale_check_unit <- function(unit) {
+  if (is.null(unit)) return(invisible())
+  ok <- is.character(unit) && length(unit) == 1L && !is.na(unit) &&
+    !is.null(tryCatch(.find_unit(unit)$coef, error = function(e) NULL))
+  if (!ok) {
+    stop("`unit` is one unit that convert() knows, as \"PJ\"", call. = FALSE)
   }
+  invisible()
+}
+
+#' @noRd
+.apply_scale_frames <- function(ll, scens, proframe, commframe, unit) {
+  .scale_check_unit(unit)
   cache <- list()
   of <- function(sc) {
     if (is.null(cache[[sc]])) {

@@ -169,3 +169,22 @@ test_that("several scenarios use the scale of each", {
   expect_false("CHPPlants" %in% d$flow[d$scenario == "a"])
   expect_true("CHPPlants" %in% d$flow[d$scenario == "b"])
 })
+
+test_that("the tiers of a clustered commodity have its groups and unit", {
+  tiers <- c("hi", "lo")
+  m <- vt_model(
+    newCommodity("LAND", timeframe = "ANNUAL", unit = "km2", cluster = tiers),
+    newSupply("RES_LAND", commodity = "LAND", cluster = tiers,
+              supply = data.frame(cluster = tiers, ava.up = 100)),
+    newTechnology("EWIN", desc = "Wind farm", output = list(comm = "ELC"),
+                  aux = data.frame(acomm = "LAND"), cluster = tiers,
+                  aeff = data.frame(acomm = "LAND", cap2ainp = 1),
+                  vintage = data.frame(olife = 25L), cap2act = 1),
+    name = "gt")
+  s <- vt_interp(m, "gt")
+  nm <- grep("^LAND", s@modInp@sets$comm, value = TRUE)
+  expect_length(nm, 2)
+  look <- .scale_lookup(list(s), "commodity")$table
+  expect_equal(look$kind[match(nm, look$comm)], rep("Resource", 2))
+  expect_equal(unname(.scale_units(s)$commodity[nm]), rep("km2", 2))
+})

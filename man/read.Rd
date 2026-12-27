@@ -138,6 +138,7 @@ Other solving:
 \code{\link[=check_convergence]{check_convergence()}},
 \code{\link[=commodity_balance]{commodity_balance()}},
 \code{\link[=dual_price]{dual_price()}},
+\code{\link[=energy_balance]{energy_balance()}},
 \code{\link[=mm_run]{mm_run()}},
 \code{\link[=solve_by_region]{solve_by_region()}},
 \code{\link[=solve_by_sample]{solve_by_sample()}},
