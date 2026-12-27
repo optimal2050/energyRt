@@ -2459,7 +2459,8 @@ Declare the weather at that region, or at a COARSER region of the ",
     named_list_to_df(scen@modInp@sets$process_inputs,
                      col_names = c("process", "comm")),
     named_list_to_df(scen@modInp@sets$process_outputs,
-                     col_names = c("process", "comm"))
+                     col_names = c("process", "comm")),
+    named_list_to_df(.process_aux_outputs(scen), col_names = c("process", "comm"))
   )
   pio <- pio[!is.na(pio$comm) & pio$comm %in% names(comm_rank), , drop = FALSE]
   if (nrow(pio) == 0 || nrow(preg) == 0) return(invisible(NULL))

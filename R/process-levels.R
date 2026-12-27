@@ -208,7 +208,8 @@
 # coarse decision into several fine ones, which energyRt does not do. Without
 # spreading, such an output lands at the process's cell where the commodity has
 # no balance row, so the production enters no balance and is silently
-# discarded.
+# discarded. An auxiliary commodity follows the same rule by its role: drawn
+# (`*ainp`) it may be finer, released (`*aout`) it may not.
 #
 # `afc` (per-commodity availability) is RULED to bind PER SLICE / PER REGION --
 # it bounds a flow against capacity, so it belongs where its operand lives
@@ -233,6 +234,7 @@
                  lv$flow != lv$process_level, , drop = FALSE]
   if (nrow(coarse) == 0) return(character())
   outs <- get_process_outputs(scen)
+  aout <- .process_aux_outputs(scen)
   # a storage's STORED commodity is the level, which lives at the storage's own
   # cell, so it must match too -- only the charging input may be finer
   stored <- tryCatch(get_process_stored(scen), error = function(e) list())
@@ -241,13 +243,35 @@
     cm <- coarse$comm[i]
     o <- outs[[p]]
     st <- stored[[p]]
-    (!is.null(o) && cm %in% as.character(o)) ||
+    (!is.null(o) && cm %in% as.character(o)) || cm %in% aout[[p]] ||
       (!is.null(st) && cm %in% as.character(st))
   }, logical(1))
   if (!any(bad)) return(character())
   unique(paste0(coarse$process[bad], " (`", coarse$comm[bad],
                 "` is an output or stored commodity, and is finer than the ",
                 "process)"))
+}
+
+#' Auxiliary commodities each technology or storage releases
+#'
+#' Those with a coefficient in an `*aout` column of `@aeff`.
+#'
+#' @param scen a scenario.
+#' @return named list, process -> commodity names.
+#' @keywords internal
+#' @noRd
+.process_aux_outputs <- function(scen) {
+  objs <- .level_check_objects(scen)
+  cls <- get_process_class(scen)
+  objs <- objs[vapply(names(objs), function(p)
+    isTRUE(unname(cls[[p]]) %in% .coarse_classes_supported), logical(1))]
+  lapply(objs, function(x) {
+    if (!methods::.hasSlot(x, "aeff") || NROW(x@aeff) == 0) return(character())
+    d <- as.data.frame(x@aeff)
+    v <- d[grep("aout$", names(d))]
+    on <- rowSums(!is.na(v) & v != 0) > 0
+    unique(as.character(d$acomm[on]))
+  })
 }
 
 #' Coarse-process region pairs: (process region, the flow's finer regions)

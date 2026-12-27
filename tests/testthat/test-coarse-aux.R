@@ -2,7 +2,7 @@
 # Auxiliary flows on a coarse process.
 #
 # A process declared at a region COARSER than an auxiliary commodity it draws
-# or emits holds that flow in every finer cell beneath its own: the aux
+# holds that flow in every finer cell beneath its own: the aux
 # VARIABLES sit at the commodity's regions (`.flow_region_spread()`), while the
 # equation and its coupling coefficients stay on the process's own cell
 # (`.lift_flow_to_proc_region()`), and the equation sums the children through
@@ -15,6 +15,7 @@
 # which is what makes a per-region limit on the aux commodity bind without
 # splitting the process per region. The region axis is the mirror of the time
 # axis, which already summed a coarse aux commodity's finer process slices.
+# An aux commodity it releases may not be finer, as any output.
 #
 # @covers vTechAInp vTechAOut vStorageAInp vStorageAOut meqTechAInp meqTechAOut
 # @covers meqStorageAInp meqStorageAOut depth=X backends=glpk,julia,pyomo,mm
@@ -152,30 +153,30 @@ test_that("a flow-type coupling sums the slices and the regions together", {
   expect_equal(ca_sum(sol, "vObjective"), 2, tolerance = 1e-9)
 })
 
-test_that("a coarse process emits a finer aux commodity into the cells beneath it", {
+test_that("a coarse process cannot release a finer aux commodity", {
   skip_if_not_installed("geoscales")
-  skip_if_no_solver()
-  # the aux OUTPUT side: 1 CRED per unit of capacity, demanded in both children
-  objs <- c(
-    ca_cap_objs()[c(1, 5)],
-    list(
-      newCommodity("CRED", timeframe = "ANNUAL"),
-      newTechnology("EWIN", output = list(comm = "ELC"), region = "P",
-                    cap2act = 1, invcost = data.frame(invcost = 1),
-                    vintage = data.frame(olife = 30L),
-                    aux = data.frame(acomm = "CRED"),
-                    aeff = data.frame(acomm = "CRED", cap2aout = 1)),
-      newDemand("DC", commodity = "CRED",
-                demand = data.frame(region = c("A", "B"),
-                                    timeslice = "ANNUAL", demand = 2))))
-  sol <- ca_solve(ca_model("ca4", objs), "ca4")
-
-  ao <- ca_var(sol, "vTechAOut")
-  expect_setequal(as.character(ao$region), c("A", "B"))
-  # the equation again: the children together carry coefficient x capacity
-  expect_equal(sum(ao$value), ca_sum(sol, "vTechCap"), tolerance = 1e-9)
-  # and each child's own demand is met from it
-  expect_true(all(ao$value >= 2 - 1e-9))
+  # an output is never split: the same rule as for a main output
+  build <- function(nm, proc, geoframe = character()) {
+    suppressMessages(suppressWarnings(interpolate_model(ca_model(nm, c(
+      ca_cap_objs()[c(1, 5)],
+      list(newCommodity("CRED", timeframe = "ANNUAL", geoframe = geoframe),
+           proc))), name = nm, overwrite = TRUE)))
+  }
+  wind <- newTechnology("EWIN", output = list(comm = "ELC"), region = "P",
+                        cap2act = 1, invcost = data.frame(invcost = 1),
+                        vintage = data.frame(olife = 30L),
+                        aux = data.frame(acomm = "CRED"),
+                        aeff = data.frame(acomm = "CRED", cap2aout = 1))
+  store <- newStorage("STG", commodity = "ELC", region = "P",
+                      vintage = data.frame(olife = 30L),
+                      aux = data.frame(acomm = "CRED"),
+                      aeff = data.frame(acomm = "CRED", stg.cap2aout = 1))
+  expect_error(build("ca4", wind), "EWIN \\(`CRED` is an output")
+  expect_error(build("ca4s", store), "STG \\(`CRED` is an output")
+  # balanced at the process's own level, it is released there
+  scen <- build("ca4n", wind, geoframe = "nation")
+  mv <- as.data.frame(get_data_slot(scen@modInp@parameters$mvTechAOut))
+  expect_equal(unique(as.character(mv$region)), "P")
 })
 
 test_that("a coarse storage draws a finer aux commodity per child", {

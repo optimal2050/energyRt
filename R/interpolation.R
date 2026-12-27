@@ -3813,9 +3813,10 @@ validate_scenario_parameters <- function(object, fold = TRUE,
     if (is.null(ag) || nrow(ag) == 0) return(invisible(NULL))
     outs <- tryCatch(get_process_outputs(object), error = function(e) list())
     stg <- tryCatch(get_process_stored(object), error = function(e) list())
+    aout <- tryCatch(.process_aux_outputs(object), error = function(e) list())
     bad <- ag[vapply(seq_len(nrow(ag)), function(i) {
       p <- ag$process[i]; cm <- ag$comm[i]
-      cm %in% as.character(outs[[p]]) || cm %in% as.character(stg[[p]])
+      cm %in% as.character(outs[[p]]) || cm %in% aout[[p]] || cm %in% as.character(stg[[p]])
     }, logical(1)), , drop = FALSE]
     if (nrow(bad) == 0) return(invisible(NULL))
     add("mTechProcAggRegion", "no_disaggregation",

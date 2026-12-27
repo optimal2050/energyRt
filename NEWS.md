@@ -1284,6 +1284,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* An auxiliary output of a technology or a storage declared at a region coarser than the commodity is an error, as for a main output. It was split between the regions beneath, or lost if nothing used the commodity there. Auxiliary inputs are still drawn from them.
+
 * An emission of a process coarser than the `timeframe` or the `geoframe` the emission is balanced at is an error. It entered no balance, so a tax or a limit did not count it.
 
 * An aggregating commodity (`agg`) is computed at its own `timeframe` and `geoframe`. It counts members of a finer `timeframe`; its output was zero, so a tax or a limit on it had no effect. It counts what a process declared at a coarser region emits, when its `geoframe` is that coarse. Its annual total is no longer doubled when both are finer than annual. An aggregate finer than a member is an error.
