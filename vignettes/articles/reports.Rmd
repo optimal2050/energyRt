@@ -249,7 +249,8 @@ report(SUP_COA)                      # renders my_supply_sheet.Rmd
 scenario plus `runs =` to compare its recorded runs) and returns a
 classed comparison — overview, per-variable deltas against the base, and
 the largest movers; `autoplot()` charts it and `report()` renders the
-comparative report:
+comparative report, with the energy balance of the base and the changes
+from it:
 
 ```{r compare, eval = FALSE}
 cmp <- compare_scenarios(list(REF = base, CO2CAP = capped))

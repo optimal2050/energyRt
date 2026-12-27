@@ -18,6 +18,7 @@ params:
   gen_plot:       NULL
   cap_plot:       NULL
   newcap_plot:    NULL
+  energy_balance: NULL
   emis_plot:      NULL
   emis_df:        NULL
   cost_df:        NULL
@@ -82,6 +83,16 @@ energyRt::report_fig(params$cap_plot, 8, caption = "Installed capacity by year",
 
 ```{r en-newcap, results='asis', eval=!is.null(params$newcap_plot)}
 energyRt::report_fig(params$newcap_plot, 8, caption = "New capacity by year", output = fmt)
+```
+
+```{r en-ebal, results='asis', eval=!is.null(params$energy_balance)}
+cat("## Energy balance\n\n")
+eb <- params$energy_balance
+energyRt::report_fig(eb$plot, 9, eb$height, caption = "Energy balance by carrier", output = fmt)
+if (nzchar(eb$note)) cat(eb$note, "\n\n")
+for (k in names(eb$tables))
+  tbl(eb$tables[[k]], caption = k, scroll = FALSE,
+      align = c("l", rep("r", ncol(eb$tables[[k]]) - 1)))
 ```
 
 ```{r en-emis-header, results='asis', eval=!is.null(params$emis_df) || !is.null(params$emis_plot)}

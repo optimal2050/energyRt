@@ -43,7 +43,7 @@ as production of their carrier; see Details.}
 scenario, or one weather year.}
 
 \item{x, object}{an \code{energy_balance}; for \code{energy_balance()} a solved
-\code{scenario}, or a list of them.}
+\code{scenario}, or a list of them; the names of the list name the scenarios.}
 
 \item{digits}{number of decimals; by default four digits of the largest
 value.}
@@ -114,7 +114,7 @@ energy_balance(scen, year = 2030, unit = "PJ",
                proframe = c("block", "flow", "carrier"), commframe = "comm")
 
 # two scenarios as data
-b <- energy_balance(list(REF, CAP), unit = "PJ")
+b <- energy_balance(list(REF = scen, CAP = scen_cap), unit = "PJ")
 as.data.frame(b)
 
 autoplot(b)

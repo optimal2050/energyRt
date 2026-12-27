@@ -649,16 +649,17 @@ setMethod("report", "scenarios_cmp",
   function(object, template = NULL, image_file = NULL, file = NULL,
            format = "html", levcost = NULL,
            cost_unit = NULL, open = interactive(), reports_path = NULL,
-           force = FALSE, ...) {
+           force = FALSE, energy_unit = NULL, ...) {
     dots <- list(...)
     .report_scenarios(object, template, image_file, file, format, dots,
                       open = open, reports_path = reports_path,
-                      force = force)
+                      force = force, energy_unit = energy_unit)
   })
 
 .report_scenarios <- function(cmp, template, image_file, file, format, dots,
                               open = interactive(), reports_path = NULL,
-                              force = FALSE) {
+                              force = FALSE, energy_unit = NULL) {
+  .scale_check_unit(energy_unit)
   nms <- names(cmp$scen)
   stub <- substr(paste0("cmp_", paste(nms, collapse = "_")), 1, 60)
 
@@ -679,6 +680,13 @@ setMethod("report", "scenarios_cmp",
         ag
       }
     }, error = function(e) NULL)
+
+    energy_balance <- tryCatch(
+      .energy_balance_report(cmp$scen, energy_unit),
+      error = function(e) {
+        .report_left_add("the energy balance", e)
+        NULL
+      })
 
     # role-driven cost breakdown per scenario (variable x year, row-bound)
     cost_df <- tryCatch({
@@ -752,6 +760,7 @@ setMethod("report", "scenarios_cmp",
       gen_plot = ap("generation"),
       cap_plot = ap("capacity"),
       newcap_plot = ap("new_capacity"),
+      energy_balance = energy_balance,
       emis_plot = ap("emissions"),
       emis_df = emis_df,
       cost_df = cost_df,

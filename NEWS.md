@@ -31,7 +31,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * `getCommodityScale()` and `getProcessScale()` return the commodities and processes of a model or a scenario as nested scales; `setCommodityScale()` and `setProcessScale()` correct or replace them.
 * `getData(proframe = "flow", commframe = "carrier")` sums results by frames of these scales; `unit = "PJ"` converts them.
 * `energy_balance()` returns the energy balance of a solved scenario by carrier, for the system or for a region; `autoplot()` draws it.
-* Scenario reports have an energy balance section; `report(energy_unit = "PJ")` sets its unit.
+* Reports of one or several scenarios have an energy balance section; `report(energy_unit = "PJ")` sets its unit.
 * `draw()` takes a commodity, a circle with its unit, `timeframe`, `geoframe` and `limtype`, its aggregated commodities with their weights and its emissions, and a weather, a rectangle pointed on the right with its unit, `timeframe`, `geoframe`, the range of `wval`, its regions, weather years and years. `cluster =` picks a tier of either.
 * Interpolation rules gain `prev` and `next`: the years between given ones take the previous or the next value, `interpolation = "back.prev.forw"`, instead of a linear step.
 * Weather years given by milestone are carried forward: ``wyear = list(`2025` = 2025, `2040` = 2019:2020)`` holds 2025 for the milestones before 2040. A year between milestones applies from the milestone whose period contains it. `interpolate_model()` prints the assignment.

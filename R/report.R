@@ -107,7 +107,7 @@
 #'   (e.g. \code{"USD/GJ"}); they are converted to it from the units of the
 #'   process.  \code{NULL} keeps the units in \code{object@@units}.  Where the
 #'   process declares no currency, \code{cost_unit} only names the unit.
-#' @param energy_unit Character or \code{NULL} (\code{scenario} method).  Unit
+#' @param energy_unit Character or \code{NULL} (one or several scenarios).  Unit
 #'   of the energy balance (e.g. \code{"PJ"}).  \code{NULL} takes the unit most
 #'   energy commodities can be converted to; those that cannot are left out and
 #'   named.

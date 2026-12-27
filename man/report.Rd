@@ -155,6 +155,7 @@ report(
   open = interactive(),
   reports_path = NULL,
   force = FALSE,
+  energy_unit = NULL,
   ...
 )
 
@@ -493,7 +494,7 @@ in the report; \code{FALSE} leaves them out, so that the report can be
 shared. \code{NULL} (default) takes
 \code{getOption("energyRt.full_paths")}, which is \code{FALSE}.}
 
-\item{energy_unit}{Character or \code{NULL} (\code{scenario} method).  Unit
+\item{energy_unit}{Character or \code{NULL} (one or several scenarios).  Unit
 of the energy balance (e.g. \code{"PJ"}).  \code{NULL} takes the unit most
 energy commodities can be converted to; those that cannot are left out and
 named.}

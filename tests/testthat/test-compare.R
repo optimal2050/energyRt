@@ -299,6 +299,7 @@ test_that("report(list of scenarios) renders the comparative report", {
   expect_match(h, "Value differences")
   expect_match(h, "Solution checks")
   expect_match(h, "Input differences")
+  expect_match(h, "Energy balance, REF, ")
   expect_false(grepl(">NA</td>", h, fixed = TRUE))
 })
 

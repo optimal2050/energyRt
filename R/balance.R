@@ -1007,7 +1007,7 @@ commodity_balance <- function(object, commodity, region = NULL, year = NULL,
 #'                proframe = c("block", "flow", "carrier"), commframe = "comm")
 #'
 #' # two scenarios as data
-#' b <- energy_balance(list(REF, CAP), unit = "PJ")
+#' b <- energy_balance(list(REF = scen, CAP = scen_cap), unit = "PJ")
 #' as.data.frame(b)
 #'
 #' autoplot(b)
@@ -1035,15 +1035,27 @@ energy_balance <- function(object, year = NULL, region = NULL, unit = NULL,
   if (is.null(wyear) || length(wyear) != 1L || is.na(wyear)) {
     stop("`wyear` takes \"mean\" or one weather year.", call. = FALSE)
   }
-  nm <- vapply(scens, function(s) s@name, "")
+  nm <- vapply(unname(scens), function(s) s@name, "")
+  given <- names(scens) %||% rep("", length(scens))
+  nm[nzchar(given)] <- given[nzchar(given)]
   if (anyDuplicated(nm)) {
     stop("energy_balance(): scenarios with the same name: ",
-         paste(unique(nm[duplicated(nm)]), collapse = ", "), call. = FALSE)
+         paste(unique(nm[duplicated(nm)]), collapse = ", "),
+         ". Name the elements of the list.", call. = FALSE)
   }
-  one <- lapply(unname(scens), .energy_balance_one, year = year,
-                region = region, unit = unit, proframe = proframe,
-                commframe = commframe, commodity = commodity,
-                primary = primary, wyear = wyear)
+  # a commodity that only some of the scenarios have is left out of the others
+  has <- lapply(scens, function(s) c(as.character(s@modInp@sets$comm),
+                                     .scale_tiers(s)$base))
+  one <- lapply(seq_along(scens), function(i) {
+    cm <- setdiff(commodity, setdiff(unlist(has), has[[i]]))
+    o <- .energy_balance_one(
+      scens[[i]], year = year, region = region, unit = unit,
+      proframe = proframe, commframe = commframe,
+      commodity = if (length(cm)) cm else commodity,
+      primary = primary, wyear = wyear)
+    if (NROW(o$data)) o$data$scenario <- nm[i]
+    o
+  })
   both <- intersect(proframe, commframe)
   name <- function(f, leaf) ifelse(f %in% both, paste0(leaf, ".", f), f)
   frames <- list(process = name(proframe, "process"),
@@ -1443,7 +1455,7 @@ energy_balance <- function(object, year = NULL, region = NULL, unit = NULL,
 
 #' @rdname energy_balance
 #' @param x,object an `energy_balance`; for `energy_balance()` a solved
-#'   `scenario`, or a list of them.
+#'   `scenario`, or a list of them; the names of the list name the scenarios.
 #' @param digits number of decimals; by default four digits of the largest
 #'   value.
 #' @param ... passed to `print()` of a matrix; not used by `autoplot()`.
@@ -1632,7 +1644,8 @@ autoplot.energy_balance <- function(object, palette = NULL, total = TRUE, ...) {
     p <- p + ggplot2::facet_wrap(ggplot2::vars(.data$panel))
   }
   p + ggplot2::labs(
-    title = paste0("Energy balance: ", paste(title, collapse = ", ")),
+    title = paste(c("Energy balance", if (length(title))
+      paste(title, collapse = ", ")), collapse = ": "),
     x = if (is.na(unit)) "Energy" else unit, y = NULL, fill = NULL,
     caption = paste0("Left of zero: energy taken; right: energy given",
                      if (dots) ". Dot: total of the row")) +
@@ -1641,19 +1654,54 @@ autoplot.energy_balance <- function(object, palette = NULL, total = TRUE, ...) {
     ggplot2::theme(panel.spacing.x = ggplot2::unit(12, "pt"))
 }
 
-# The energy balance section of a scenario report: the plot, a table per year,
-# and a note on what is left out. NULL for a scenario without a solution. The
-# unit is the one asked for, or the one most energy commodities convert to.
+# What scenario `to` has more than scenario `from` in one year, as an energy
+# balance with the changed rows only.
+#' @noRd
+.energy_balance_change <- function(b, from, to, year) {
+  at <- attributes(b)[c("frames", "members", "labels", "carriers")]
+  cols <- unlist(at$frames, use.names = FALSE)
+  x <- as.data.frame(b)[b$year %in% year & b$scenario %in% c(from, to), ,
+                        drop = FALSE]
+  tol <- 1e-6 * max(abs(x$value), 0)
+  i <- x$scenario %in% from
+  x$value[i] <- -x$value[i]
+  x$scenario <- to
+  key <- do.call(paste, c(unname(as.list(x[setdiff(names(x), "value")])),
+                          sep = "\r"))
+  v <- tapply(x$value, factor(key, unique(key)), sum)
+  x <- x[!duplicated(key), , drop = FALSE]
+  x$value <- as.numeric(v)
+  x <- x[abs(x$value) > tol, , drop = FALSE]
+  x <- x[do.call(order, unname(lapply(cols, function(k) {
+    match(x[[k]], at$members[[k]])
+  }))), , drop = FALSE]
+  rownames(x) <- NULL
+  do.call(structure, c(list(x, class = c("energy_balance", "data.frame")), at))
+}
+
+# The energy balance section of a report: the plot, the tables, and a note on
+# what is left out. For one scenario a table per year; for a named list, the
+# baseline first, the baseline in the last year all of them have and the
+# changes from it. NULL without a solution. The unit is the one asked for, or
+# the one most energy commodities convert to.
 #' @noRd
 .energy_balance_report <- function(scen, unit = NULL, years = 4L) {
-  if (is.null(.balance_get(scen, "vObjective", NULL, list(), "lowest"))) {
+  many <- !methods::is(scen, "scenario")
+  scens <- if (many) scen else list(scen)
+  if (any(vapply(scens, function(s) is.null(
+    .balance_get(s, "vObjective", NULL, list(), "lowest")), NA))) {
     return(NULL)
   }
   .scale_check_unit(unit)
-  com <- .scale_lookup(list(scen), "commodity")$table
-  comm <- intersect(com$comm[com$kind %in% "Energy"],
-                    as.character(scen@modInp@sets$comm))
-  u <- unname(.scale_units(scen)$commodity[comm])
+  u <- unlist(lapply(unname(scens), function(s) {
+    com <- .scale_lookup(list(s), "commodity")$table
+    comm <- intersect(com$comm[com$kind %in% "Energy"],
+                      as.character(s@modInp@sets$comm))
+    stats::setNames(.scale_units(s)$commodity[comm], comm)
+  }))
+  u <- u[!duplicated(names(u))]
+  comm <- names(u)
+  u <- unname(u)
   has <- unique(u[!is.na(u)])
   fits <- function(to) vapply(u, function(from) !is.na(from) && is.finite(
     tryCatch(as.numeric(convert(from, to, 1)), error = function(e) NA_real_)),
@@ -1664,13 +1712,35 @@ autoplot.energy_balance <- function(object, palette = NULL, total = TRUE, ...) {
   }
   ok <- if (is.null(unit)) rep(TRUE, length(comm)) else fits(unit)
   if (!any(ok)) return(NULL)
-  b <- energy_balance(scen, unit = unit, commodity = comm[ok])
+  b <- energy_balance(scens, unit = unit, commodity = comm[ok])
   if (!nrow(b)) return(NULL)
   yr <- sort(unique(b$year))
   shown <- unique(yr[round(seq(1, length(yr), length.out = min(
     length(yr), years)))])
-  tabs <- .energy_balance_tables(b)
-  names(tabs) <- vapply(tabs, function(k) k$id[["year"]], "")
+  same <- last <- NULL
+  if (many) {
+    nm <- names(scens)
+    last <- Reduce(intersect, lapply(nm, function(k) b$year[b$scenario == k]))
+    last <- if (length(last)) max(last)
+    tabs <- list()
+    if (length(last)) {
+      tabs <- .energy_balance_tables(
+        b[b$scenario == nm[1] & b$year == last, , drop = FALSE])
+      names(tabs) <- paste0("Energy balance, ", nm[1], ", ", last)
+      for (k in nm[-1]) {
+        ch <- .energy_balance_change(b, nm[1], k, last)
+        if (nrow(ch)) {
+          tabs[[paste0(k, " less ", nm[1], ", ", last)]] <-
+            .energy_balance_tables(ch)[[1]]
+        } else {
+          same <- c(same, k)
+        }
+      }
+    }
+  } else {
+    tabs <- .energy_balance_tables(b)
+    names(tabs) <- vapply(tabs, function(k) k$id[["year"]], "")
+  }
   tabs <- lapply(tabs, function(k) {
     m <- k$text
     # the indent of the parts of a block, which HTML and LaTeX would drop
@@ -1689,7 +1759,12 @@ autoplot.energy_balance <- function(object, palette = NULL, total = TRUE, ...) {
              collapse = ", "), "."),
     if (length(shown) < length(yr)) paste0(
       "The figure shows ", length(shown), " of the ", length(yr),
-      " milestone years."))
-  list(plot = plot, height = 1.4 + 0.24 * nlevels(plot$data$row),
+      " milestone years."),
+    if (many && !length(last)) "The scenarios have no milestone year in common.",
+    if (length(same)) paste0(
+      "The same balance as in ", nm[1], " in ", last, ": ",
+      paste(same, collapse = ", "), "."))
+  list(plot = plot,
+       height = 1.4 + 0.24 * nlevels(plot$data$row) * length(scens),
        tables = tabs, note = paste(note, collapse = " "))
 }

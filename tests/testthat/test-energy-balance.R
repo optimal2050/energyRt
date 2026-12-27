@@ -163,6 +163,10 @@ test_that("scenarios stand one below the other", {
   expect_equal(unique(d$scenario), c("eb", "other"))
   expect_equal(d$value[d$scenario == "eb"], d$value[d$scenario == "other"])
   expect_error(energy_balance(list(a, a), unit = "GWh"), "same name")
+  # the names of the list come first
+  n <- energy_balance(list(REF = a, b), year = 2020, unit = "GWh")
+  expect_equal(unique(n$scenario), c("REF", "other"))
+  expect_equal(n$value, d$value)
   expect_error(energy_balance(1), "solved `scenario`")
 })
 
@@ -264,4 +268,40 @@ test_that("the report section takes a unit and names what it leaves out", {
   r <- .energy_balance_report(s, years = 1L)
   expect_match(r$note, "1 of the 2 milestone years")
   expect_length(r$tables, 2)
+})
+
+test_that("a commodity that one scenario lacks is left out of it alone", {
+  a <- b <- eb_scen()
+  b@modInp@sets$comm <- setdiff(b@modInp@sets$comm, "GAS")
+  d <- as.data.frame(energy_balance(list(A = a, B = b), year = 2020,
+                                    unit = "GWh", commodity = c("GAS", "ELC"),
+                                    commframe = "comm", primary = FALSE))
+  expect_setequal(d$comm[d$scenario == "A"], c("GAS", "ELC"))
+  expect_setequal(d$comm[d$scenario == "B"], "ELC")
+  expect_error(energy_balance(list(A = a, B = b), commodity = "NOPE"), "NOPE")
+})
+
+test_that("the report section of several scenarios shows the changes", {
+  skip_if_not_installed("ggplot2")
+  a <- eb_scen()
+  r <- .energy_balance_report(list(REF = a, SAME = a), unit = "GWh")
+  expect_named(r$tables, "Energy balance, REF, 2021")
+  expect_match(r$note, "The same balance as in REF in 2021: SAME.", fixed = TRUE)
+  expect_equal(r$plot$labels$title, "Energy balance")
+
+  # double the numbers of one scenario: the change is the balance itself
+  b <- energy_balance(list(REF = a, TWO = a), unit = "GWh")
+  b$value[b$scenario == "TWO"] <- 2 * b$value[b$scenario == "TWO"]
+  one <- b[b$scenario == "REF" & b$year == 2021, ]
+  ch <- .energy_balance_change(b, "REF", "TWO", 2021)
+  expect_equal(unique(ch$scenario), "TWO")
+  expect_equal(ch$value, one$value[abs(one$value) > 1e-6])
+  expect_equal(ch$flow, one$flow[abs(one$value) > 1e-6])
+  # a row that only one of them has counts whole, in its place
+  k <- b$scenario == "REF" & b$flow == "ElectricityPlants"
+  ch <- .energy_balance_change(b[!k, ], "REF", "TWO", 2021)
+  i <- b$scenario == "TWO" & b$year == 2021 & b$flow == "ElectricityPlants"
+  expect_equal(sort(ch$value[ch$flow == "ElectricityPlants"]),
+               sort(b$value[i]))
+  expect_false(is.unsorted(match(ch$flow, attr(b, "members")$flow)))
 })
