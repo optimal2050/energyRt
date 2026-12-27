@@ -287,6 +287,8 @@ is_sparse <- function(x) {
   "pTechAvarom",
   paste0("pStorage", rep(c("OutCap", "OutNCap", "InpCap", "InpNCap", "StgCap",
                            "StgNCap", "Pho", "Ret"), each = 2), "2A",
+         c("Inp", "Out")),
+  paste0("pTrade", rep(c("NCap", "Pho", "Ret"), each = 2), "2A",
          c("Inp", "Out"))
 )
 

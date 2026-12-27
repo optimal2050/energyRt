@@ -1284,6 +1284,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* The capacity links of a trade (`ncap2*`, `pho2*`, `ret2*`) reach an auxiliary commodity of a coarser `timeframe` than the trade; they were zero.
+
 * An auxiliary output of a technology or a storage declared at a region coarser than the commodity is an error, as for a main output. It was split between the regions beneath, or lost if nothing used the commodity there. Auxiliary inputs are still drawn from them.
 
 * An emission of a process coarser than the `timeframe` or the `geoframe` the emission is balanced at is an error. It entered no balance, so a tax or a limit did not count it.

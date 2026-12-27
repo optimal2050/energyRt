@@ -27,7 +27,17 @@ tc_model <- function(aeff = NULL, name = "tc", years = 2020,
                      invcost = data.frame(),
                      fixom = data.frame(),
                      retire = FALSE,
-                     demand = 10) {
+                     demand = 10,
+                     seasons = FALSE) {
+  # `seasons`: ELC and the trade by season, half of the demand in each, WAT
+  # annual; every quantity below stays the same
+  cal <- if (seasons) {
+    newCalendar(timetable = make_timetable(
+      struct = list(ANNUAL = "ANNUAL", SEASON = c("WIN", "SUM"))),
+      name = "tc_seasons")
+  } else {
+    tr_cal()
+  }
   TRD <- newTrade(
     "TRD", commodity = "ELC", cap2act = 1, routes = TR_ONE_WAY,
     capacity = capacity, invcost = invcost, fixom = fixom,
@@ -37,18 +47,19 @@ tc_model <- function(aeff = NULL, name = "tc", years = 2020,
       data.frame(acomm = "WAT", unit = "kt"),
     aeff = if (is.null(aeff)) data.frame() else aeff)
   newModel(
-    name = name, region = c("R1", "R2"), discount = 0, calendar = tr_cal(),
+    name = name, region = c("R1", "R2"), discount = 0, calendar = cal,
     horizon = newHorizon(years, intervals = rep(1, length(years))),
     optimizeRetirement = retire,
     repo = newRepository("tc_repo",
-      newCommodity("ELC", timeframe = "ANNUAL"),
+      newCommodity("ELC", timeframe = if (seasons) "SEASON" else "ANNUAL"),
       newCommodity("WAT", timeframe = "ANNUAL"),
       newSupply("SUP", commodity = "ELC",
                 supply = data.frame(region = c("R1", "R2"), cost = c(1, 100))),
       newSupply("SUPW", commodity = "WAT", supply = data.frame(cost = 2)),
       TRD,
       newDemand("DEM", commodity = "ELC",
-                demand = data.frame(region = "R2", demand = demand))))
+                demand = data.frame(region = "R2",
+                                    demand = if (seasons) demand / 2 else demand))))
 }
 
 tc_solve <- function(mod, engine = "glpk") {
@@ -133,6 +144,43 @@ test_that("trade capacity retired early is charged in the year it leaves", {
   expect_equal(a$year, 2020)
   expect_equal(a$value, 1)
   expect_equal(tc_obj(s), 2)
+})
+
+# @covers pTradeNCap2AInp pTradeNCap2AOut pTradePho2AInp pTradeRet2AInp depth=S backends=glpk
+test_that("the capacity links reach an auxiliary commodity of a coarser timeframe", {
+  skip_if_no_solver()
+  link <- function(col, region, value) {
+    stats::setNames(data.frame("WAT", region, value), c("acomm", "region", col))
+  }
+  s <- tc_solve(tc_model(link("ncap2ainp", "R2", 0.5), invcost = TC_BUILD,
+                         seasons = TRUE, name = "tc_s1"))
+  expect_equal(sum(tc_aux(s)$value), 5)
+  expect_equal(tc_obj(s), 20.4)
+
+  s <- tc_solve(tc_model(link("ncap2aout", "R2", 0.5), invcost = TC_BUILD,
+                         seasons = TRUE, name = "tc_s2"))
+  expect_equal(sum(tc_aux(s, "vTradeIrAOut")$value), 5)
+
+  s <- tc_solve(tc_model(
+    link("pho2ainp", "R1", 0.3), years = 2020:2022, seasons = TRUE,
+    capacity = data.frame(year = 2020:2022, stock = c(10, 10, 4)),
+    name = "tc_s3"))
+  expect_equal(sum(tc_aux(s)$value), 1.8)
+  expect_equal(tc_obj(s), 33.6)
+
+  s <- tc_solve(tc_model(
+    link("ret2ainp", "R1", 0.1), years = 2020:2022, seasons = TRUE,
+    capacity = data.frame(year = c(2020, 2022), stock = c(10, 10)),
+    fixom = data.frame(region = c("R1", "R2"), fixom = 5), retire = TRUE,
+    demand = 0, name = "tc_s4"))
+  expect_equal(sum(tc_aux(s)$value), 1)
+  expect_equal(tc_obj(s), 2)
+
+  # with a flow link beside it, 0.1 per unit traded: WAT 5 + 1
+  both <- cbind(link("ncap2ainp", "R1", 0.5), csrc2ainp = 0.1)
+  s <- tc_solve(tc_model(both, invcost = TC_BUILD, seasons = TRUE, name = "tc_s5"))
+  expect_equal(sum(as.data.frame(getData(s, "vTradeIrAInpTot", merge = TRUE))$value), 6)
+  expect_equal(tc_obj(s), 22.4)
 })
 
 test_that("a capacity link with no region is refused", {
