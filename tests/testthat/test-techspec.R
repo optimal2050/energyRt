@@ -395,3 +395,100 @@ test_that("a flat cost on a storage is an error, not a silent drop", {
   expect_true(any(grepl("unknown column", iss$message)))
 })
 
+
+test_that("every table column of a class is a spec column", {
+  # the reverse of the slot check above: a column the class gained and the
+  # registry lacks is written by process_to_spec() and refused on reading
+  for (cls in energyRt:::.SPEC_CLASSES) {
+    obj <- new(cls)
+    secs <- energyRt:::.spec_sections(cls)
+    for (sec in names(secs)) {
+      v <- slot(obj, secs[[sec]]$arg)
+      if (!is.data.frame(v)) next
+      expect_setequal(setdiff(names(v), secs[[sec]]$cols), character())
+    }
+    args <- vapply(secs, function(s) s$arg, character(1))
+    tables <- slotNames(obj)[vapply(slotNames(obj), function(s) {
+      is.data.frame(slot(obj, s))
+    }, logical(1))]
+    # `defVal` and `interpolation` are interpolation settings, not process
+    # data; a spec does not carry them
+    expect_setequal(
+      setdiff(tables, c(args, names(energyRt:::.SPEC_SCALAR_ARGS[[cls]]),
+                        "defVal", "interpolation")),
+      character())
+  }
+})
+
+test_that("weather on efficiencies and shared_activity round-trip", {
+  tech <- newTechnology(
+    "TWEFF", input = list(comm = "ELC"), output = list(comm = "H2"),
+    ceff = data.frame(comm = "ELC", cinp2use = 0.7),
+    vintage = data.frame(vintage = c("V1", "V2"), start = c(2020, 2030),
+                         olife = 20),
+    weather = data.frame(weather = "W1", comm = "ELC", wcinp2use = 1,
+                         unit = "C", transform = "linear"),
+    geoframe = "REG1", shared_activity = "V1")
+  spec <- process_to_spec(tech)
+  expect_equal(nrow(process_spec_issues(spec)), 0L)
+  expect_identical(spec$shared_activity, "V1")
+  expect_identical(spec$geoframe, "REG1")
+  back <- process_from_spec(spec)
+  expect_identical(back@weather, tech@weather)
+  expect_identical(back@misc$shared_activity, "V1")
+  expect_identical(back@geoframe, tech@geoframe)
+  rebuilt <- eval(parse(text = process_spec_code(spec)),
+                  envir = asNamespace("energyRt"))
+  expect_identical(rebuilt@weather, tech@weather)
+  expect_identical(rebuilt@misc$shared_activity, "V1")
+
+  off <- process_to_spec(update(tech, shared_activity = FALSE))
+  expect_identical(off$shared_activity, FALSE)
+  expect_identical(process_from_spec(off)@misc$shared_activity, FALSE)
+  expect_null(process_to_spec(update(tech, shared_activity = TRUE))$shared_activity)
+})
+
+test_that("storage targets, weather efficiencies and units round-trip", {
+  stg <- newStorage(
+    "STGT", commodity = "ELC",
+    units = list(capacity = "GWh", activity = "GWh", currency = "MUSD"),
+    seff = data.frame(inp.eff = 0.9, out.eff = 0.9),
+    af = data.frame(stg.af.lo = 0.1),
+    target = data.frame(tier = c("a", "b"), stg.af.target = c(0.5, 0.3),
+                        stg.af.cost = c(1, 5)),
+    weather = data.frame(weather = "W1", inp.weff = 1))
+  spec <- process_to_spec(stg)
+  expect_equal(nrow(process_spec_issues(spec)), 0L)
+  expect_equal(length(spec$target), 2L)
+  back <- process_from_spec(spec)
+  expect_identical(back@target, stg@target)
+  expect_identical(back@weather, stg@weather)
+  expect_identical(back@units, stg@units)
+  rebuilt <- eval(parse(text = process_spec_code(spec)),
+                  envir = asNamespace("energyRt"))
+  expect_identical(rebuilt@target, stg@target)
+  expect_identical(rebuilt@units, stg@units)
+})
+
+test_that("trade weather, afs and capacity links round-trip", {
+  trd <- newTrade(
+    "TRDW", commodity = "ELC",
+    units = list(comm = "PJ", capacity = "GW", activity = "PJ",
+                 currency = "MUSD"),
+    routes = data.frame(src = "R1", dst = "R2"),
+    trade = data.frame(af.up = 0.9, afs.up = 0.8),
+    aux = data.frame(acomm = "LAND"),
+    aeff = data.frame(acomm = "LAND", region = "R1", ncap2ainp = 2),
+    weather = data.frame(weather = "W1", waf.up = 1))
+  spec <- process_to_spec(trd)
+  expect_equal(nrow(process_spec_issues(spec)), 0L)
+  back <- process_from_spec(spec)
+  expect_identical(back@weather, trd@weather)
+  expect_identical(back@aeff, trd@aeff)
+  expect_identical(back@trade, trd@trade)
+  expect_identical(back@units, trd@units)
+  rebuilt <- eval(parse(text = process_spec_code(spec)),
+                  envir = asNamespace("energyRt"))
+  expect_identical(rebuilt@aeff, trd@aeff)
+  expect_identical(rebuilt@weather, trd@weather)
+})

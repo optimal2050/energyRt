@@ -79,10 +79,12 @@
       dims = c("vintage", "cluster", "region", "year", "timeslice")),
     weather = list(
       arg = "weather",
-      cols = c("vintage", "cluster", "weather", "transform", "comm",
-               "wafc.lo", "wafc.up", "wafc.fx",
+      cols = c("vintage", "cluster", "weather", "unit", "transform", "comm",
+               "group", "wafc.lo", "wafc.up", "wafc.fx",
                "waf.lo", "waf.up", "waf.fx",
-               "wafs.lo", "wafs.up", "wafs.fx"),
+               "wafs.lo", "wafs.up", "wafs.fx",
+               "wcinp2use", "wuse2cact", "wcact2cout", "wcinp2ginp",
+               "wginp2use"),
       dims = c("vintage", "cluster")),
     invcost = list(
       arg = "invcost",
@@ -154,6 +156,13 @@
                "inp.af.lo", "inp.af.up", "inp.af.fx",
                "out.af.lo", "out.af.up", "out.af.fx"),
       dims = c("vintage", "cluster", "region", "year", "timeslice")),
+    # Soft floors on the level, one row per tier. `tier` is a label, not a
+    # dimension: a row without it is the tier "1", never every tier.
+    target = list(
+      arg = "target",
+      cols = c("vintage", "cluster", "region", "year", "timeslice", "tier",
+               "stg.af.target", "stg.af.cost"),
+      dims = c("vintage", "cluster", "region", "year", "timeslice")),
     start_level = list(
       arg = "startLevel",
       cols = c("vintage", "cluster", "region", "year", "startLevel"),
@@ -175,10 +184,11 @@
       dims = c("vintage", "cluster", "region", "year")),
     weather = list(
       arg = "weather",
-      cols = c("vintage", "cluster", "weather", "transform",
+      cols = c("vintage", "cluster", "weather", "unit", "transform",
                "stg.waf.lo", "stg.waf.up", "stg.waf.fx",
                "inp.waf.lo", "inp.waf.up", "inp.waf.fx",
-               "out.waf.lo", "out.waf.up", "out.waf.fx"),
+               "out.waf.lo", "out.waf.up", "out.waf.fx",
+               "inp.weff", "out.weff", "stg.weff"),
       dims = c("vintage", "cluster")),
     invcost = list(
       arg = "invcost",
@@ -235,6 +245,7 @@
       arg = "trade",
       cols = c("vintage", "cluster", "src", "dst", "year", "timeslice",
                "ava.lo", "ava.up", "ava.fx", "af.lo", "af.up", "af.fx",
+               "afs.lo", "afs.up", "afs.fx",
                "teff", "reactance", "resistance"),
       dims = c("vintage", "cluster", "src", "dst", "year", "timeslice")),
     aux = list(
@@ -242,10 +253,20 @@
       dims = character()),
     aux_efficiency = list(
       arg = "aeff",
-      cols = c("vintage", "cluster", "acomm", "src", "dst", "year",
+      # `region` places the capacity-driven flows (`ncap2*`, `pho2*`,
+      # `ret2*`): a route has two ends, and the link needs one of them.
+      cols = c("vintage", "cluster", "acomm", "src", "dst", "region", "year",
                "timeslice", "csrc2aout", "csrc2ainp", "cdst2aout",
-               "cdst2ainp"),
-      dims = c("vintage", "cluster", "src", "dst", "year", "timeslice")),
+               "cdst2ainp", "ncap2ainp", "ncap2aout", "pho2ainp", "pho2aout",
+               "ret2ainp", "ret2aout"),
+      dims = c("vintage", "cluster", "src", "dst", "region", "year",
+               "timeslice")),
+    weather = list(
+      arg = "weather",
+      cols = c("vintage", "cluster", "weather", "unit", "src", "dst",
+               "waf.lo", "waf.up", "waf.fx",
+               "wafs.lo", "wafs.up", "wafs.fx", "wteff"),
+      dims = c("vintage", "cluster", "src", "dst")),
     invcost = list(
       arg = "invcost",
       cols = c("vintage", "cluster", "region", "year",
@@ -309,12 +330,13 @@
 # Per-class scalar keys -> constructor argument, with the coercion to apply.
 .SPEC_SCALAR_ARGS <- list(
   technology = list(units = "asis", cap2act = "num", timeframe = "chr",
-                    region = "chr", fullYear = "lgl",
+                    geoframe = "chr", region = "chr", fullYear = "lgl",
+                    optimizeRetirement = "lgl", shared_activity = "asis"),
+  storage    = list(commodity = "chr", units = "asis", geoframe = "chr",
+                    region = "chr", cycle = "chr",
                     optimizeRetirement = "lgl"),
-  storage    = list(commodity = "chr", region = "chr", cycle = "chr",
-                    optimizeRetirement = "lgl"),
-  trade      = list(commodity = "chr", cap2act = "num",
-                    optimizeRetirement = "lgl")
+  trade      = list(commodity = "chr", units = "asis", cap2act = "num",
+                    geoframe = "chr", optimizeRetirement = "lgl")
 )
 
 # Back-compat alias for the technology scalar list.
@@ -634,7 +656,8 @@ process_spec_issues <- function(spec) {
   # to read back with "expecting numeric". `src`/`dst` are trade's region
   # columns and belong here for the same reason `region` does.
   chr_cols <- c("vintage", "cluster", "region", "src", "dst", "timeslice",
-                "comm", "acomm", "group", "unit", "desc", "weather")
+                "comm", "acomm", "group", "unit", "desc", "weather",
+                "transform", "tier")
   out <- lapply(used, function(cc) {
     vals <- lapply(rows, function(r) {
       v <- r[[cc]]
@@ -758,6 +781,12 @@ process_to_spec <- function(object, file = NULL) {
 
   # scalar slots, in the same order the constructor takes them
   for (k in names(.SPEC_SCALAR_ARGS[[cls]])) {
+    if (k == "shared_activity") {
+      # kept in `misc`, and only when it departs from the default TRUE
+      v <- object@misc$shared_activity
+      if (!is.null(v)) spec[[k]] <- v
+      next
+    }
     if (!k %in% slotNames(object)) next
     v <- slot(object, k)
     if (k == "units") {
@@ -873,9 +902,13 @@ process_spec_code <- function(spec) {
       lgl  = sprintf("  %s = %s", k, isTRUE(v)),
       chr  = paste0("  ", k, " = ",
                     paste(deparse(as.character(v)), collapse = "")),
-      asis = paste0("  ", k, " = list(",
-                    paste(sprintf('%s = "%s"', names(v), unlist(v)),
-                          collapse = ", "), ")")))
+      asis = if (is.null(names(v))) {
+        paste0("  ", k, " = ", paste(deparse(unlist(v)), collapse = ""))
+      } else {
+        paste0("  ", k, " = list(",
+               paste(sprintf('%s = "%s"', names(v), unlist(v)),
+                     collapse = ", "), ")")
+      }))
   }
   if (!is.null(spec$olife) && is.null(spec$vintages)) {
     parts <- c(parts, sprintf("  olife = list(olife = %s)",

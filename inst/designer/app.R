@@ -240,8 +240,11 @@ if (!is.null(.user_dir) && dir.exists(.user_dir)) {
                       "weather"),
                     cols)
   extras <- intersect(c("comm", "acomm", "group"), cols)
+  # `unit` and `transform` of a weather row are labels, not values: the
+  # constructor's numeric field cannot hold them (edit them as YAML)
+  labels <- if (section == "weather") c("unit", "transform") else character()
   list(cols = cols, dims = dims, extras = extras,
-       params = setdiff(cols, c(dims, extras)))
+       params = setdiff(cols, c(dims, extras, labels)))
 }
 
 .param_extra <- function(section, param) {
@@ -254,7 +257,11 @@ if (!is.null(.user_dir) && dir.exists(.user_dir)) {
   } else if (section == "varom") {
     switch(param, cvarom = "comm", avarom = "acomm", NULL)
   } else if (section == "weather") {
-    if (grepl("^wafc", param)) "comm" else NULL
+    if (param == "wginp2use") {
+      "group"
+    } else if (grepl("^wafc|^wc(inp|act)2|^wuse2cact", param)) {
+      "comm"
+    } else NULL
   } else NULL
   intersect(want, .sec_meta(section)$extras)
 }
@@ -587,7 +594,8 @@ ui <- fluidPage(
         id = "info",
         tabPanel("draw",
                  plotOutput("schematic", height = 480),
-                 uiOutput("draw_dims_ui")),
+                 uiOutput("draw_dims_ui"),
+                 uiOutput("draw_opts_ui")),
         tabPanel("autoplot",
                  selectInput("ap_block", NULL,
                              choices = c("invcost", "fixom", "capacity",
@@ -1315,6 +1323,69 @@ server <- function(input, output, session) {
       updateSliderInput(session, id, value = (input[[id]] %||% 0) + 1)
     })
   })
+  # draw() options, per class: label size for all; brackets and the
+  # combustion mark for a technology; the route, or the view from one
+  # region, for a trade; the cluster axis where clusters are declared.
+  # Values survive re-renders via isolate().
+  output$draw_opts_ui <- renderUI({
+    b <- built()
+    if (inherits(b, "error")) return(NULL)
+    d <- declared()
+    keep <- function(id, default) isolate(input[[id]]) %||% default
+    cols <- list(column(3, numericInput(
+      "draw_label_size", "label size", value = keep("draw_label_size", 6),
+      min = 4, max = 14, step = 1)))
+    if (methods::is(b, "technology")) {
+      cols <- c(cols, list(
+        column(3, selectInput("draw_brackets", "brackets",
+                              choices = c("rounded", "bars", "flow"),
+                              selected = keep("draw_brackets", "rounded"))),
+        column(3, div(style = "margin-top: 25px;",
+                      checkboxInput("draw_icons", "flame icon",
+                                    value = keep("draw_icons", TRUE))))))
+    }
+    if (methods::is(b, "trade") && nrow(b@routes) > 0) {
+      rts <- paste(b@routes$src, "->", b@routes$dst)
+      nodes <- unique(c(as.character(b@routes$src),
+                        as.character(b@routes$dst)))
+      ch <- c(stats::setNames(paste0("r", seq_along(rts)), rts),
+              stats::setNames(paste0("n", nodes), paste("region", nodes)))
+      cur <- keep("draw_route", "r1")
+      if (!cur %in% ch) cur <- "r1"
+      cols <- c(cols, list(column(4, selectInput(
+        "draw_route", "route / region", choices = ch, selected = cur))))
+    }
+    if (length(d$clusters) > 1) {
+      cols <- c(cols, list(column(3, selectInput(
+        "draw_cluster_style", "clusters",
+        choices = c("rail", "deck", "none"),
+        selected = keep("draw_cluster_style", "rail")))))
+    }
+    do.call(fluidRow, cols)
+  })
+  draw_args <- function(b) {
+    sel <- draw_sel()
+    a <- list(vintage = sel$vintage, cluster = sel$cluster)
+    ls <- suppressWarnings(as.numeric(input$draw_label_size))
+    if (length(ls) == 1 && is.finite(ls) && ls > 0) a$label_size <- ls
+    if (methods::is(b, "technology")) {
+      if (!is.null(input$draw_brackets)) a$brackets <- input$draw_brackets
+      if (!is.null(input$draw_icons)) a$icons <- isTRUE(input$draw_icons)
+    }
+    rt <- input$draw_route
+    if (methods::is(b, "trade") && !is.null(rt)) {
+      if (startsWith(rt, "n")) {
+        a$node <- substring(rt, 2)
+      } else {
+        i <- suppressWarnings(as.integer(substring(rt, 2)))
+        if (!is.na(i) && i >= 1 && i <= nrow(b@routes)) a$route <- i
+      }
+    }
+    if (!is.null(input$draw_cluster_style) && !is.null(sel$cluster)) {
+      a$cluster_style <- input$draw_cluster_style
+    }
+    a
+  }
   output$schematic <- renderPlot({
     b <- built()
     if (inherits(b, "error")) {
@@ -1322,12 +1393,11 @@ server <- function(input, output, session) {
       text(0.5, 0.5, paste("cannot draw:\n", conditionMessage(b)),
            col = "grey40")
     } else {
-      sel <- draw_sel()
       # draw() fans the non-selected vintages out as faded ghosts behind
       # the selected one; fall back to the plain figure if the variant
       # machinery rejects the selection mid-edit
       tryCatch(
-        energyRt::draw(b, vintage = sel$vintage, cluster = sel$cluster),
+        do.call(energyRt::draw, c(list(b), draw_args(b))),
         error = function(e) energyRt::draw(b))
     }
   })
