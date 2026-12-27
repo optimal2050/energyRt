@@ -181,3 +181,55 @@ test_that("print shows carriers in columns, subtotals and the sum", {
   # without its frames it is data
   expect_output(print(d[1:2, c("flow", "carrier", "value")]), "FossilGas")
 })
+
+test_that("autoplot draws the rows of the table by carrier", {
+  skip_if_not_installed("ggplot2")
+  b <- energy_balance(eb_scen(), year = 2020, unit = "GWh")
+  p <- autoplot(b)
+  expect_s3_class(p, "ggplot")
+  expect_equal(sum(p$data$value[p$data$carrier == "Natural gas"]), 0,
+               tolerance = 1e-6)
+  # from the top in the order of the table
+  expect_equal(rev(levels(p$data$row)),
+               c("Production", "Electricity plants", "Transmission losses",
+                 "Industry", "Not specified"))
+  # only the plants both take and give
+  dot <- function(p) Filter(function(l) inherits(l$geom, "GeomPoint"), p$layers)
+  expect_equal(as.character(dot(p)[[1]]$data$row), "Electricity plants")
+  expect_equal(dot(p)[[1]]$data$value,
+               sum(b$value[b$flow == "ElectricityPlants"]))
+  expect_length(dot(autoplot(b, total = FALSE)), 0)
+  # consumption without sectors is named as in the table
+  s <- autoplot(energy_balance(eb_scen(), year = 2020, unit = "GWh",
+                               proframe = "block"))
+  expect_true("Final consumption" %in% levels(s$data$row))
+  expect_error(autoplot(b[, c("flow", "carrier")]), "frames")
+})
+
+test_that("autoplot puts years beside each other, regions below", {
+  skip_if_not_installed("ggplot2")
+  f <- function(...) {
+    b <- energy_balance(eb_scen(), unit = "GWh", ...)
+    nrow(ggplot2::ggplot_build(autoplot(b))$layout$layout)
+  }
+  expect_equal(f(year = 2020), 1)
+  expect_equal(f(), 2)
+  expect_equal(f(region = c("A1", "A2")), 4)
+})
+
+test_that("autoplot takes the colours of the carriers", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("energypal")
+  fill <- function(p, k) {
+    p$scales$get_scales("fill")$palette(3)[[k]]
+  }
+  gas <- .carrier_match("FossilGas", "carriers")
+  b <- energy_balance(eb_scen(), year = 2020, unit = "GWh")
+  expect_equal(fill(autoplot(b), "Natural gas"), gas)
+  k <- energy_balance(eb_scen(), year = 2020, unit = "GWh", commframe = "comm")
+  expect_equal(fill(autoplot(k), "GAS"), gas)
+  expect_null(autoplot(b, palette = FALSE)$scales$get_scales("fill"))
+  # two commodities of one carrier are told apart
+  two <- .energy_balance_colours(c("G1", "G2"), rep("FossilGas", 2), "carriers")
+  expect_equal(length(unique(two)), 2)
+})

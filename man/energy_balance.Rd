@@ -3,6 +3,7 @@
 \name{energy_balance}
 \alias{energy_balance}
 \alias{print.energy_balance}
+\alias{autoplot.energy_balance}
 \title{Energy balance of a solved scenario}
 \usage{
 energy_balance(
@@ -18,10 +19,10 @@ energy_balance(
 )
 
 \method{print}{energy_balance}(x, digits = NULL, ...)
+
+\method{autoplot}{energy_balance}(object, palette = NULL, total = TRUE, ...)
 }
 \arguments{
-\item{object}{a solved \code{scenario}, or a list of them.}
-
 \item{year, region}{optional filters. Without \code{region} the balance is that of
 all regions together; each region given has a balance of its own. A region
 of a coarser level of the geoscale stands for all regions in it.}
@@ -41,12 +42,19 @@ as production of their carrier; see Details.}
 \item{wyear}{\code{"mean"} (default), the mean over the weather years of the
 scenario, or one weather year.}
 
-\item{x}{an \code{energy_balance}.}
+\item{x, object}{an \code{energy_balance}; for \code{energy_balance()} a solved
+\code{scenario}, or a list of them.}
 
 \item{digits}{number of decimals; by default four digits of the largest
 value.}
 
-\item{...}{passed to \code{print()} of a matrix.}
+\item{...}{passed to \code{print()} of a matrix; not used by \code{autoplot()}.}
+
+\item{palette}{the energypal palette of the carriers, by default
+\code{"carriers"} where energypal is installed; \code{FALSE} for the ggplot2 colours.}
+
+\item{total}{logical, mark the total of a row that both takes and gives
+energy with a dot.}
 }
 \value{
 A data.frame of class \code{energy_balance} with \code{scenario}, \code{region}
@@ -89,6 +97,10 @@ convert to. A commodity that cannot be converted can be left out by
 \code{print()} shows the table with the carriers in columns, one table per
 scenario, region and year, with subtotals of supply and of final
 consumption. The subtotals are not rows of the data.
+
+\code{autoplot()} draws the rows of the table as bars, the carriers in the
+colours of energypal. Years stand beside each other, scenarios and regions
+below.
 }
 \examples{
 \dontrun{
@@ -104,6 +116,8 @@ energy_balance(scen, year = 2030, unit = "PJ",
 # two scenarios as data
 b <- energy_balance(list(REF, CAP), unit = "PJ")
 as.data.frame(b)
+
+autoplot(b)
 }
 }
 \seealso{

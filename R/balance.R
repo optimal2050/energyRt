@@ -972,7 +972,10 @@ commodity_balance <- function(object, commodity, region = NULL, year = NULL,
 #' scenario, region and year, with subtotals of supply and of final
 #' consumption. The subtotals are not rows of the data.
 #'
-#' @param object a solved `scenario`, or a list of them.
+#' `autoplot()` draws the rows of the table as bars, the carriers in the
+#' colours of energypal. Years stand beside each other, scenarios and regions
+#' below.
+#'
 #' @param year,region optional filters. Without `region` the balance is that of
 #'   all regions together; each region given has a balance of its own. A region
 #'   of a coarser level of the geoscale stands for all regions in it.
@@ -1006,6 +1009,8 @@ commodity_balance <- function(object, commodity, region = NULL, year = NULL,
 #' # two scenarios as data
 #' b <- energy_balance(list(REF, CAP), unit = "PJ")
 #' as.data.frame(b)
+#'
+#' autoplot(b)
 #' }
 #' @seealso [commodity_balance()] for one commodity in the variables of the
 #'   model, [setProcessScale()] to move a process to another row.
@@ -1054,6 +1059,8 @@ energy_balance <- function(object, year = NULL, region = NULL, unit = NULL,
     })
     do.call(rbind, lb)
   })))
+  carriers <- unlist(lapply(one, `[[`, "carriers"))
+  carriers <- carriers[!duplicated(names(carriers))]
   out <- do.call(rbind, lapply(one, `[[`, "data"))
   names(out)[match(paste0(".f", seq_along(cols)), names(out))] <- cols
   rank <- c(list(match(out$scenario, nm)),
@@ -1064,7 +1071,8 @@ energy_balance <- function(object, year = NULL, region = NULL, unit = NULL,
   if (is.null(region)) out$region <- NULL
   rownames(out) <- NULL
   structure(out, class = c("energy_balance", "data.frame"),
-            frames = frames, members = members, labels = labels)
+            frames = frames, members = members, labels = labels,
+            carriers = carriers)
 }
 
 # The balance of one scenario: `data` with the frames in columns `.f1`, `.f2`,
@@ -1267,6 +1275,8 @@ energy_balance <- function(object, year = NULL, region = NULL, unit = NULL,
   pick <- function(l, f) l[l$frame == f, c("member", "label"), drop = FALSE]
   list(
     data = d,
+    carriers = c(stats::setNames(com$table$carrier, com$table$comm),
+                 stats::setNames(carriers, carriers)),
     order = c(
       lapply(proframe, function(f) ord(f, pro, switch(f,
         block = names(ptpl$process$block), flow = names(flows),
@@ -1377,20 +1387,12 @@ energy_balance <- function(object, year = NULL, region = NULL, unit = NULL,
   rbind(d, a, b)
 }
 
-#' @rdname energy_balance
-#' @param x an `energy_balance`.
-#' @param digits number of decimals; by default four digits of the largest
-#'   value.
-#' @param ... passed to `print()` of a matrix.
-#' @method print energy_balance
-#' @export
-print.energy_balance <- function(x, digits = NULL, ...) {
+# The readable names of the rows and columns of an energy balance: `row` and
+# `col` of each value, `cols` in the order of the scale, `block`, and `deep`
+# where the rows are parts of blocks.
+#' @noRd
+.energy_balance_text <- function(x) {
   fr <- attr(x, "frames", exact = TRUE)
-  need <- c(unlist(fr, use.names = FALSE), "value")
-  if (is.null(fr) || !all(need %in% names(x)) || !nrow(x)) {
-    print(as.data.frame(x), ...)
-    return(invisible(x))
-  }
   lb <- attr(x, "labels", exact = TRUE)
   read <- function(col) {
     v <- as.character(x[[col]])
@@ -1403,15 +1405,43 @@ print.energy_balance <- function(x, digits = NULL, ...) {
     m <- apply(m, 1L, function(v) paste(v[!is.na(v)], collapse = " / "))
     ifelse(nzchar(m), m, none)
   }
-  block <- if ("block" %in% fr$process) as.character(x$block) else
-    rep(NA_character_, nrow(x))
-  deep <- length(fr$process) > 1L && "block" %in% fr$process
-  row <- if (deep) text(setdiff(fr$process, "block"), read("block")) else
-    text(fr$process)
+  has <- "block" %in% fr$process
+  deep <- length(fr$process) > 1L && has
   col <- text(fr$commodity)
-  cols <- unique(col[do.call(order, lapply(fr$commodity, function(k) {
-    match(x[[k]], attr(x, "members", exact = TRUE)[[k]])
-  }))])
+  list(
+    row = if (deep) text(setdiff(fr$process, "block"), read("block")) else
+      text(fr$process),
+    col = col,
+    cols = unique(col[do.call(order, lapply(fr$commodity, function(k) {
+      match(x[[k]], attr(x, "members", exact = TRUE)[[k]])
+    }))]),
+    block = if (has) as.character(x$block) else rep(NA_character_, nrow(x)),
+    block_label = if (has) read("block"),
+    deep = deep)
+}
+
+#' @rdname energy_balance
+#' @param x,object an `energy_balance`; for `energy_balance()` a solved
+#'   `scenario`, or a list of them.
+#' @param digits number of decimals; by default four digits of the largest
+#'   value.
+#' @param ... passed to `print()` of a matrix; not used by `autoplot()`.
+#' @method print energy_balance
+#' @export
+print.energy_balance <- function(x, digits = NULL, ...) {
+  fr <- attr(x, "frames", exact = TRUE)
+  need <- c(unlist(fr, use.names = FALSE), "value")
+  if (is.null(fr) || !all(need %in% names(x)) || !nrow(x)) {
+    print(as.data.frame(x), ...)
+    return(invisible(x))
+  }
+  lb <- attr(x, "labels", exact = TRUE)
+  tx <- .energy_balance_text(x)
+  block <- tx$block
+  deep <- tx$deep
+  row <- tx$row
+  col <- tx$col
+  cols <- tx$cols
   if (is.null(digits)) {
     top <- max(abs(x$value))
     digits <- if (top > 0) min(6, max(0, 3 - floor(log10(top)))) else 0
@@ -1464,4 +1494,115 @@ print.energy_balance <- function(x, digits = NULL, ...) {
     print(out, quote = FALSE, right = TRUE, ...)
   }
   invisible(x)
+}
+
+# The colours of the columns of an energy balance: that of the member in an
+# energypal palette, for a commodity that of its carrier, in shades where
+# several commodities have the same.
+#' @noRd
+.energy_balance_colours <- function(member, carrier, palette) {
+  exact <- c("exact", "alias")
+  out <- .carrier_match(member, palette, accept = exact)
+  own <- !is.na(carrier)
+  out[own] <- .carrier_match(carrier[own], palette, accept = exact)
+  out[is.na(out)] <- "#8C8C8C"
+  for (b in unique(out[duplicated(out)])) {
+    i <- which(out == b)
+    out[i] <- energypal::energypal_gradient(b, n = length(i))
+  }
+  out
+}
+
+#' @rdname energy_balance
+#' @param palette the energypal palette of the carriers, by default
+#'   `"carriers"` where energypal is installed; `FALSE` for the ggplot2 colours.
+#' @param total logical, mark the total of a row that both takes and gives
+#'   energy with a dot.
+#' @exportS3Method ggplot2::autoplot
+autoplot.energy_balance <- function(object, palette = NULL, total = TRUE, ...) {
+  check_package("ggplot2")
+  fr <- attr(object, "frames", exact = TRUE)
+  if (is.null(fr) ||
+      !all(c(unlist(fr, use.names = FALSE), "value") %in% names(object))) {
+    stop("autoplot(): the energy balance has lost its frames; plot the result ",
+         "of energy_balance() or rows of it.", call. = FALSE)
+  }
+  if (!nrow(object)) {
+    .emit("No energy balance data available.")
+    return(invisible(NULL))
+  }
+  unit <- unique(object$unit)
+  if (length(unit) > 1L) {
+    stop("autoplot(): scenarios in different units: ",
+         paste(unit, collapse = ", "), ". Give `unit` to energy_balance().",
+         call. = FALSE)
+  }
+  tx <- .energy_balance_text(object)
+  row <- tx$row
+  if (tx$deep) {
+    # one row without a name of its own is the block
+    i <- object$block %in% "FinalConsumption"
+    if ("flow" %in% names(object) && any(i) &&
+        all(object$flow[i] %in% "NotSpecified") &&
+        length(unique(row[i])) == 1L) {
+      row[i] <- tx$block_label[i]
+    }
+  }
+  ord <- do.call(order, lapply(fr$process, function(k) {
+    match(object[[k]], attr(object, "members", exact = TRUE)[[k]])
+  }))
+  d <- data.frame(row = factor(row, rev(unique(row[ord]))),
+                  carrier = factor(tx$col, tx$cols), value = object$value)
+  # years beside each other, scenarios and regions below
+  d$year <- object$year
+  nm <- c("scenario", "region")
+  nm <- nm[vapply(nm, function(k) length(unique(object[[k]])) > 1L, NA)]
+  what <- do.call(paste, c(unname(lapply(nm, function(k) object[[k]])),
+                           sep = ", "))
+  d$panel <- if (length(nm)) factor(what, unique(what)) else ""
+  by <- c("panel", "year", "row")
+  d <- stats::aggregate(d["value"], d[c(by, "carrier")], sum)
+  net <- stats::aggregate(
+    list(value = d$value, mixed = d$value > 0, n = 1), d[by], sum)
+  net <- net[net$mixed > 0 & net$mixed < net$n, , drop = FALSE]
+
+  years <- length(unique(d$year)) > 1L
+  title <- c(if (!"scenario" %in% nm) unique(object$scenario),
+             if (!"region" %in% nm) unique(object$region),
+             if (!years) unique(object$year))
+  p <- ggplot2::ggplot(d, ggplot2::aes(x = .data$value, y = .data$row)) +
+    ggplot2::geom_col(ggplot2::aes(fill = .data$carrier), orientation = "y",
+                      width = 0.7, colour = "white", linewidth = 0.25,
+                      position = ggplot2::position_stack(reverse = TRUE)) +
+    ggplot2::geom_vline(xintercept = 0, colour = "grey30", linewidth = 0.3)
+  dots <- isTRUE(total) && nrow(net) > 0L
+  if (dots) {
+    p <- p + ggplot2::geom_point(data = net, shape = 21, size = 2.2,
+                                 fill = "grey10", colour = "white",
+                                 stroke = 0.6)
+  }
+  palette <- .default_process_palette(palette)
+  if (!is.null(palette)) {
+    check_package("energypal")
+    j <- match(tx$cols, tx$col)
+    m <- as.character(object[[utils::tail(fr$commodity, 1)]])[j]
+    own <- attr(object, "carriers", exact = TRUE)[m]
+    if (!identical(utils::tail(fr$commodity, 1), "comm")) own[] <- NA
+    p <- p + ggplot2::scale_fill_manual(values = stats::setNames(
+      .energy_balance_colours(m, unname(own), palette), tx$cols))
+  }
+  if (years && length(nm)) {
+    p <- p + ggplot2::facet_grid(ggplot2::vars(.data$panel),
+                                 ggplot2::vars(.data$year))
+  } else if (years) {
+    p <- p + ggplot2::facet_wrap(ggplot2::vars(.data$year), nrow = 1)
+  } else if (length(nm)) {
+    p <- p + ggplot2::facet_wrap(ggplot2::vars(.data$panel))
+  }
+  p + ggplot2::labs(
+    title = paste0("Energy balance: ", paste(title, collapse = ", ")),
+    x = if (is.na(unit)) "Energy" else unit, y = NULL, fill = NULL,
+    caption = paste0("Left of zero: energy taken; right: energy given",
+                     if (dots) ". Dot: total of the row")) +
+    theme_energyRt()
 }
