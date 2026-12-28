@@ -250,7 +250,7 @@ time_x_expansion <- expansion(mult = c(0, 0.06))
 calendar_x_expansion <- time_x_expansion
 p_cal <- autoplot(object = topia_calendar_sample) +
   labs(
-    title = "2b  Time: nested calendar and horizon",
+    title = "2b  Time: nested calendar and model horizon",
     subtitle = NULL,
     x = NULL
   ) +
@@ -291,8 +291,8 @@ p_time <- p_time + plot_layout(heights = time_heights)
 # wider than tall so the arrow labels have room; the empty rows above
 # and below each figure are cut off, and the bricks are stacked with heights
 # in proportion to what is left, so all four keep one scale and no row of the
-# column is spent on white. The titles are set smaller than the default so
-# the longest one fits the device.
+# column is spent on white. The titles and the labels are set smaller than the
+# default so the longest ones fit the device and the box.
 brick <- function(object) {
   image_file <- tempfile(fileext = ".png")
   ragg::agg_png(
@@ -305,7 +305,8 @@ brick <- function(object) {
   draw(
     object = object,
     process_name_fontsize = 10,
-    process_desc_fontsize = 7
+    process_desc_fontsize = 7,
+    label_size = 5
   )
   closed_device <- dev.off()
 
@@ -357,7 +358,7 @@ p_bricks <- wrap_plots(brick_panels, ncol = 1, heights = brick_rows)
 # `plot =` and not the panel: the bricks have no axes, so they take the rows
 # the neighbouring panels give to theirs
 p_bricks <- wrap_elements(plot = p_bricks) +
-  ggtitle("1  Declare reusable bricks")
+  ggtitle("1  Components: reusable objects")
 
 # Results. Processes are relabelled with keys that energypal's `processes`
 # palette resolves, baseload first; the display names go on the legend.
@@ -426,9 +427,9 @@ day_load <- p_day$layers[[2]]$data
 day_load$value <- day_load$value / days_in_year
 p_day$layers[[2]]$data <- day_load
 # 3b draws the LEVEL of the two stores in 2030, each over its own cycle: the
-# battery over the average day, the hydrogen store over the year, hour by
-# hour. `autoplot(type = "storage")` gives the in/out flows only;
-# the level is `vStorageLevel`, whose `base` column names the store a vintage
+# battery over the average day, the hydrogen store over the year, both split by
+# the time the energy is held. `autoplot(type = "storage")` gives the in/out flows
+# only; the level is `vStorageLevel`, whose `base` column names the store a vintage
 # belongs to.
 storage_level <- getData(
   object = TOPIA_README,
@@ -439,7 +440,7 @@ storage_level <- getData(
 # a store with no vintages has no base name: it is its own
 storage_level$base <- ifelse(
   test = is.na(storage_level$base),
-  yes = as.character(storage_level$stg),
+  yes = as.character(storage_level$process),
   no = as.character(storage_level$base)
 )
 storage_level <- aggregate(
@@ -473,19 +474,54 @@ level_of <- function(store) {
   out$value[is.na(out$value)] <- 0
   out
 }
-battery_level <- level_of(store = "STG_ELC")
-battery_level <- aggregate(
-  x = value ~ hour,
-  data = battery_level,
+# Both stores are split by the time the energy is held. The bands of
+# storage_duration() add up to the level; they are summed over the regions.
+band_width <- c(6L, 12L, 24L, 24L * c(3L, 7L, 14L, 30L, 90L))
+band_label <- c(
+  "< 6 h", "6-12 h", "12-24 h", "1-3 days", "3-7 days", "7-14 days",
+  "14-30 days", "30-90 days", "> 90 days"
+)
+band_of <- function(store) {
+  band <- storage_duration(
+    object = TOPIA_README,
+    width = band_width,
+    labels = band_label,
+    stg = store
+  )
+  band <- band[band$year == 2030, ]
+  band$duration <- as.character(band$duration)
+  band <- aggregate(
+    x = value ~ duration + timeslice,
+    data = band,
+    FUN = sum
+  )
+  band <- merge(
+    x = calendar_slice,
+    y = band,
+    by = "timeslice"
+  )
+  band$duration <- factor(
+    x = band$duration,
+    levels = band_label
+  )
+  if (abs(sum(band$value) / sum(level_of(store = store)$value) - 1) > 1e-6) {
+    stop("the duration bands do not add up to the level of ", store)
+  }
+  band
+}
+battery_band <- band_of(store = "STG_ELC")
+battery_band <- aggregate(
+  x = value ~ duration + hour,
+  data = battery_band,
   FUN = sum
 )
-battery_level$value <- battery_level$value / days_in_year
-hydrogen_level <- level_of(store = "STG_H2")
+battery_band$value <- battery_band$value / days_in_year
+hydrogen_band <- band_of(store = "STG_H2")
 # the days follow one another along the axis
 hours_per_day <- 24
-hydrogen_level$position <-
-  (hydrogen_level$day_index - 1) * hours_per_day + hydrogen_level$hour
-hydrogen_level <- hydrogen_level[order(hydrogen_level$position), ]
+hydrogen_band$position <-
+  (hydrogen_band$day_index - 1) * hours_per_day + hydrogen_band$hour
+hydrogen_band <- hydrogen_band[order(hydrogen_band$position), ]
 # Curtailed and unserved electricity. Wind and solar are drawn at their full
 # weather output, so what the balance leaves over -- everything given to it
 # less everything taken from it, in each region and hour -- is the curtailed
@@ -745,27 +781,29 @@ p_day$layers[[1]] <- geom_area(
   show.legend = day_area_legend
 )
 
-battery_color <- energypal::energypal_colors(
-  sources = "battery",
-  palette = energy_palette
+# one palette for both stores, darker the longer the energy is held; the
+# legend stands beside the hydrogen store
+band_scale <- scale_fill_viridis_d(
+  option = "D",
+  direction = -1,
+  drop = FALSE,
+  name = "Time held"
 )
-battery_color <- unname(battery_color)
-hydrogen_color <- energypal::energypal_colors(
-  sources = "hydrogen",
-  palette = energy_palette
-)
-hydrogen_color <- unname(hydrogen_color)
+# the longest band at the bottom: it is the floor the shorter ones stand on
+band_position <- position_stack(reverse = FALSE)
 battery_mapping <- aes(
   x = hour,
-  y = value
+  y = value,
+  fill = duration
 )
 storage_hour_breaks <- c(0, 6, 12, 18)
 storage_x_expansion <- expansion(mult = c(0, 0))
 p_battery <- ggplot(
-  data = battery_level,
+  data = battery_band,
   mapping = battery_mapping
 ) +
-  geom_area(fill = battery_color) +
+  geom_area(position = band_position) +
+  band_scale +
   scale_x_continuous(
     breaks = storage_hour_breaks,
     expand = storage_x_expansion
@@ -782,31 +820,34 @@ p_battery <- ggplot(
 
 hydrogen_mapping <- aes(
   x = position,
-  y = value
+  y = value,
+  fill = duration
 )
 # a tick in the middle of each month, a dotted line where one ends
 month_middle <- tapply(
-  X = hydrogen_level$position,
-  INDEX = hydrogen_level$month,
+  X = hydrogen_band$position,
+  INDEX = hydrogen_band$month,
   FUN = mean
 )
 month_end <- tapply(
-  X = hydrogen_level$position,
-  INDEX = hydrogen_level$month,
+  X = hydrogen_band$position,
+  INDEX = hydrogen_band$month,
   FUN = max
 )
 month_edges <- month_end[-length(month_end)]
 month_labels <- substr(month.abb[as.integer(names(month_middle))], 1, 1)
 p_hydrogen <- ggplot(
-  data = hydrogen_level,
+  data = hydrogen_band,
   mapping = hydrogen_mapping
 ) +
-  geom_area(fill = hydrogen_color) +
+  # the month separators first, so the areas cover them
   geom_vline(
     xintercept = month_edges,
     colour = "grey70",
     linetype = "dotted"
   ) +
+  geom_area(position = band_position) +
+  band_scale +
   scale_x_continuous(
     breaks = month_middle,
     labels = month_labels,
@@ -815,12 +856,17 @@ p_hydrogen <- ggplot(
   labs(
     # an empty title keeps the two subtitles on one line
     title = " ",
-    subtitle = "hydrogen store · the year, hour by hour",
+    subtitle = "hydrogen · full year, hour by hour",
     x = "month",
     y = NULL
   ) +
+  guides(fill = guide_legend(ncol = 1)) +
   theme_energyRt() +
-  theme(legend.position = "none")
+  # the separators are the only vertical lines of the panel
+  theme(
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor.x = element_blank()
+  )
 
 storage_widths <- c(1, 1.5)
 p_storage <- p_battery | p_hydrogen
