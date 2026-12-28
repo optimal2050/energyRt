@@ -189,7 +189,8 @@ A figure with a schematic representation of the export process.
 A figure with a schematic representation of the import process.
 
 For a commodity, a circle with its unit, \code{timeframe}, \code{geoframe} and
-\code{limtype}. The commodities it adds up (\verb{@agg}) are small circles on the
+\code{limtype}, in another color for an aggregate. The commodities it adds up
+(\verb{@agg}) are small circles on the
 left with their weights: no arrow, as nothing is taken from them. Its
 emissions (\verb{@emis}) leave on the right with the combustion mark, as they arise
 when it is burnt. The factor is under each arrow.

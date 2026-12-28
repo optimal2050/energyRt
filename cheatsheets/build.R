@@ -207,6 +207,8 @@ html_esc <- function(x) {
   x <- gsub("<", "&lt;", x, fixed = TRUE)
   gsub(">", "&gt;", x, fixed = TRUE)
 }
+# text of an attribute: a quote would end it
+attr_esc <- function(x) gsub("\"", "&quot;", html_esc(x), fixed = TRUE)
 md_html <- function(x) {
   if (is.null(x) || !length(x)) return("")
   paste(vapply(tokens(x), function(t) {
@@ -313,13 +315,17 @@ item_text <- function(it, where) {
        html = paste0("<p>", md_html(it$text), "</p>"))
 }
 
-# `side:` lists of items set side by side, in columns of equal width.
+# `side:` lists of items set side by side, in columns of equal width or in the
+# proportions of `widths:`.
 item_side <- function(it, where) {
   cols <- lapply(it$side, function(cl) lapply(cl, resolve_item, where = where))
   cell <- function(k) vapply(cols, function(cl) paste(vapply(cl, `[[`, "", k), collapse = "\n"), "")
-  list(typ = sprintf("#grid(columns: (%s), column-gutter: 4mm, %s)", paste(rep("1fr", length(cols)), collapse = ", "),
+  w <- if (is.null(it$widths)) rep(1, length(cols)) else unlist(it$widths)
+  if (length(w) != length(cols)) stop(where, ": `widths` needs one number per column", call. = FALSE)
+  list(typ = sprintf("#grid(columns: (%s), column-gutter: 4mm, %s)", paste0(w, "fr", collapse = ", "),
                      paste0("[", cell("typ"), "]", collapse = ", ")),
-       html = sprintf("<div class=\"gallery\" style=\"--gc:%d\">%s</div>", length(cols),
+       html = sprintf("<div class=\"gallery\" style=\"--gc:%d%s\">%s</div>", length(cols),
+                      if (is.null(it$widths)) "" else paste0(";--gt:", paste0("minmax(0,", w, "fr)", collapse = " ")),
                       paste0("<div>", cell("html"), "</div>", collapse = "")))
 }
 
@@ -456,12 +462,19 @@ item_figure <- function(it, where) {
   png <- file.path(build_dir, "fig", paste0(base, ".png"))
   w <- if (is.null(it$w)) 7 else it$w
   h <- if (is.null(it$h)) 4.5 else it$h
-  ragg::agg_png(png, width = w, height = h, units = "in", res = 300, background = "white")
+  # `across: <n>`: the n drawings of the code side by side, each on a canvas of
+  # `w` by `h`
+  n <- if (is.null(it$across)) 1L else as.integer(it$across)
+  pages <- if (n > 1) file.path(build_dir, "fig", sprintf("%s-%d.png", base, seq_len(n))) else png
+  unlink(pages)
+  ragg::agg_png(if (n > 1) file.path(build_dir, "fig", paste0(base, "-%d.png")) else png, width = w, height = h, units = "in", res = 300, background = "white")
   tryCatch({
     val <- run_code(it$figure, where)
     if (inherits(val, "ggplot")) print(val)   # autoplot() returns, it does not draw
   }, finally = grDevices::dev.off())
-  raw <- magick::image_read(png)
+  if (!all(file.exists(pages))) stop(where, ": `across: ", n, "` needs ", n, " drawings", call. = FALSE)
+  raw <- magick::image_append(magick::image_read(pages))
+  if (n > 1) unlink(pages)
   img <- magick::image_trim(raw, fuzz = 2)
   # draw() reports its own errors and returns, leaving a blank device: a
   # figure that trims to almost nothing failed.
@@ -488,7 +501,7 @@ item_figure <- function(it, where) {
   res <- list(typ = sprintf("#fig(%s, width: %s, height: %s, call: %s, caption: %s)",
                             typ_str(paste0("fig/", base, ".png")), width, height,
                             if (is.null(call_txt)) "none" else typ_str(call_txt), cap),
-              html = paste0("<figure><img alt=\"", html_esc(if (is.null(it$alt)) it$figure else it$alt),
+              html = paste0("<figure><img alt=\"", attr_esc(if (is.null(it$alt)) it$figure else it$alt),
                             "\" src=\"data:image/png;base64,", b64, "\">",
                             if (!is.null(call_txt)) paste0("<pre class=\"call\"><code class=\"r\">",
                                                            html_esc(call_txt), "</code></pre>") else "",
@@ -506,8 +519,23 @@ item_figure <- function(it, where) {
       res$html <- paste0(res$html, "<p>", md_html(it$lead), "</p>")
     }
     res$typ <- paste0(res$typ, "\n", sprintf("#codeblk(%s, note: %s)", typ_str(code), note))
-    res$html <- paste0(res$html, "<pre><code class=\"r\">", html_esc(code), "</code></pre>",
-                       if (!is.null(it$note)) paste0("<div class=\"cnote\">", md_html(it$note), "</div>") else "")
+    code_html <- paste0("<pre><code class=\"r\">", html_esc(code), "</code></pre>",
+                        if (!is.null(it$note)) paste0("<div class=\"cnote\">", md_html(it$note), "</div>") else "")
+    # `beside: <share>`: the code, under the caption, on the right of the
+    # figure, which takes this share of the width
+    if (!is.null(it$beside)) {
+      cap_t <- if (is.null(it$caption)) "" else sprintf("#para(%s)\n", md_typ(it$caption))
+      cap_h <- if (is.null(it$caption)) "" else paste0("<p>", md_html(it$caption), "</p>")
+      res$typ <- sprintf("#grid(columns: (%sfr, %sfr), column-gutter: 3pt, [#fig(%s, width: 100%%, height: %s, call: none, caption: none)], [%s#codeblk(%s, note: %s)])",
+                         it$beside, 1 - it$beside, typ_str(paste0("fig/", base, ".png")), height,
+                         cap_t, typ_str(code), note)
+      res$html <- sprintf("<div style=\"display:grid;grid-template-columns:minmax(0,%sfr) minmax(0,%sfr);gap:4px\"><figure><img alt=\"%s\" src=\"data:image/png;base64,%s\"></figure><div>%s%s</div></div>",
+                          it$beside, 1 - it$beside, attr_esc(if (is.null(it$alt)) it$figure else it$alt),
+                          b64, cap_h, code_html)
+    } else {
+      # one cell of a gallery
+      res$html <- paste0("<div class=\"figcode\">", res$html, code_html, "</div>")
+    }
   }
   res
 }
@@ -525,7 +553,7 @@ item_image <- function(it, where) {
   cap <- if (is.null(it$caption)) "none" else md_typ(it$caption)
   list(typ = sprintf("#fig(%s, width: %s, height: %s, call: none, caption: %s)",
                      typ_str(paste0("fig/", basename(src))), width, height, cap),
-       html = paste0("<figure><img alt=\"", html_esc(if (is.null(it$alt)) it$image else it$alt),
+       html = paste0("<figure><img alt=\"", attr_esc(if (is.null(it$alt)) it$image else it$alt),
                      "\" src=\"data:", mime, ";base64,", base64enc::base64encode(src), "\">",
                      if (!is.null(it$caption)) paste0("<figcaption>", md_html(it$caption), "</figcaption>") else "",
                      "</figure>"))
@@ -571,7 +599,9 @@ item_gallery <- function(it, where) {
   w <- vapply(it$gallery, function(f) {
     as.numeric(if (!is.null(f$w)) f$w else if (!is.null(it$w)) it$w else 7)
   }, numeric(1))
-  equal <- isTRUE(it$equal_scale) && length(w) == ncol
+  # `widths:` sets the proportions of the columns directly
+  if (!is.null(it$widths)) w <- unlist(it$widths)
+  equal <- (isTRUE(it$equal_scale) || !is.null(it$widths)) && length(w) == ncol
   cols <- if (equal) paste0("(", paste0(w, "fr", collapse = ", "), ")") else ncol
   grid_css <- if (equal) {
     paste0(";--gt:", paste0("minmax(0,", w, "fr)", collapse = " "))
@@ -1097,6 +1127,8 @@ build_sheet <- function(spec_file) {
             if (is.null(spec$base)) "6.8" else format(spec$base),
             see_also_typ(see)),
     band_t,
+    # `panels_on_new_page: true`: the bands keep the first page
+    if (isTRUE(spec$panels_on_new_page)) "#pagebreak()",
     vapply(flow, `[[`, "", "typ")
   )
   typ_file <- file.path(build_dir, paste0(current_sheet, ".typ"))

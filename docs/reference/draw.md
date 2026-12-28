@@ -216,10 +216,11 @@ A figure with a schematic representation of the export process.
 A figure with a schematic representation of the import process.
 
 For a commodity, a circle with its unit, `timeframe`, `geoframe` and
-`limtype`. The commodities it adds up (`@agg`) are small circles on the
-left with their weights: no arrow, as nothing is taken from them. Its
-emissions (`@emis`) leave on the right with the combustion mark, as they
-arise when it is burnt. The factor is under each arrow.
+`limtype`, in another color for an aggregate. The commodities it adds up
+(`@agg`) are small circles on the left with their weights: no arrow, as
+nothing is taken from them. Its emissions (`@emis`) leave on the right
+with the combustion mark, as they arise when it is burnt. The factor is
+under each arrow.
 
 For a weather, a rectangle pointed on the right with its unit,
 `timeframe`, `geoframe`, the range of `wval`, and the regions, weather

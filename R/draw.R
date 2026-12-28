@@ -2967,6 +2967,10 @@ setMethod("draw", "trade", draw.trade)
   invisible(NULL)
 }
 
+# fill and border of a commodity and of an aggregate (`@agg`)
+.draw_comm_col <- list(comm = c(fill = "#FEF5E7", border = "#B9770E"),
+                       agg = c(fill = "#F4ECF7", border = "#7D3C98"))
+
 # One commodity (one tier of it): a circle with its basic parameters, the
 # commodities it adds up as small circles on the left, its emissions leaving
 # on the right.
@@ -2975,7 +2979,7 @@ setMethod("draw", "trade", draw.trade)
                                 box_width = .draw_geom$commodity[["w"]],
                                 box_height = .draw_geom$commodity[["h"]],
                                 arrow_length = 0.175,
-                                box_fill = "#E8F6F3", box_border = "#117A65",
+                                box_fill = NULL, box_border = NULL,
                                 box_lwd = 3,
                                 process_name_fontsize = 14,
                                 process_desc_fontsize = 10,
@@ -2989,6 +2993,11 @@ setMethod("draw", "trade", draw.trade)
   h <- grid::convertHeight(grid::unit(1, "npc"), "in", valueOnly = TRUE)
   # the largest circle within the box
   r <- min(box_width * w, box_height * h) / 2
+  # an aggregate has its own colours, its members those of a commodity
+  col <- .draw_comm_col[[if (nrow(object@agg)) "agg" else "comm"]]
+  member <- .draw_comm_col$comm
+  if (!is.null(box_fill)) col[["fill"]] <- member[["fill"]] <- box_fill
+  if (!is.null(box_border)) col[["border"]] <- member[["border"]] <- box_border
 
   # heights (inches from the centre) at which `n` flows meet the circle
   dy_of <- function(n) {
@@ -3025,13 +3034,14 @@ setMethod("draw", "trade", draw.trade)
     }
   }
   .draw_members(.draw_comm_factors(object@agg, "agg", "right"), r, w, h,
-                fill = box_fill, col = box_border, lwd = box_lwd / 2,
+                fill = member[["fill"]], col = member[["border"]], lwd = box_lwd / 2,
                 fontsize = label_size)
   emis <- .draw_comm_factors(object@emis, "emis", "left")
   arrows(emis, 1, arrow_emis_color, lty = "22", mark = .draw_flame_in / w)
 
   grid::grid.circle(r = grid::unit(r, "in"),
-                    gp = grid::gpar(fill = box_fill, col = box_border, lwd = box_lwd))
+                    gp = grid::gpar(fill = col[["fill"]], col = col[["border"]],
+                                    lwd = box_lwd))
   # `@emis` is emitted when the commodity is burnt: the combustion mark sits
   # where each emission leaves the border
   for (y in dy_of(NROW(emis))) {
@@ -3139,7 +3149,7 @@ setMethod("draw", "trade", draw.trade)
   if (length(txt)) {
     grid::grid.text(paste(txt, collapse = "\n"), x = l + pad, just = "left",
                     gp = grid::gpar(fontsize = label_size, lineheight = 1.2,
-                                    fontface = "bold", col = box_border))
+                                    fontface = "bold", col = "black"))
   }
   invisible(NULL)
 }
@@ -3157,7 +3167,8 @@ draw.commodity <- function(object, ..., cluster = NULL,
 }
 #' @return
 #' For a commodity, a circle with its unit, `timeframe`, `geoframe` and
-#' `limtype`. The commodities it adds up (`@agg`) are small circles on the
+#' `limtype`, in another color for an aggregate. The commodities it adds up
+#' (`@agg`) are small circles on the
 #' left with their weights: no arrow, as nothing is taken from them. Its
 #' emissions (`@emis`) leave on the right with the combustion mark, as they arise
 #' when it is burnt. The factor is under each arrow.

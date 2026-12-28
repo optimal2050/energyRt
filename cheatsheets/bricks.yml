@@ -1,15 +1,17 @@
 # Sheet 1: the model bricks -- commodities, weather, processes, policies,
-# containers. Bands: the dimensions, the data bricks drawn, the seven processes
-# drawn with their code. Then one short panel per brick (constructor + key
-# slots, by name only); the slot tables live on the class sheets.
-# Code lines: <= 44 characters in the second band; under a drawing <= 23 for a
-# figure of `w` 1.95, 29 for 2.6, 28 for 2.4, 33 for 2.9; <= 42 in a column.
+# containers. Page 1, bands: the dimensions, the data bricks and the seven
+# processes drawn with their code. Page 2, panels: how they make a model. The
+# slots of a brick are on its class sheet.
+# Code lines: <= 36, 26, 26 characters under the commodities, 38 and 30 under
+# the weather, 21 to 24 and 30, 27, 27 beside the processes, 54 in a column.
 title: Model bricks
 subtitle: 'Commodities, weather factors, processes, policies and containers -- what each brick is, how its data are written, and how the commodity balance ties them together'
 accent: '#1F618D'
 pages: 2
 names_only: true
-base: 7.8
+base: 8.5
+columns: 3
+panels_on_new_page: true
 
 setup: |
   # box and arrows of each class, as shares of its canvas: the boxes of the
@@ -22,7 +24,8 @@ setup: |
     args <- if (!inherits(object, "weather")) list(arrow_length = g[2])
     do.call(energyRt::draw, c(list(object, ..., area = "fill", box_width = g[1],
       box_height = 0.68, box_lwd = 2, process_name_fontsize = 9.5,
-      process_desc_fontsize = 6.5, label_size = 6), args))
+      process_desc_fontsize = if (inherits(object, "commodity")) 5.3 else 6.5,
+      label_size = 6), args))
   }
 
 bands:
@@ -36,45 +39,100 @@ bands:
               - ['set by', '`newModel(region = )`', '`newHorizon()`', '`newCalendar()`', '`newModel(wyear = )`', 'slot `vintage`', 'slot `cluster`', '`newCommodity()`']
               - ['see also', '*Spatial resolution*', '*Time resolution*', '*Time resolution*', '*Weather factors*', '*Vintages & clusters*', '*Vintages & clusters*', '*Commodity*']
             columns: '(auto, 1.2fr, 1fr, 1.1fr, 1fr, 1.1fr, 1.15fr, 1.1fr)'
-  - panels:
-      - title: Commodities and weather factors
+  - widths: ['1.31fr', '1fr']
+    panels:
+      - title: Commodities
         items:
-          - side:
-              - - code: |
-                    GAS <- newCommodity("GAS", unit = "GWh",
-                      timeframe = "ANNUAL", # balanced per year
-                      emis = data.frame(comm = "CO2",
-                                        emis = 0.2)) # kt/GWh
-                    ELC <- newCommodity("ELC", unit = "GWh",
-                      timeframe = "HOUR")
-                    CO2 <- newCommodity("CO2", unit = "kt",
-                      timeframe = "ANNUAL")
-                - text: 'A **commodity** is what flows: a fuel, electricity, an emission. Each has its own balance.'
-              - - gallery:
-                    - figure: draw(GAS)
-                    - figure: draw(ELC)
-                  ncol: 2
-                  w: 1.95
-                  h: 1.6
-                  trim: false
-                  show_call: true
-              - - code: |
-                    tsl <- en_calendars$s4_h24@timeframes$HOUR
-                    h <- as.integer(sub(".*_h", "", tsl))
-                    WSOL <- newWeather("WSOL",
-                      timeframe = "HOUR",
-                      region = c("R1", "R2"),
-                      weather = data.frame(
-                        wyear = 2025,       # observed in
-                        timeslice = tsl,
-                        wval = round(pmax(0,
-                          -cos(h * pi / 12)), 3)))
-                - text: 'A **weather factor** is a series, not a flow: it scales a bound of the processes that name it.'
-              - - figure: draw(WSOL)
-                  w: 3.9
-                  h: 1.6
-                  trim: false
-                  show_call: true
+          - text: 'A **commodity** is what flows: a fuel, electricity, an emission. Each has its own balance. An **aggregate** (`agg`) adds up others.'
+          - gallery:
+              - figure: |
+                  CO2 <- newCommodity("CO2",
+                    unit = "kt", timeframe = "ANNUAL")
+
+                  CH4 <- newCommodity("CH4",
+                    unit = "kt", timeframe = "ANNUAL")
+
+                  N2O <- newCommodity("N2O",
+                    unit = "kt", timeframe = "ANNUAL")
+
+                  draw(CO2)
+                  draw(N2O)
+                w: 1.95
+                across: 2
+                show_code: true
+                show_draw: true
+              - figure: |
+                  GHG <- newCommodity("GHG",
+                    unit = "kt", # CO2-eq
+                    timeframe = "ANNUAL",
+                    agg = data.frame(
+                      comm = c("CO2",
+                        "CH4", "N2O"),
+                      agg = c(1, 28, 265)))
+
+                  draw(GHG)
+                w: 2.5
+                show_code: true
+                show_draw: true
+              - figure: |
+                  ELC <- newCommodity("ELC",
+                    unit = "GWh",
+                    timeframe = "HOUR")
+
+                  GAS <- newCommodity("GAS",
+                    unit = "GWh",
+                    timeframe = "ANNUAL",
+                    emis = data.frame(
+                      comm = "CO2",
+                      emis = 0.2)) # kt/GWh
+
+                  draw(GAS)
+                w: 2.4
+                show_code: true
+                show_draw: true
+            ncol: 3
+            widths: [270, 198, 198]
+            h: 1.6
+            height: 70pt
+            trim: false
+      - title: Weather factors
+        items:
+          - text: 'A **weather factor** is a series that scales a bound of the processes naming it.'
+          - gallery:
+              - figure: |
+                  WSOL <- newWeather("WSOL",
+                    timeframe = "HOUR",
+                    weather = subset(
+                      topia$weather$d365_h24_1dps,
+                      resource == "WSOL" &
+                      cluster == "FL" & wyear == 2025 &
+                      region %in% c("R02", "R03"),
+                      c(region, wyear, timeslice, wval)))
+
+                  draw(WSOL)
+                w: 2.6
+                show_code: true
+                show_draw: true
+              - figure: |
+                  ESOL <- newTechnology("ESOL",
+                    output = list(comm = "ELC"),
+                    weather = list(
+                      weather = "WSOL",
+                      waf.fx = 1), # x wval
+                    af = list(af.fx = 1),
+                    cap2act = 8760,
+                    invcost = 600,
+                    olife = 25)
+
+                  draw(ESOL)
+                w: 2.6
+                show_code: true
+                show_draw: true
+            ncol: 2
+            widths: [280, 224]
+            h: 1.6
+            height: 70pt
+            trim: false
   - panels:
       - title: Processes
         items:
@@ -82,30 +140,70 @@ bands:
           - gallery:
               - figure: |
                   SUP_GAS <- newSupply(
-                    "SUP_GAS",
+                    name = "SUP_GAS",
                     commodity = "GAS",
                     supply = list(
                       # GWh a year
                       ava.up = 5e4,
                       # MEUR/GWh
                       cost = 0.03))
+
                   draw(SUP_GAS)
                 w: 1.95
                 show_code: true
                 show_draw: true
                 caption: '**supply**: a resource, its cost'
+                beside: 0.44
               - figure: |
                   IMP_GAS <- newImport(
-                    "IMP_GAS",
+                    name = "IMP_GAS",
                     commodity = "GAS",
                     import = list(
                       # MEUR/GWh
                       price = 0.05))
+
                   draw(IMP_GAS)
                 w: 1.95
                 show_code: true
                 show_draw: true
-                caption: '**import**: bought outside'
+                caption: '**import**: from the Rest of the World'
+                beside: 0.4
+              - figure: |
+                  EXP_ELC <- newExport(
+                    name = "EXP_ELC",
+                    commodity = "ELC",
+                    export = list(
+                      # GWh a timeslice
+                      exp.up = 1,
+                      # MEUR/GWh
+                      price = 0.04))
+
+                  draw(EXP_ELC)
+                w: 1.95
+                show_code: true
+                show_draw: true
+                caption: '**export**: to the RoW'
+                beside: 0.425
+              - figure: |
+                  DEM_ELC <- newDemand(
+                    name = "DEM_ELC",
+                    commodity = "ELC",
+                    demand = list(
+                      year = c(2025, 2050),
+                      # GWh a timeslice
+                      demand = c(10, 18)))
+
+                  draw(DEM_ELC)
+                w: 1.95
+                show_code: true
+                show_draw: true
+                caption: '**demand**: to be met'
+                beside: 0.387
+            ncol: 4
+            widths: [291, 314, 291, 319]
+            h: 1.6
+            trim: false
+          - gallery:
               - figure: |
                   EGAS <- newTechnology("EGAS",
                     input = list(comm = "GAS",
@@ -116,229 +214,56 @@ bands:
                     cap2act = 8760, # GWh/GW
                     invcost = 900,  # MEUR/GW
                     olife = 30)     # years
+
                   draw(EGAS, GAS)
                 w: 2.9
                 show_code: true
                 show_draw: true
-                caption: '**technology**: converts; flame: a burnt input'
+                caption: '**technology**: converts'
+                beside: 0.49
               - figure: |
                   STG_BTR <- newStorage(
-                    "STG_BTR",
+                    name = "STG_BTR",
                     commodity = "ELC",
                     seff = data.frame(
                       inp.eff = 0.95,
                       out.eff = 0.95),
                     duration = 4, # hours
                     inp2out = 1,
-                    # MEUR/GW
-                    invcost = list(
+                    invcost = list( # MEUR/GW
                       out.invcost = 600))
+
                   draw(STG_BTR)
                 w: 2.6
                 show_code: true
                 show_draw: true
                 caption: '**storage**: shifts in time'
+                beside: 0.48
               - figure: |
                   TBD_ELC <- newTrade(
-                    "TBD_ELC",
+                    name = "TBD_ELC",
                     commodity = "ELC",
                     routes = data.frame(
-                      src = c("R1", "R2"),
-                      dst = c("R2", "R1")),
+                      src = c("R02", "R03"),
+                      dst = c("R03", "R02")),
                     trade = data.frame(
-                      src = c("R1", "R2"),
-                      dst = c("R2", "R1"),
+                      src = c("R02", "R03"),
+                      dst = c("R03", "R02"),
                       teff = 0.97)) # share
+
                   draw(TBD_ELC, route = 1)
                 w: 2.4
                 show_code: true
                 show_draw: true
                 caption: '**trade**: shifts in space'
-              - figure: |
-                  EXP_ELC <- newExport(
-                    "EXP_ELC",
-                    commodity = "ELC",
-                    export = list(
-                      # GWh a timeslice
-                      exp.up = 1,
-                      # MEUR/GWh
-                      price = 0.04))
-                  draw(EXP_ELC)
-                w: 1.95
-                show_code: true
-                show_draw: true
-                caption: '**export**: sold outside'
-              - figure: |
-                  DEM_ELC <- newDemand(
-                    "DEM_ELC",
-                    commodity = "ELC",
-                    demand = list(
-                      year = c(2025,
-                               2050),
-                      # GWh a timeslice
-                      demand = c(10,
-                                 18)))
-                  draw(DEM_ELC)
-                w: 1.95
-                show_code: true
-                show_draw: true
-                caption: '**demand**: to be met'
-            ncol: 7
+                beside: 0.46
+            ncol: 3
+            widths: [450, 392, 372]
             h: 1.6
-            equal_scale: true
             trim: false
-          - text: 'Names: an object is named as its `name`; `SUP_`, `IMP_`, `STG_`, `TRD_`/`TBD_`, `EXP_`, `DEM_` + commodity, power plants `E` + fuel. More in `draw()`: `vintage =`, `cluster =` pick a variant; `icons = FALSE` a filled circle for the flame; `node =` one region of a trade.'
+          - text: 'Names: an object is named as its `name`; `SUP_`, `IMP_`, `STG_`, `TRD_`/`TBD_`, `EXP_`, `DEM_` + commodity, power plants `E` + fuel. More in `draw()`: `vintage =`, `cluster =` pick a variant; `node =` one region of a trade.'
 
 panels:
-  - title: Commodity
-    items:
-      - fn: newCommodity
-        args: [name, desc, unit, timeframe, geoframe, limtype, emis]
-        note: ''
-      - slot: timeframe
-        class: commodity
-        short: 'calendar level of the balance (finest)'
-      - slot: geoframe
-        class: commodity
-        short: 'region level of the balance (finest)'
-      - slot: limtype
-        class: commodity
-        short: '`LO` (default), `UP`, `FX`, `FREE`'
-      - slot: emis
-        class: commodity
-        only: true
-        short: 'emitted when burnt: `comm`, `emis` per unit'
-      - text: 'Every slot, aggregates, tiers: *Commodity*.'
-
-  - title: Supply
-    items:
-      - fn: newSupply
-        args: [name, commodity, unit, supply, reserve, weather, region]
-        note: ''
-      - slot: supply
-        class: supply
-        only: true
-        short: 'flow bounds `ava.lo/up/fx`, in commodity units per timeslice, and `cost` per unit'
-      - slot: reserve
-        class: supply
-        only: true
-        short: '`res.lo/up/fx`: the total extracted over the horizon'
-      - slot: weather
-        class: supply
-        only: true
-        short: 'a weather series scaling `ava.*` (`wava.*`)'
-      - text: 'Every slot, price curves: *Supply & demand*.'
-
-  - title: Demand
-    items:
-      - fn: newDemand
-        args: [name, commodity, unit, demand, region]
-        note: ''
-      - slot: demand
-        class: demand
-        only: true
-        short: 'the amount to deliver (`demand`), in commodity units per region, year and timeslice'
-      - text: 'Every slot, recipes: *Supply & demand*.'
-
-  - title: Import, export
-    items:
-      - fn: newImport
-        args: [name, commodity, import]
-        note: ''
-      - fn: newExport
-        args: [name, commodity, export]
-        note: ''
-      - slot: import
-        class: import
-        only: true
-        short: 'from outside the model: bounds `imp.lo/up/fx`, `price` paid per unit'
-      - slot: export
-        class: export
-        only: true
-        short: 'to outside: bounds `exp.lo/up/fx`, `price` earned per unit'
-      - text: 'The rest of the world: *Trade*.'
-
-  - title: Technology
-    items:
-      - fn: newTechnology
-        args: [name, input, output, ceff, af, cap2act, invcost, olife]
-        note: ''
-      - slot: input
-        class: technology
-        only: true
-        short: 'commodities consumed (`comm`); `output`: those produced'
-      - slot: ceff
-        class: technology
-        only: true
-        short: 'conversion per commodity: `cinp2use`, `cact2cout`'
-      - slot: af
-        class: technology
-        only: true
-        short: 'availability `af.lo/up/fx`, a share of capacity'
-      - slot: cap2act
-        class: technology
-        short: 'activity of one unit of capacity in a year: 8760 GWh per GW'
-      - text: 'Every slot, the identities, drawn examples: *Technology*.'
-
-  - title: Storage
-    items:
-      - fn: newStorage
-        args: [name, commodity, seff, duration, cycle, invcost]
-        note: ''
-      - slot: seff
-        class: storage
-        only: true
-        short: 'efficiencies: charging `inp.eff`, discharging `out.eff`, kept in store `stg.eff`'
-      - slot: duration
-        class: storage
-        only: true
-        short: 'reservoir per unit of discharger, commodity units per capacity unit (GWh/GW = hours)'
-      - slot: cycle
-        class: storage
-        short: 'timeframe the level closes in; `"ANNUAL"` by default'
-      - text: 'Three parts with their own capacity and cost -- charger `inp.`, reservoir `stg.`, discharger `out.`: *Storage*.'
-
-  - title: Trade
-    items:
-      - fn: newTrade
-        args: [name, commodity, routes, trade, capacity, invcost]
-        note: ''
-      - slot: routes
-        class: trade
-        only: true
-        short: 'directed routes: `src`, `dst` regions'
-      - slot: trade
-        class: trade
-        only: true
-        short: 'per route: flow bounds `ava.lo/up/fx`, share delivered `teff` (1 = lossless)'
-      - slot: capacity
-        class: trade
-        only: true
-        short: 'existing `stock`, bounds on capacity and on new capacity'
-      - text: 'Lines (`newACLine()`, `newDCLink()`), costs, maps: *Trade*.'
-
-  - title: Weather
-    items:
-      - fn: newWeather
-        args: [name, unit, timeframe, weather]
-        note: ''
-      - slot: weather
-        class: weather
-        only: true
-        short: 'a series `wval` by region, timeslice and `wyear` or `year`'
-      - slot: timeframe
-        class: weather
-        short: 'calendar level of the series'
-      - code: |
-          ESOL <- newTechnology("ESOL",
-            output = list(comm = "ELC"),
-            weather = list(weather = "WSOL",
-              waf.fx = 1),   # af.fx x wval
-            af = list(af.fx = 1), cap2act = 8760,
-            invcost = list(invcost = 600),
-            olife = 25)
-        note: 'A process names the series in its own `weather` slot: `waf.*` on a technology, `wava.*` on a supply, `wimp.*`, `wexp.*` on an import, an export. *Weather factors*.'
-
   - title: Inspecting a brick
     items:
       - code: |
@@ -375,6 +300,16 @@ panels:
           vInpTot: 'inp: everything consumed'
           vEmsFuelTot: emissions from fuel use
 
+  - title: Pitfalls
+    items:
+      - bullets:
+          - '`ava.up`, `demand`, `imp.up` are amounts per timeslice of the commodity''s `timeframe`, not per year: 10 GWh on an hourly timeslice is 10 GW.'
+          - '`cap2act` must match the units: 8760 GWh, or 31.536 PJ, per GW-year. A wrong one scales every capacity.'
+          - 'Storage `duration` is in commodity units per capacity unit: hours only for GWh and GW.'
+          - '`update(EGAS, af = ...)` drops the rows `af` had: the slot is replaced, not merged.'
+          - 'A name in `commodity =` or `comm` must be a commodity of the model: an undeclared one stops interpolation.'
+          - '`LO` allows a surplus at no cost: emissions and by-products are limited only by a constraint or a tax.'
+
   - title: From bricks to a model
     items:
       - fn: newRepository
@@ -391,17 +326,19 @@ panels:
         note: 'Repositories + regions, calendar, horizon, discount rate. A region hierarchy: `setGeoscale()` -- *Spatial resolution*.'
       - code: |
           DEMO_REPO <- newRepository("DEMO_REPO",
-            GAS, ELC, CO2, WSOL, SUP_GAS, IMP_GAS,
-            EGAS, ESOL, STG_BTR, TBD_ELC, EXP_ELC,
-            DEM_ELC)
+            GAS, ELC, CO2, CH4, N2O, GHG, WSOL,
+            SUP_GAS, IMP_GAS, EGAS, ESOL, STG_BTR,
+            TBD_ELC, EXP_ELC, DEM_ELC)
+
           DEMO_HORIZON <- newHorizon(
             name = "DEMO_HORIZON",
             period = 2025:2050, mid_is_end = TRUE,
             intervals = c(1, 5, 5, 5, 5, 5))
+
           DEMO <- newModel("DEMO",
             data = DEMO_REPO,
-            region = c("R1", "R2"), discount = 0.05,
-            calendar = en_calendars$s4_h24,
+            region = c("R02", "R03"), discount = 0.05,
+            calendar = en_calendars$d365_h24_1dps,
             horizon = DEMO_HORIZON)
         note: 'Two regions, six milestone years, 96 timeslices. Next: `interpolate_model()`, `solve_model()` -- *Workflow & scenarios*.'
 
@@ -416,8 +353,9 @@ panels:
           - ['`defVal`', 'the value where no row applies: one default per parameter, changed for an object in `@defVal` -- *Parameters*']
       - code: |
           EGAS <- update(EGAS, af = data.frame(
-            region = c(NA, "R2"),    # all; R2
+            region = c(NA, "R03"),    # all; R03
             af.up = c(0.9, 0.6)))    # share
+
           DEMO <- add(DEMO, EGAS, overwrite = TRUE)
         note: '`update()` replaces the named slots whole and returns the brick; `add()` puts bricks into a repository or a model, and replaces one of the same name only with `overwrite = TRUE`.'
 
@@ -464,21 +402,12 @@ panels:
               property = c("lhv", "density"),
               value = c(25.8, 0.85),
               unit = c("GJ/t", "t/m3")))
+
           commodity_property(COA, "lhv")
         note: 'Physical properties travel with the commodity; `commodity_properties()` lists the known names.'
       - fn: currency_base_year
         note: 'Fixes the price year of the currency unit.'
       - fn: add_currency_fx
         note: 'Adds an exchange rate absent from the shipped tables.'
-
-  - title: Pitfalls
-    items:
-      - bullets:
-          - '`ava.up`, `demand`, `imp.up` are amounts per timeslice of the commodity''s `timeframe`, not per year: 10 GWh on an hourly timeslice is 10 GW.'
-          - '`cap2act` must match the units: 8760 GWh, or 31.536 PJ, per GW-year. A wrong one scales every capacity.'
-          - 'Storage `duration` is in commodity units per capacity unit: hours only for GWh and GW.'
-          - '`update(EGAS, af = ...)` drops the rows `af` had: the slot is replaced, not merged.'
-          - 'A name in `commodity =` or `comm` must be a commodity of the model: an undeclared one stops interpolation.'
-          - '`LO` allows a surplus at no cost: emissions and by-products are limited only by a constraint or a tax.'
 
 see_also: [get-started, commodity, weather, technology, supply-demand, storage, trade, workflow]

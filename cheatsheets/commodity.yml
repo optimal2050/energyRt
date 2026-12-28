@@ -47,7 +47,7 @@ setup: |
       ggplot2::geom_path(data = bend, ggplot2::aes(x = x, y = y, group = id, colour = I(col)),
         linewidth = 0.4, alpha = 0.45) +
       ggplot2::annotate("polygon", x = 6 + 2.2 * cos(th), y = 3.3 + 2.2 * sin(th),
-        fill = "#E8F6F3", colour = "#117A65", linewidth = 1.1) +
+        fill = "#FEF5E7", colour = "#B9770E", linewidth = 1.1) +
       ggplot2::annotate("text", x = 6, y = 4.5, label = "comm", fontface = "bold", size = 5) +
       ggplot2::annotate("text", x = 6, y = 3.35, label = "balance =\nsources - sinks", size = 3.5, lineheight = 1) +
       ggplot2::annotate("text", x = 6, y = 2.05, label = "timeframe\ngeoframe", size = 2.9,

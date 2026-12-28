@@ -8,9 +8,10 @@ dd_grab <- function(expr) {
   on.exit(grDevices::dev.off(), add = TRUE)
   grid::grid.newpage()
   force(expr)
-  out <- list(text = character(), class = character())
+  out <- list(text = character(), class = character(), fill = character())
   walk <- function(x) {
     out$class <<- c(out$class, class(x)[1])
+    if (inherits(x, "circle")) out$fill <<- c(out$fill, x$gp$fill)
     if (inherits(x, "text")) {
       out$text <<- c(out$text, unlist(strsplit(as.character(x$label), "\n")))
     }
@@ -56,6 +57,15 @@ test_that("emissions leave a commodity, its members are small circles", {
   expect_equal(sum(many$class == "circle"), 9L)
   expect_true(all(c("M07", "+5") %in% many$text))
   expect_false("M08" %in% many$text)
+})
+
+test_that("an aggregate has its own colour, its members that of a commodity", {
+  comm <- dd_grab(draw(newCommodity("CO2")))$fill
+  ghg <- newCommodity("GHG", agg = data.frame(comm = c("CO2", "CH4"), agg = c(1, 28)))
+  fill <- dd_grab(draw(ghg))$fill
+  expect_equal(sum(fill == comm), 2L)
+  expect_equal(sum(fill != comm), 1L)
+  expect_equal(dd_grab(draw(ghg, box_fill = "white"))$fill, rep("white", 3))
 })
 
 test_that("each emission of a commodity starts with the combustion mark", {
