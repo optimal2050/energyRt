@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -102,8 +102,9 @@ all columns except <code>value_col</code> are used</p></dd>
 
 <dt id="arg-int-rule">int_rule<a class="anchor" aria-label="anchor" href="#arg-int-rule"></a></dt>
 <dd><p>interpolation rule, default is "inter" (linear interpolation
-between years). Other options are "forw" (forward fill) and "back"
-(backward fill) of the last or first value respectively.</p></dd>
+between years). "prev" and "next" take the previous or the next given value
+instead. "forw" (forward fill) and "back" (backward fill) extend the last or
+the first value beyond the given years.</p></dd>
 
 
 <dt id="arg-def-val">def_val<a class="anchor" aria-label="anchor" href="#arg-def-val"></a></dt>

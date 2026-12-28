@@ -61,7 +61,9 @@ Other class constraint policy:
 newCosts("ACTFEE", variable = "vTechAct",
          mult = data.frame(tech = c("ECOA", "EGAS"), value = c(2, 3)),
          desc = "Activity fee")
-#> <costs> ACTFEE -- Activity fee
+#> <costs> ACTFEE
+#> Activity fee
+#> variable: vTechAct
 #> 
 #> mult  [2 x 2]
 #>    tech value
@@ -72,6 +74,8 @@ newCosts("ACTFEE", variable = "vTechAct",
 newCosts("CAPFEE", variable = "vTechNewCap", mult = 1.5,
          subset = list(tech = "ECOA"))
 #> <costs> CAPFEE
+#> variable: vTechNewCap
+#> defVal: 1.5
 #> 
 #> subset  [1 x 1]
 #>    tech

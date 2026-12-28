@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -202,9 +202,9 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs .keys { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: var(--muted);
   background: var(--badge); padding: 0 3px; border-radius: 2px; }
 .cs .shead .def { color: var(--muted); font-size: 11.5px; }
-.cs .gallery { display: grid; grid-template-columns: repeat(var(--gc), minmax(0, 1fr)); gap: 6px; }
+.cs .gallery { display: grid; grid-template-columns: var(--gt, repeat(var(--gc), minmax(0, 1fr))); gap: 6px; }
 .cs .gallery figure { margin: 4px 0; }
-.cs .gallery img { width: 100%; height: 170px; object-fit: contain; }
+.cs .gallery > figure img { width: 100%; height: 170px; object-fit: contain; }
 .cs figure { margin: 6px 8px; text-align: center; }
 .cs figure img { max-width: 100%; height: auto; background: #fff; border-radius: 3px; }
 .cs figure pre.call { text-align: left; margin: 2px 0 4px; padding: 2px 6px; font-size: 12px; }
@@ -228,7 +228,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="cs" style="--accent:#AD1457">
 <div class="cs-sub">
 <p>The solver's input: every value parameter, the slot column it is read from, its default and dimensions -- and how defaults, interpolation and derived values work</p>
-<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-parameters.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9031 (dev)</span> · 2026-12-22</span>
+<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-parameters.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9034 (dev)</span> · 2026-12-27</span>
 </div>
 <div class="cs-main">
 <div class="band" style="--bw:1.3fr 1.25fr 1.45fr">
@@ -322,7 +322,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <b>ytt</b> year, parent, child</td>
 </tr>
 </table></section><section class="panel"><div class="ph">Defaults and interpolation</div>
-<p>Every parameter has a default (<code>defVal</code>) and a rule over the years (<code>interpolation</code>), declared once in the catalogue (<code>data-raw/parameters.yml</code>). A rule joins three directions:</p>
+<p>Every parameter has a default (<code>defVal</code>) and a rule over the years (<code>interpolation</code>), declared once in the catalogue (<code>data-raw/parameters.yml</code>). A rule joins <code>back</code>, one of <code>inter</code>, <code>prev</code>, <code><a href="https://rdrr.io/r/base/Control.html" class="external-link">next</a></code>, and <code>forw</code>:</p>
 <table class="table kv">
 <tr>
 <td><code>back</code></td>
@@ -333,7 +333,13 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <td>between given years: linear</td>
 </tr>
 <tr>
-<td><code>forth</code></td>
+<td>
+<code>prev</code>, <code><a href="https://rdrr.io/r/base/Control.html" class="external-link">next</a></code>
+</td>
+<td>between given years: the previous or the next value</td>
+</tr>
+<tr>
+<td><code>forw</code></td>
 <td>after the last given year: the last value</td>
 </tr>
 <tr>
@@ -342,7 +348,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </tr>
 </table>
 <ul>
-<li>Most parameters: <code>back.inter.forth</code>. Capacity, new-capacity and retirement bounds, <code>inp2out</code>, <code>inp2stg</code> and <code>duration</code>: <code>inter.forth</code>, so a bound first given for 2040 does not bind 2030. <code>pTechStock</code>: <code>inter</code>.</li>
+<li>Most parameters: <code>back.inter.forw</code>. Capacity, new-capacity and retirement bounds, <code>inp2out</code>, <code>inp2stg</code> and <code>duration</code>: <code>inter.forw</code>, so a bound first given for 2040 does not bind 2030. <code>pTechStock</code>: <code>inter</code>.</li>
 <li>A cell no row reaches takes <code>defVal</code>. With <code>sparse = TRUE</code> (the default) rows equal to it are dropped: an absent row reads as the default.</li>
 <li>Overrides, last one wins: the catalogue, then <code>config@defVal</code> / <code>config@interpolation</code> for the model (keyed by parameter: <code>pTechAf.up</code>), then an object's own <code>@defVal</code> / <code>@interpolation</code> (keyed by column: <code>af.up</code>).</li>
 </ul>
@@ -700,6 +706,30 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <tr>
 <td><code>pDemWeather</code></td>
 <td><code>weather$wdem</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>pImpWeatherUp</code></td>
+<td><code>weather$wimp.up</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>pImpWeatherLo</code></td>
+<td><code>weather$wimp.lo</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>pExpWeatherUp</code></td>
+<td><code>weather$wexp.up</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>pExpWeatherLo</code></td>
+<td><code>weather$wexp.lo</code></td>
 <td>1</td>
 <td></td>
 </tr>
@@ -1946,32 +1976,32 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <span>  name <span class="op">=</span> <span class="st">"P3"</span>, ondisk <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">s3</span>, name <span class="op">=</span> <span class="st">"pTechAf"</span>, year <span class="op">=</span> <span class="fl">2035</span>,</span>
 <span>        timeslice <span class="op">=</span> <span class="st">"WIN"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">select</span><span class="op">(</span><span class="va">tech</span>, <span class="va">year</span>, <span class="va">type</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">process</span>, <span class="va">year</span>, <span class="va">type</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
 <pre class="out"># A tibble: 2 × 4
-  tech   year type  value
-  &lt;chr&gt; &lt;int&gt; &lt;chr&gt; &lt;dbl&gt;
-1 EFIX   2035 lo      0.5
-2 EFIX   2035 up      0.5</pre>
+  process  year type  value
+  &lt;chr&gt;   &lt;int&gt; &lt;chr&gt; &lt;dbl&gt;
+1 EFIX     2035 lo      0.5
+2 EFIX     2035 up      0.5</pre>
 <div class="cnote">
 <code>af.fx</code> is stored as a <code>lo</code> and an <code>up</code> row.</div>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">s3</span>, name_ <span class="op">=</span> <span class="st">"^pTechStock"</span>,</span>
 <span>        merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">select</span><span class="op">(</span><span class="va">name</span>, <span class="va">tech</span>, <span class="va">year</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">name</span>, <span class="va">process</span>, <span class="va">year</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
 <pre class="out"># A tibble: 2 × 4
-  name           tech   year value
-  &lt;chr&gt;          &lt;chr&gt; &lt;int&gt; &lt;dbl&gt;
-1 pTechStock     EFIX   2030     1
-2 pTechStockSurv EFIX   2035     0</pre>
+  name           process  year value
+  &lt;chr&gt;          &lt;chr&gt;   &lt;int&gt; &lt;dbl&gt;
+1 pTechStock     EFIX     2030     1
+2 pTechStockSurv EFIX     2035     0</pre>
 <div class="cnote">
 <code>stock</code> interpolates by <code>inter</code> alone: given for 2030 only, it is absent in 2035 (survival 0). Give every year it stands, or <code>year = NA</code>.</div></section><section class="panel"><div class="ph">Maps and sets</div>
 <p><b>Sets</b> hold the names: <code>tech</code>, <code>stg</code>, <code>trade</code>, <code>sup</code>, <code>dem</code>, <code>imp</code>, <code>expp</code>, <code>comm</code>, <code>region</code>, <code>year</code>, <code>timeslice</code>, <code>group</code>, <code>weather</code>, <code>process</code>, <code>levy</code>, <code>tier</code>. <b>Maps</b> (<code>m…</code>) are membership tables with no value, built at interpolation: what exists where and when.</p>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"mTechSpan"</span>,</span>
 <span>        maps <span class="op">=</span> <span class="cn">TRUE</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
 <pre class="out"># A tibble: 6 × 5
-  scenario name      tech  region  year
-  &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt; &lt;chr&gt;  &lt;int&gt;
-1 P        mTechSpan EGAS  R1      2030
-2 P        mTechSpan EGAS  R1      2035
+  scenario name      process region  year
+  &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;   &lt;chr&gt;  &lt;int&gt;
+1 P        mTechSpan EGAS    R1      2030
+2 P        mTechSpan EGAS    R1      2035
 …</pre>
 <table class="table kv">
 <tr>
@@ -2000,11 +2030,11 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <p>They decide the size of the problem: a variable exists only on its map.</p></section><section class="panel"><div class="ph">Reading parameters</div>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"pTechEac"</span>,</span>
 <span>        merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">select</span><span class="op">(</span><span class="va">tech</span>, <span class="va">year</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">process</span>, <span class="va">year</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
 <pre class="out"># A tibble: 6 × 3
-  tech   year value
-  &lt;chr&gt; &lt;int&gt; &lt;dbl&gt;
-1 EGAS   2030  58.5
+  process  year value
+  &lt;chr&gt;   &lt;int&gt; &lt;dbl&gt;
+1 EGAS     2030  58.5
 …</pre>
 <div class="cnote">1300 annuitised at 5% over 25 years.</div>
 <table class="table kv">

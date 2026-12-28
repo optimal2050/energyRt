@@ -43,47 +43,61 @@ Other process spec:
 f <- system.file("techspec", "examples", "coal_power.yml",
                  package = "energyRt")
 if (nzchar(f)) process_from_spec(f)
-#> <technology> ECOA -- Coal condensing power plant
-#>   GW / PJ / MUSD | cap2act 31.536
+#> <technology> ECOA
+#> Coal condensing power plant
+#> GW / PJ / MUSD | cap2act 31.536
 #> 
-#> input  [1 x 2, 2 empty columns hidden]
+#> input  [1 x 4]
 #>    comm unit
 #> 1:  COA   PJ
+#> unused: group, combustion
 #> 
-#> output  [1 x 2, 1 empty column hidden]
+#> output  [1 x 3]
 #>    comm unit
 #> 1:  ELC   PJ
+#> unused: group
 #> 
 #> aux  [1 x 2]
 #>    acomm unit
 #> 1:   CO2   kt
 #> 
-#> units  [1 x 3, 1 empty column hidden]
+#> units  [1 x 4]
 #>    capacity activity currency
 #> 1:       GW       PJ     MUSD
+#> unused: use
 #> 
-#> ceff  [2 x 4, 12 empty columns hidden]
+#> ceff  [2 x 16]
 #>    comm cinp2use use2cact cact2cout
 #> 1:  COA        1       NA        NA
 #> 2:  ELC       NA     0.35         1
+#> unused: vintage, cluster, region, year, timeslice, cinp2ginp, grp.share.lo,
+#>   grp.share.up, grp.share.fx, afc.lo, afc.up, afc.fx
 #> 
-#> aeff  [1 x 3, 18 empty columns hidden]
+#> aeff  [1 x 21]
 #>    acomm comm cinp2aout
 #> 1:   CO2  COA        96
+#> unused: vintage, cluster, region, year, timeslice, cinp2ainp, cout2ainp,
+#>   cout2aout, act2ainp, act2aout, cap2ainp, cap2aout, ncap2ainp, ncap2aout,
+#>   pho2ainp, pho2aout, ret2ainp, ret2aout
 #> 
-#> af  [1 x 1, 9 empty columns hidden]
+#> af  [1 x 10]
 #>    af.up
 #> 1:   0.9
+#> unused: vintage, cluster, region, year, timeslice, af.lo, af.fx, rampup,
+#>   rampdown
 #> 
-#> fixom  [1 x 1, 4 empty columns hidden]
+#> fixom  [1 x 5]
 #>    fixom
 #> 1:    30
+#> unused: vintage, cluster, region, year
 #> 
-#> invcost  [1 x 1, 8 empty columns hidden]
+#> invcost  [1 x 9]
 #>    invcost
 #> 1:    1500
+#> unused: vintage, cluster, region, year, wacc, payback, eac, retcost
 #> 
-#> vintage  [1 x 1, 5 empty columns hidden]
+#> vintage  [1 x 6]
 #>    olife
 #> 1:    40
+#> unused: vintage, region, cluster, start, end
 ```

@@ -49,7 +49,8 @@ report_tbl(
   digits = 4L,
   output = report_output(),
   max_rows = NULL,
-  scroll = TRUE
+  scroll = TRUE,
+  align = NULL
 )
 
 report_css(output = report_output())
@@ -145,6 +146,12 @@ report_header(
 
   logical (HTML only): render tables over 15 rows inside a scrollable
   box with a sticky header.
+
+- align:
+
+  character or `NULL`: the alignment of each column, `"l"`, `"c"` or
+  `"r"`; by default numbers stand right, text left. In LaTeX the columns
+  of an aligned table do not wrap.
 
 - name, desc:
 

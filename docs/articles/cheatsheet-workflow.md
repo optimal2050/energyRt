@@ -5,7 +5,7 @@ what changed between two models, and sequences of solves
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-workflow.pdf)
-· energyRt 0.91.5.9032 (dev) · 2026-12-23
+· energyRt 0.91.5.9034 (dev) · 2026-12-27
 
 From a model to results
 
@@ -230,7 +230,7 @@ inputs$summary |>
 
 ``` out
    parameter     status
-38  pSupCost value-diff
+42  pSupCost value-diff
 ```
 
 [`compare_inputs`](https://energyRt.org/reference/compare_inputs.html)`(a, b, tol, …)`

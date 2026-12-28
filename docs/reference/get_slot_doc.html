@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -151,7 +151,7 @@ returned for data.frame slots.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> }</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  }</span>
 <span class="r-in"><span><span class="fu">energyRt</span><span class="fu">:::</span><span class="fu">get_slot_doc</span><span class="op">(</span><span class="st">"commodity"</span>, <span class="st">"agg"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> data.frame. Used to define an aggregation of several commodities into the `name` commodity.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> data.frame. Makes this commodity a weighted sum of others, a total to report, tax or limit (greenhouse gases in CO2 equivalent). Its output is the sum of `agg` times the output of each member: all that is produced or emitted, before any of it is captured or used. The members keep their own balances, and using the aggregate takes nothing from them. The `timeframe` and the `geoframe` must be those of the coarsest member, or coarser: the aggregate is computed at its own level, from the totals of the members there.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   \describe{</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     \item{cluster}{character. Tier this row applies to, NA for every tier. See the `cluster` slot: grades of one commodity differ in exactly this kind of data (carbon content, heat value), so a row may be shared or per tier.</span>

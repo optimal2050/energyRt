@@ -480,32 +480,28 @@ gg_geoscale(gs, type = "icicle", weight = "km2")
 
 ### A geoscale without a map
 
-Nothing in that call is geographic.
-[`geoscale_from_leaftable()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_from_leaftable.html)
-takes a plain wide table, coarsest column first, and its `geometry`
-argument is optional;
-[`geoscale_build()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_build.html),
-which assembles ragged or cross-cutting hierarchies from parent–child
-crosswalks instead of one wide table, takes no geometry at all. So a
-multi-level model can be declared where no map exists: synthetic
-regions, administrative codes nobody has drawn, market zones that cut
-across borders. The optimisation side needs nothing further, because the
-region hierarchy is read off the crosswalk the leaf table already
-states, and a commodity’s `geoframe` resolves against that.
+Nothing in that call is geographic. `geoscale_from_leaftable()` takes a
+plain wide table, coarsest column first, and its `geometry` argument is
+optional; `geoscale_build()`, which assembles ragged or cross-cutting
+hierarchies from parent–child crosswalks instead of one wide table,
+takes no geometry at all. So a multi-level model can be declared where
+no map exists: synthetic regions, administrative codes nobody has drawn,
+market zones that cut across borders. The optimisation side needs
+nothing further, because the region hierarchy is read off the crosswalk
+the leaf table already states, and a commodity’s `geoframe` resolves
+against that.
 
 What a geometry-less geoscale gives up is drawing and adjacency.
 [`gg_map()`](https://energyRt.org/reference/gg_map.md) requires geometry
 and says so,
 [`gg_trade_map()`](https://energyRt.org/reference/gg_trade_map.md) falls
 back to a network diagram, and contiguity-constrained clustering is
-unavailable, since
-[`geoscale_adjacent()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_adjacent.html)
-asks `sf` which polygons touch. Weights are the other thing a map would
-otherwise supply: with no area to derive them from, pass `weights =` (as
-above) or add one later with
-[`geoscale_add_weight()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_add_weight.html).
-A weight is what apportions a quantity when a subset divides a coarse
-group, and it is what the icicle widths are drawn from.
+unavailable, since `geoscale_adjacent()` asks `sf` which polygons touch.
+Weights are the other thing a map would otherwise supply: with no area
+to derive them from, pass `weights =` (as above) or add one later with
+`geoscale_add_weight()`. A weight is what apportions a quantity when a
+subset divides a coarse group, and it is what the icicle widths are
+drawn from.
 
 Attach the hierarchy when the model is created, or later with
 [`setGeoscale()`](https://energyRt.org/reference/setGeoscale.md):

@@ -31,7 +31,6 @@ A data.frame of 8760 rows and three columns:
 ## Source
 
 Derived from the NASA MERRA-2 reanalysis with the `merra2ools` package.
-See `data-raw/vre_cf.R` for the generating script.
 
 ## Details
 

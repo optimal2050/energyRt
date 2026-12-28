@@ -45,6 +45,7 @@ interpolate_model(
   parent_levels = options::opt("parent_levels"),
   fx_equ = options::opt("fx_equ"),
   on_missing_input = options::opt("on_missing_input"),
+  group_sets = FALSE,
   check = FALSE,
   verbose = isVerbose(),
   .reuse = NULL
@@ -123,9 +124,10 @@ interpolate(object, ...)
   `base_year_scenario` is given – `"fixed"` (default) pins its TOTAL
   capacity at the declared stock. The base year has already happened:
   its fleet is data, and an LP left free to build or retire in it is
-  re-optimising the past. `"free"` lifts the pin. Ignored when a base
-  year is supplied, since that solve has already decided its own
-  capacity.
+  re-optimising the past. `"free"` lifts the pin. A process that must be
+  built in a pinned year, by `ncap.lo` or `ncap.fx` or by a constraint
+  on new capacity, is left out of the pin. Ignored when a base year is
+  supplied, since that solve has already decided its own capacity.
 
 - base_year_relax:
 
@@ -264,10 +266,16 @@ interpolate(object, ...)
   name none. With several, the system is operated in each weather year
   on the same capacities, and costs enter the objective as their
   weighted mean. A list assigns them by milestone:
-  `list(2019:2024, `2025` = 2025)` operates the milestone 2025 in its
-  own weather year and every other one in 2019 to 2024; without the
-  unnamed element the others take the years the model declares. `NULL`
-  (default) takes the years the model declares
+  `list(2019:2024, "2025" = 2025)` operates the milestone 2025 in its
+  own weather year and every other one in 2019 to 2024. Without the
+  unnamed element, the others take the years the model declares for all
+  milestones; where it declares none, the years given hold until the
+  next ones: `list("2025" = 2025, "2040" = 2019:2020)` operates the
+  milestones before 2040 in the weather year 2025, and the later ones in
+  2019 and 2020. A year between milestones applies from the milestone
+  whose period contains it. Nothing is carried back: a milestone before
+  the first year named is an error. The build prints the assignment.
+  `NULL` (default) takes the years the model declares
   (`newModel(weatherYear = )`); with none declared it reads an object
   holding one weather year as it is and stops on one holding several.
   Recorded in `scen@settings@weatherYear`, by milestone and with the
@@ -382,6 +390,21 @@ interpolate(object, ...)
   cells; `"warn"` drops them, as is always done for processes that could
   only be built new. Defaults to the `energyRt.on_missing_input` option.
 
+- group_sets:
+
+  logical, or names of frames of the process and commodity scales
+  ([`getProcessScale()`](https://energyRt.org/reference/process_scale.md),
+  [`getCommodityScale()`](https://energyRt.org/reference/process_scale.md)).
+  Writes the groups of the scales to the solver's model as the sets
+  `progroup` and `commgroup`, with their members in the maps
+  `mProGroup(progroup, process)` and `mCommGroup(commgroup, comm)`, for
+  equations of your own. A group is named by its frame and member,
+  `flow_ElectricityPlants`. `TRUE` writes all frames,
+  `c("flow", "carrier")` only these. No equation of the model reads the
+  sets. `FALSE` (default) leaves them empty; a scenario interpolated
+  again keeps its choice. For a constraint on a group see
+  [`newConstraint()`](https://energyRt.org/reference/newConstraint.md).
+
 - check:
 
   run
@@ -439,7 +462,7 @@ scen <- interpolate_model(mod, name = "REF")
 #> == interpolate_model: REF ============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 41.1 GB
+#> storage:   in memory, auto-switch to disk at 13.0 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -488,11 +511,11 @@ scen <- interpolate_model(mod, name = "REF")
 #> ----------------------------------------------------------------------
 #> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices
 #> size: scenario 'REF'
-#>   dimensions : 226 parameters, 390 maps, 17 sets
+#>   dimensions : 226 parameters, 392 maps, 19 sets
 #>   param rows : 162,225
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'REF' interpolated  (in memory, 45.7 Mb, 6.4s)
+#> Scenario 'REF' interpolated  (in memory, 45.8 Mb, 12.9s)
 scen
 #> Name:  REF 
 #> Model:
@@ -505,7 +528,7 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> == interpolate_model: FOLDED =========================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 41.2 GB
+#> storage:   in memory, auto-switch to disk at 13.4 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      region, timeslice, year
@@ -555,15 +578,15 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> ----------------------------------------------------------------------
 #> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices
 #> size: scenario 'FOLDED'
-#>   dimensions : 226 parameters, 390 maps, 17 sets
+#>   dimensions : 226 parameters, 392 maps, 19 sets
 #>   param rows : 7,080  (fold step: 23,848 -> 7,080, saved 16,768 = 70%)
 #>   folded dims: region=33  timeslice=20  year=23
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'FOLDED' interpolated  (in memory, 39.4 Mb, 6.9s)
+#> Scenario 'FOLDED' interpolated  (in memory, 39.5 Mb, 13.4s)
 #> size: scenario 'FOLDED'
-#>   memory     : 39.4 Mb
-#>   dimensions : 226 parameters, 390 maps, 17 sets
+#>   memory     : 39.5 Mb
+#>   dimensions : 226 parameters, 392 maps, 19 sets
 #>   param rows : 7,080  (fold step: 23,848 -> 7,080, saved 16,768 = 70%)
 #>   folded dims: region=33  timeslice=20  year=23
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)

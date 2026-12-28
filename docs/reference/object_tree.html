@@ -11,7 +11,7 @@ instance does. No rows are printed, whatever the object's size."><meta property=
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -106,12 +106,12 @@ the empty slots are what tell a reader what the class accepts.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>One of three views, each with its own job:</p><ul><li><p><code>show(x)</code>, which is what the console prints: a one-screen summary of the
-slots that carry data.</p></li>
-<li><p><code><a href="print.html">print()</a></code>, which prints the tables, head and tail, with <code>n = Inf</code> to dump
-them in full.</p></li>
-<li><p><code>object_tree(x)</code>, the structure, which is this.</p></li>
-</ul><p>The layout follows <code><a href="https://optimal2050.github.io/timescales/r/reference/calendar_tree.html" class="external-link">timescales::calendar_tree()</a></code> and
+    <p><code><a href="print.html">print()</a></code> is the view for reading: <code>print(x)</code> shows the tables that carry
+data, <code>print(x, full = TRUE)</code> every slot and column and
+<code>print(x, format = "tree")</code> a tree of what the object holds.
+<code>object_tree(x)</code> returns the structure as a character vector, with the
+columns nested under their slot.</p>
+<p>The layout follows <code><a href="https://optimal2050.github.io/timescales/r/reference/calendar_tree.html" class="external-link">timescales::calendar_tree()</a></code> and
 <code><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_tree.html" class="external-link">geoscales::geoscale_tree()</a></code>, so the three packages read alike.</p>
     </div>
 

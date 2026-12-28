@@ -305,7 +305,7 @@ en_config_show()
 ```
 
 Each option reports its source: an R option
-(`options(en.gams_path = )`), an environment variable
+(`options(energyRt.gams_path = )`), an environment variable
 (`ENERGYRT_GAMS_PATH`), a config file, or the package default — checked
 in that order. `?energyRt-options` lists them all.
 

@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -123,7 +123,7 @@ project.</p>
 <code class="sourceCode R"><span><span class="va">storage_project</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"storage"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/project.html">delete_project</a></span><span class="op">(</span><span class="va">storage_project</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/accessors.html">create_project</a></span><span class="op">(</span><span class="va">storage_project</span><span class="op">)</span></span>
-<span><span class="co">#&gt; energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpMfoR0i/storage</span></span>
+<span><span class="co">#&gt; energyRt project created: ~/AppData/Local/Temp/RtmpeCb53F/storage</span></span>
 <span><span class="co">#&gt; energyRt project: storage (0 registered scenarios, ondisk = auto)</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="what-a-storage-is">What a storage is<a class="anchor" aria-label="anchor" href="#what-a-storage-is"></a>
@@ -518,20 +518,47 @@ gets its own repository and model:</p>
 <span><span class="co">#&gt; == interpolate_model: fy_year ========================================</span></span>
 <span><span class="co">#&gt; project:   storage</span></span>
 <span><span class="co">#&gt; model:     fy_year (in memory)</span></span>
-<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 36.2 GB</span></span>
+<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 16.4 GB</span></span>
 <span><span class="co">#&gt; sparse:    TRUE</span></span>
 <span><span class="co">#&gt; prune:     TRUE</span></span>
 <span><span class="co">#&gt; fold:      none</span></span>
 <span><span class="co">#&gt; validate:  TRUE</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
-<span><span class="co">#&gt; (2/28) checking declarations                            (3/28) expanding vintage/cluster variants                                         (4/28) deriving storage part stock from fixed ratios                                                    (5/28) materializing commodity clusters                                       (6/28) materializing weather clusters                                     (7/28) materializing weather transforms                                       (8/28) collecting sets: object names                                    (9/28) collecting sets: process classes                                       (10/28) collecting sets: timeframes                                   (11/28) collecting sets: process inputs/outputs                                               (12/28) collecting sets: membership comm sets                                             (13/28) collecting sets: process regions                                        (14/28) building maps: membership + closure                                           (15/28) collecting sets: invest/stock windows                                             (16/28) settings parameters (discount, period length, timeslice share)                                                                      (17/28) building maps: calendar + lifespan                                          (18/28) ob2mi: interpolating 7 model objects                                            (19/28) interpolating parameters over milestone years                                                     (20/28) calendar-filter: restricting parameters to declared timeslices                                                                      (21/28) computing equivalent annual costs (EAC)                                               (22/28) building maps: value                            (23/28) building maps: filter                             (24/28) building maps: constraint                                 (25/28) prune: dropping flagged default-valued rows                                                   (26/28) building maps: cost aggregation                                       (27/28) validating parameters                             (28/28) computing model-size summary                                    ----------------------------------------------------------------------</span></span>
+<span><span class="co">#&gt; (2/28) checking declarations</span></span>
+<span><span class="co">#&gt; (3/28) expanding vintage/cluster variants</span></span>
+<span><span class="co">#&gt; (4/28) deriving storage part stock from fixed ratios</span></span>
+<span><span class="co">#&gt; (5/28) materializing commodity clusters</span></span>
+<span><span class="co">#&gt; (6/28) materializing weather clusters</span></span>
+<span><span class="co">#&gt; (7/28) materializing weather transforms</span></span>
+<span><span class="co">#&gt; (8/28) collecting sets: object names</span></span>
+<span><span class="co">#&gt; (9/28) collecting sets: process classes</span></span>
+<span><span class="co">#&gt; (10/28) collecting sets: timeframes</span></span>
+<span><span class="co">#&gt; (11/28) collecting sets: process inputs/outputs</span></span>
+<span><span class="co">#&gt; (12/28) collecting sets: membership comm sets</span></span>
+<span><span class="co">#&gt; (13/28) collecting sets: process regions</span></span>
+<span><span class="co">#&gt; (14/28) building maps: membership + closure</span></span>
+<span><span class="co">#&gt; (15/28) collecting sets: invest/stock windows</span></span>
+<span><span class="co">#&gt; (16/28) settings parameters (discount, period length, timeslice share)</span></span>
+<span><span class="co">#&gt; (17/28) building maps: calendar + lifespan</span></span>
+<span><span class="co">#&gt; (18/28) ob2mi: interpolating 7 model objects</span></span>
+<span><span class="co">#&gt; (19/28) interpolating parameters over milestone years</span></span>
+<span><span class="co">#&gt; (20/28) calendar-filter: restricting parameters to declared timeslices</span></span>
+<span><span class="co">#&gt; (21/28) computing equivalent annual costs (EAC)</span></span>
+<span><span class="co">#&gt; (22/28) building maps: value</span></span>
+<span><span class="co">#&gt; (23/28) building maps: filter</span></span>
+<span><span class="co">#&gt; (24/28) building maps: constraint</span></span>
+<span><span class="co">#&gt; (25/28) prune: dropping flagged default-valued rows</span></span>
+<span><span class="co">#&gt; (26/28) building maps: cost aggregation</span></span>
+<span><span class="co">#&gt; (27/28) validating parameters</span></span>
+<span><span class="co">#&gt; (28/28) computing model-size summary</span></span>
+<span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
 <span><span class="co">#&gt; dimensions: 1 regions, 2 commodities, 5 processes, 1 years, 51 timeslices</span></span>
 <span><span class="co">#&gt; size: scenario 'fy_year'</span></span>
 <span><span class="co">#&gt;   dimensions : 226 parameters, 380 maps, 17 sets</span></span>
 <span><span class="co">#&gt;   param rows : 320</span></span>
 <span><span class="co">#&gt;   estimate   : ~801 variables, ~887 constraints (from gating maps)</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
-<span><span class="co">#&gt; Scenario 'fy_year' interpolated  (in memory, 5.5 Mb, 3.4s)</span></span>
+<span><span class="co">#&gt; Scenario 'fy_year' interpolated  (in memory, 5.6 Mb, 2.6s)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; == write_model: fy_year ==============================================</span></span>
 <span><span class="co">#&gt; project:   storage</span></span>
@@ -542,7 +569,7 @@ gets its own repository and model:</p>
 <span><span class="co">#&gt; logs:      output/log.csv, solver.log</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
 <span><span class="co">#&gt; writing GLPK files</span></span>
-<span><span class="co">#&gt; Model files written to runs/glpk  (8 files, 329.6 Kb, 0.5s)</span></span>
+<span><span class="co">#&gt; Model files written to runs/glpk  (8 files, 329.4 Kb, 0.3s)</span></span>
 <span><span class="co">#&gt; solving with GLPK</span></span>
 <span><span class="co">#&gt; reading the solution</span></span>
 <span><span class="co">#&gt; Duals: 25 constraint(s) in 740 row(s), reduced costs of 2 variable(s).</span></span>
@@ -552,20 +579,47 @@ gets its own repository and model:</p>
 <span><span class="co">#&gt; == interpolate_model: fy_day =========================================</span></span>
 <span><span class="co">#&gt; project:   storage</span></span>
 <span><span class="co">#&gt; model:     fy_day (in memory)</span></span>
-<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 36.2 GB</span></span>
+<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 16.2 GB</span></span>
 <span><span class="co">#&gt; sparse:    TRUE</span></span>
 <span><span class="co">#&gt; prune:     TRUE</span></span>
 <span><span class="co">#&gt; fold:      none</span></span>
 <span><span class="co">#&gt; validate:  TRUE</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
-<span><span class="co">#&gt; (2/28) checking declarations                            (3/28) expanding vintage/cluster variants                                         (4/28) deriving storage part stock from fixed ratios                                                    (5/28) materializing commodity clusters                                       (6/28) materializing weather clusters                                     (7/28) materializing weather transforms                                       (8/28) collecting sets: object names                                    (9/28) collecting sets: process classes                                       (10/28) collecting sets: timeframes                                   (11/28) collecting sets: process inputs/outputs                                               (12/28) collecting sets: membership comm sets                                             (13/28) collecting sets: process regions                                        (14/28) building maps: membership + closure                                           (15/28) collecting sets: invest/stock windows                                             (16/28) settings parameters (discount, period length, timeslice share)                                                                      (17/28) building maps: calendar + lifespan                                          (18/28) ob2mi: interpolating 7 model objects                                            (19/28) interpolating parameters over milestone years                                                     (20/28) calendar-filter: restricting parameters to declared timeslices                                                                      (21/28) computing equivalent annual costs (EAC)                                               (22/28) building maps: value                            (23/28) building maps: filter                             (24/28) building maps: constraint                                 (25/28) prune: dropping flagged default-valued rows                                                   (26/28) building maps: cost aggregation                                       (27/28) validating parameters                             (28/28) computing model-size summary                                    ----------------------------------------------------------------------</span></span>
+<span><span class="co">#&gt; (2/28) checking declarations</span></span>
+<span><span class="co">#&gt; (3/28) expanding vintage/cluster variants</span></span>
+<span><span class="co">#&gt; (4/28) deriving storage part stock from fixed ratios</span></span>
+<span><span class="co">#&gt; (5/28) materializing commodity clusters</span></span>
+<span><span class="co">#&gt; (6/28) materializing weather clusters</span></span>
+<span><span class="co">#&gt; (7/28) materializing weather transforms</span></span>
+<span><span class="co">#&gt; (8/28) collecting sets: object names</span></span>
+<span><span class="co">#&gt; (9/28) collecting sets: process classes</span></span>
+<span><span class="co">#&gt; (10/28) collecting sets: timeframes</span></span>
+<span><span class="co">#&gt; (11/28) collecting sets: process inputs/outputs</span></span>
+<span><span class="co">#&gt; (12/28) collecting sets: membership comm sets</span></span>
+<span><span class="co">#&gt; (13/28) collecting sets: process regions</span></span>
+<span><span class="co">#&gt; (14/28) building maps: membership + closure</span></span>
+<span><span class="co">#&gt; (15/28) collecting sets: invest/stock windows</span></span>
+<span><span class="co">#&gt; (16/28) settings parameters (discount, period length, timeslice share)</span></span>
+<span><span class="co">#&gt; (17/28) building maps: calendar + lifespan</span></span>
+<span><span class="co">#&gt; (18/28) ob2mi: interpolating 7 model objects</span></span>
+<span><span class="co">#&gt; (19/28) interpolating parameters over milestone years</span></span>
+<span><span class="co">#&gt; (20/28) calendar-filter: restricting parameters to declared timeslices</span></span>
+<span><span class="co">#&gt; (21/28) computing equivalent annual costs (EAC)</span></span>
+<span><span class="co">#&gt; (22/28) building maps: value</span></span>
+<span><span class="co">#&gt; (23/28) building maps: filter</span></span>
+<span><span class="co">#&gt; (24/28) building maps: constraint</span></span>
+<span><span class="co">#&gt; (25/28) prune: dropping flagged default-valued rows</span></span>
+<span><span class="co">#&gt; (26/28) building maps: cost aggregation</span></span>
+<span><span class="co">#&gt; (27/28) validating parameters</span></span>
+<span><span class="co">#&gt; (28/28) computing model-size summary</span></span>
+<span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
 <span><span class="co">#&gt; dimensions: 1 regions, 2 commodities, 5 processes, 1 years, 51 timeslices</span></span>
 <span><span class="co">#&gt; size: scenario 'fy_day'</span></span>
 <span><span class="co">#&gt;   dimensions : 226 parameters, 380 maps, 17 sets</span></span>
 <span><span class="co">#&gt;   param rows : 320</span></span>
 <span><span class="co">#&gt;   estimate   : ~801 variables, ~887 constraints (from gating maps)</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
-<span><span class="co">#&gt; Scenario 'fy_day' interpolated  (in memory, 5.5 Mb, 3.2s)</span></span>
+<span><span class="co">#&gt; Scenario 'fy_day' interpolated  (in memory, 5.6 Mb, 2.2s)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; == write_model: fy_day ===============================================</span></span>
 <span><span class="co">#&gt; project:   storage</span></span>
@@ -576,7 +630,7 @@ gets its own repository and model:</p>
 <span><span class="co">#&gt; logs:      output/log.csv, solver.log</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
 <span><span class="co">#&gt; writing GLPK files</span></span>
-<span><span class="co">#&gt; Model files written to runs/glpk  (8 files, 329.2 Kb, 0.4s)</span></span>
+<span><span class="co">#&gt; Model files written to runs/glpk  (8 files, 329.1 Kb, 0.3s)</span></span>
 <span><span class="co">#&gt; solving with GLPK</span></span>
 <span><span class="co">#&gt; reading the solution</span></span>
 <span><span class="co">#&gt; Duals: 24 constraint(s) in 451 row(s), reduced costs of 3 variable(s).</span></span>
@@ -1424,20 +1478,47 @@ in the evening.</p>
 <span><span class="co">#&gt; == interpolate_model: solar_battery ==================================</span></span>
 <span><span class="co">#&gt; project:   storage</span></span>
 <span><span class="co">#&gt; model:     solar_battery (in memory)</span></span>
-<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 36.2 GB</span></span>
+<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 15.9 GB</span></span>
 <span><span class="co">#&gt; sparse:    TRUE</span></span>
 <span><span class="co">#&gt; prune:     TRUE</span></span>
 <span><span class="co">#&gt; fold:      none</span></span>
 <span><span class="co">#&gt; validate:  TRUE</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
-<span><span class="co">#&gt; (2/28) checking declarations                            (3/28) expanding vintage/cluster variants                                         (4/28) deriving storage part stock from fixed ratios                                                    (5/28) materializing commodity clusters                                       (6/28) materializing weather clusters                                     (7/28) materializing weather transforms                                       (8/28) collecting sets: object names                                    (9/28) collecting sets: process classes                                       (10/28) collecting sets: timeframes                                   (11/28) collecting sets: process inputs/outputs                                               (12/28) collecting sets: membership comm sets                                             (13/28) collecting sets: process regions                                        (14/28) building maps: membership + closure                                           (15/28) collecting sets: invest/stock windows                                             (16/28) settings parameters (discount, period length, timeslice share)                                                                      (17/28) building maps: calendar + lifespan                                          (18/28) ob2mi: interpolating 9 model objects                                            (19/28) interpolating parameters over milestone years                                                     (20/28) calendar-filter: restricting parameters to declared timeslices                                                                      (21/28) computing equivalent annual costs (EAC)                                               (22/28) building maps: value                            (23/28) building maps: filter                             (24/28) building maps: constraint                                 (25/28) prune: dropping flagged default-valued rows                                                   (26/28) building maps: cost aggregation                                       (27/28) validating parameters                             (28/28) computing model-size summary                                    ----------------------------------------------------------------------</span></span>
+<span><span class="co">#&gt; (2/28) checking declarations</span></span>
+<span><span class="co">#&gt; (3/28) expanding vintage/cluster variants</span></span>
+<span><span class="co">#&gt; (4/28) deriving storage part stock from fixed ratios</span></span>
+<span><span class="co">#&gt; (5/28) materializing commodity clusters</span></span>
+<span><span class="co">#&gt; (6/28) materializing weather clusters</span></span>
+<span><span class="co">#&gt; (7/28) materializing weather transforms</span></span>
+<span><span class="co">#&gt; (8/28) collecting sets: object names</span></span>
+<span><span class="co">#&gt; (9/28) collecting sets: process classes</span></span>
+<span><span class="co">#&gt; (10/28) collecting sets: timeframes</span></span>
+<span><span class="co">#&gt; (11/28) collecting sets: process inputs/outputs</span></span>
+<span><span class="co">#&gt; (12/28) collecting sets: membership comm sets</span></span>
+<span><span class="co">#&gt; (13/28) collecting sets: process regions</span></span>
+<span><span class="co">#&gt; (14/28) building maps: membership + closure</span></span>
+<span><span class="co">#&gt; (15/28) collecting sets: invest/stock windows</span></span>
+<span><span class="co">#&gt; (16/28) settings parameters (discount, period length, timeslice share)</span></span>
+<span><span class="co">#&gt; (17/28) building maps: calendar + lifespan</span></span>
+<span><span class="co">#&gt; (18/28) ob2mi: interpolating 9 model objects</span></span>
+<span><span class="co">#&gt; (19/28) interpolating parameters over milestone years</span></span>
+<span><span class="co">#&gt; (20/28) calendar-filter: restricting parameters to declared timeslices</span></span>
+<span><span class="co">#&gt; (21/28) computing equivalent annual costs (EAC)</span></span>
+<span><span class="co">#&gt; (22/28) building maps: value</span></span>
+<span><span class="co">#&gt; (23/28) building maps: filter</span></span>
+<span><span class="co">#&gt; (24/28) building maps: constraint</span></span>
+<span><span class="co">#&gt; (25/28) prune: dropping flagged default-valued rows</span></span>
+<span><span class="co">#&gt; (26/28) building maps: cost aggregation</span></span>
+<span><span class="co">#&gt; (27/28) validating parameters</span></span>
+<span><span class="co">#&gt; (28/28) computing model-size summary</span></span>
+<span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
 <span><span class="co">#&gt; dimensions: 1 regions, 3 commodities, 6 processes, 1 years, 301 timeslices</span></span>
 <span><span class="co">#&gt; size: scenario 'solar_battery'</span></span>
 <span><span class="co">#&gt;   dimensions : 226 parameters, 380 maps, 17 sets</span></span>
 <span><span class="co">#&gt;   param rows : 2,088</span></span>
 <span><span class="co">#&gt;   estimate   : ~6,415 variables, ~7,269 constraints (from gating maps)</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
-<span><span class="co">#&gt; Scenario 'solar_battery' interpolated  (in memory, 7.1 Mb, 3.6s)</span></span>
+<span><span class="co">#&gt; Scenario 'solar_battery' interpolated  (in memory, 7.1 Mb, 2.3s)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; == write_model: solar_battery ========================================</span></span>
 <span><span class="co">#&gt; project:   storage</span></span>
@@ -1448,7 +1529,7 @@ in the evening.</p>
 <span><span class="co">#&gt; logs:      output/log.csv, solver.log</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
 <span><span class="co">#&gt; writing GLPK files</span></span>
-<span><span class="co">#&gt; Model files written to runs/glpk  (8 files, 716.5 Kb, 0.7s)</span></span>
+<span><span class="co">#&gt; Model files written to runs/glpk  (8 files, 716.3 Kb, 0.4s)</span></span>
 <span><span class="co">#&gt; solving with GLPK</span></span>
 <span><span class="co">#&gt; reading the solution</span></span>
 <span><span class="co">#&gt; Duals: 26 constraint(s) in 2,257 row(s), reduced costs of 3 variable(s).</span></span>
@@ -1461,12 +1542,12 @@ in the evening.</p>
 <span><span class="co"># in the model.</span></span>
 <span><span class="va">d</span><span class="op">$</span><span class="va">day</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">datetime</span>, <span class="st">"%b"</span><span class="op">)</span></span>
 <span><span class="va">d</span><span class="op">$</span><span class="va">hour</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">datetime</span>, <span class="st">"%H"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">d</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">hour</span>, <span class="va">value</span>, fill <span class="op">=</span> <span class="va">duration</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_ribbon.html" class="external-link">geom_area</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">day</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">day</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_d</a></span><span class="op">(</span>direction <span class="op">=</span> <span class="op">-</span><span class="fl">1</span>, name <span class="op">=</span> <span class="st">"Duration"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Hour of the representative day"</span>, y <span class="op">=</span> <span class="st">"Storage level"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">ggplot</span><span class="op">(</span><span class="va">d</span>, <span class="fu">aes</span><span class="op">(</span><span class="va">hour</span>, <span class="va">value</span>, fill <span class="op">=</span> <span class="va">duration</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">geom_area</span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">facet_wrap</span><span class="op">(</span><span class="op">~</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">day</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">day</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">scale_fill_viridis_d</span><span class="op">(</span>direction <span class="op">=</span> <span class="op">-</span><span class="fl">1</span>, name <span class="op">=</span> <span class="st">"Duration"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">labs</span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Hour of the representative day"</span>, y <span class="op">=</span> <span class="st">"Storage level"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">theme_bw</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="storage_files/figure-html/representative-day-storage-duration-1.png" class="r-plt" alt="Faceted area charts for twelve representative days showing storage levels split into twelve-hour, one-day, one-week, and thirty-day duration bands."></p>
 <p>Every band here is short: a day-per-month calendar has no way to
 represent energy held from spring to autumn, so the long bands can only
@@ -1558,11 +1639,11 @@ timeslices the difference is minutes, which is why the result is
 precomputed and shipped as <code>vre_storage_duration</code> rather than
 solved while this page builds.</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">vre_storage_duration</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">datetime</span>, <span class="va">value</span>, fill <span class="op">=</span> <span class="va">duration</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_ribbon.html" class="external-link">geom_area</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_d</a></span><span class="op">(</span>direction <span class="op">=</span> <span class="op">-</span><span class="fl">1</span>, name <span class="op">=</span> <span class="st">"Duration"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Storage level"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">ggplot</span><span class="op">(</span><span class="va">vre_storage_duration</span>, <span class="fu">aes</span><span class="op">(</span><span class="va">datetime</span>, <span class="va">value</span>, fill <span class="op">=</span> <span class="va">duration</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">geom_area</span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">scale_fill_viridis_d</span><span class="op">(</span>direction <span class="op">=</span> <span class="op">-</span><span class="fl">1</span>, name <span class="op">=</span> <span class="st">"Duration"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">labs</span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Storage level"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">theme_bw</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="storage_files/figure-html/full-year-storage-duration-1.png" class="r-plt" alt="Full-year stacked area chart showing storage energy split by cycling duration, including a large band held for more than thirty days."></p>
 <p>Now the split is worth reading. The store is not one thing doing one
 job: a thin band cycles within the day, while most of the energy is

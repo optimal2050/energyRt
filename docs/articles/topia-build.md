@@ -138,8 +138,7 @@ The honeycomb layout.
 ### Zones: the province hierarchy
 
 The provinces nest into five zones of uneven size and one nation.
-[`geoscale_leaftable()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html)
-returns this hierarchy.
+`geoscale_leaftable()` returns this hierarchy.
 
 ``` r
 
@@ -1279,7 +1278,7 @@ the level and the path stay as declared here.
 ### The projection
 
 A projection is the base year times a path, and `@scale` is where the
-path is declared. The scale is interpolated `back.inter.forth`, linear
+path is declared. The scale is interpolated `back.inter.forw`, linear
 between the years declared, so declaring the two ends is enough wherever
 the path is a straight line: 1.1 in 2030 and 1.3 in 2040 follow from a
 table that never mentions them.

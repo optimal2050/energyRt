@@ -6,7 +6,9 @@ of the model with volatile bookkeeping stripped: every `@misc` list
 (paths, on-disk markers, timestamps) and the `inMemory` flag are
 removed, recursively, before hashing. Two models built identically hash
 identically; renaming a folder, saving, or loading does not change the
-hash — changing any modeled content does.
+hash — changing any modeled content does. A model with a constraint on a
+group of processes or commodities (`proframe`, `commframe`) also changes
+when a correction of its scales changes the members of the group.
 
 Note: a model whose data slots were thinned to disk (e.g. inside an
 on-disk scenario) hashes differently from its in-memory original,

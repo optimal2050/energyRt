@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -697,6 +697,21 @@ Show paths in full in printed output and in reports? FALSE (default) names the p
 
 <dt>envvar: </dt>
 <dd><p>ENERGYRT_FULL_PATHS (evaluated if possible, raw string otherwise)</p></dd>
+
+
+</dl></dd>
+
+
+<dt>print_format</dt>
+<dd><dl>
+How commodities, processes, constraints and other declared objects are printed: "table", the tables that carry data; "tree", the slots and columns as a tree; "summary", one entry per slot. The format argument of print() overrides it for that call.<dt>default: </dt>
+<dd><div class="sourceCode"><pre><code><span><span class="st">"table"</span></span></code></pre></div></dd>
+
+<dt>option: </dt>
+<dd><p>energyRt.print_format</p></dd>
+
+<dt>envvar: </dt>
+<dd><p>ENERGYRT_PRINT_FORMAT (evaluated if possible, raw string otherwise)</p></dd>
 
 
 </dl></dd>

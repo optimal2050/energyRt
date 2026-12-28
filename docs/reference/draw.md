@@ -1,7 +1,7 @@
-# Draw a schematic representation of a process
+# Draw a schematic representation of a process, a commodity or a weather
 
 A generic method for drawing a schematic representation of
-processes-type classes.
+processes-type classes, commodities and weather factors.
 
 ## Usage
 
@@ -84,6 +84,28 @@ draw(
   box_width = .draw_geom$trade[["w"]],
   box_height = .draw_geom$trade[["h"]]
 )
+
+# S4 method for class 'commodity'
+draw(
+  object,
+  ...,
+  cluster = NULL,
+  cluster_style = c("rail", "none"),
+  max_facets = 24L,
+  box_width = .draw_geom$commodity[["w"]],
+  box_height = .draw_geom$commodity[["h"]]
+)
+
+# S4 method for class 'weather'
+draw(
+  object,
+  ...,
+  cluster = NULL,
+  cluster_style = c("rail", "none"),
+  max_facets = 24L,
+  box_width = .draw_geom$weather[["w"]],
+  box_height = .draw_geom$weather[["h"]]
+)
 ```
 
 ## Arguments
@@ -91,7 +113,7 @@ draw(
 - object:
 
   The object to draw: `technology`, `storage`, `trade`, `demand`,
-  `supply`, `export`, or `import`.
+  `supply`, `export`, `import`, `commodity`, or `weather`.
 
 - ...:
 
@@ -110,13 +132,13 @@ draw(
 - cluster:
 
   which cluster to draw, in the same forms as `vintage`, for a clustered
-  technology, storage, trade, supply, demand, import or export. The
-  default `NULL` takes the FIRST declared cluster, declarations ranking
-  clusters best-resource-first. Clusters are not fanned out like
-  vintages: they coexist rather than succeed one another, and a process
-  can carry dozens, so the axis is drawn as an index (see
-  `cluster_style`). Each member is drawn with its own values; the family
-  is never merged into one label.
+  technology, storage, trade, supply, demand, import, export, commodity
+  or weather. The default `NULL` takes the FIRST declared cluster,
+  declarations ranking clusters best-resource-first. Clusters are not
+  fanned out like vintages: they coexist rather than succeed one
+  another, and a process can carry dozens, so the axis is drawn as an
+  index (see `cluster_style`). Each member is drawn with its own values;
+  the family is never merged into one label.
 
 - ghost:
 
@@ -128,12 +150,13 @@ draw(
 
   how to show the cluster axis: `"rail"` (the default) a strip of ticks
   with the selection filled, `"deck"` slivers at the box edge suggesting
-  a stack of cards, or `"none"`.
+  a stack of cards (not for a commodity or a weather), or `"none"`.
 
 - box_width, box_height:
 
   width and height of the process box, as shares of the width and the
-  height of the drawing area. The defaults depend on the class.
+  height of the drawing area. The defaults depend on the class. A
+  commodity is the largest circle within the box.
 
 - max_facets:
 
@@ -158,7 +181,8 @@ draw(
   purple below 0. A factor other than 1 is printed under the arrow; a
   factor of 0 is not marked. A commodity given after the technology,
   `draw(tech, COA)`, marks its input when it carries emission factors
-  and unmarks it when it has none.
+  and unmarks it when it has none. For a commodity: the same mark where
+  its emissions (`@emis`) leave, which arise when it is burnt.
 
 - brackets:
 
@@ -179,17 +203,29 @@ draw(
 
 - label_size:
 
-  size of the labels inside the box, in points, 6 by default. A larger
-  one suits a figure printed small; the box may need a larger
-  `box_width` to hold them.
+  size of the labels inside the box, in points, 6 by default (8 for a
+  commodity and a weather). A larger one suits a figure printed small;
+  the box may need a larger `box_width` to hold them.
 
 ## Value
 
-displays a schematic representation of the process, returns `NULL`.
+displays a schematic representation of the object, returns `NULL`.
 
 A figure with a schematic representation of the export process.
 
 A figure with a schematic representation of the import process.
+
+For a commodity, a circle with its unit, `timeframe`, `geoframe` and
+`limtype`. The commodities it adds up (`@agg`) are small circles on the
+left with their weights: no arrow, as nothing is taken from them. Its
+emissions (`@emis`) leave on the right with the combustion mark, as they
+arise when it is burnt. The factor is under each arrow.
+
+For a weather, a rectangle pointed on the right with its unit,
+`timeframe`, `geoframe`, the range of `wval`, and the regions, weather
+years (`wyear`) and model years (`year`) of its rows.
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+shows the series.
 
 ## See also
 
@@ -405,4 +441,20 @@ draw(PIPELINE2) # the first route
 draw(PIPELINE2, route = c("R3", "R2"))
 
 draw(PIPELINE2, node = "R2") # every route arriving at and leaving R2
+
+COA <- newCommodity("COA",
+  desc = "Steam coal", unit = "PJ", timeframe = "ANNUAL",
+  emis = data.frame(comm = "CO2", unit = "kt/PJ", emis = 94.6)
+)
+draw(COA)
+
+WSOL <- newWeather("WSOL",
+  desc = "Solar capacity factor", timeframe = "HOUR",
+  weather = data.frame(
+    region = "R1",
+    timeslice = sprintf("h%02d", 0:23),
+    wval = round(pmax(0, sin((0:23 - 6) / 12 * pi)), 2)
+  )
+)
+draw(WSOL)
 ```

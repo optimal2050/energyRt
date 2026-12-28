@@ -42,16 +42,16 @@ are not intended for direct use by the user.
 - `interpolation`:
 
   character. Interpolation rule for a numeric parameter across years:
-  any combination of the three directions `back` (extrapolate backward
-  from the earliest anchor), `inter` (interpolate between anchors) and
-  `forth` (extrapolate forward from the latest), joined by dots –
-  `back.inter.forth`, `inter.forth`, `inter`. That spelling is canonical
-  and is what gets stored. The short symmetric spellings are accepted
-  wherever a rule is given and normalised to it: `bwd` for `back`, `int`
-  or `mid` for `inter`, `fwd` (also `forw`, `frw`) for `forth`, so
-  `bwd.mid.fwd` and `back.inter.forth` are the same rule. An unknown
-  token is an error. An empty rule interpolates between anchors and
-  extrapolates past neither.
+  `back` (extrapolate backward from the earliest anchor), one of `inter`
+  (linear between anchors), `prev` (the previous anchor's value) and
+  [`next`](https://rdrr.io/r/base/Control.html) (the next anchor's
+  value), and `forw` (extrapolate forward from the latest), any of them,
+  joined by dots – `back.inter.forw`, `back.prev.forw`, `inter`. That
+  spelling is canonical and is what gets stored. The short symmetric
+  spellings are accepted wherever a rule is given and normalised to it:
+  `bwd` for `back`, `int` or `mid` for `inter`, `fwd` (also `forth`,
+  `frw`) for `forw`, so `bwd.mid.fwd` and `back.inter.forw` are the same
+  rule. An unknown token is an error. An empty rule fills no year.
 
 - `inClass`:
 

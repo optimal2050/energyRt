@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -653,6 +653,84 @@ electricity plant at <code>"SEASON"</code> rather than
 </div>
 </div>
 <div class="section level2">
+<h2 id="looking-at-a-brick">Looking at a brick<a class="anchor" aria-label="anchor" href="#looking-at-a-brick"></a>
+</h2>
+<p><code><a href="../reference/draw.html">draw()</a></code> shows the structure of a brick; printing it shows
+its data. Typing the name of an object prints the table of each slot
+that carries data, with the columns in use. The numbers in brackets are
+the rows and all the columns of the slot, and the unused columns are
+named below the table. A table with more than ten rows is cut to its
+first and last five.</p>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">BOILER</span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">&lt;technology&gt; BOILER</span></span></span>
+<span><span class="co">#&gt; Gas boiler</span></span>
+<span><span class="co">#&gt; cap2act 1</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">input  [1 x 4]</span></span></span>
+<span><span class="co">#&gt;    comm unit</span></span>
+<span><span class="co">#&gt; 1:  GAS   PJ</span></span>
+<span><span class="co">#&gt; unused: group, combustion</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">output  [1 x 3]</span></span></span>
+<span><span class="co">#&gt;    comm unit</span></span>
+<span><span class="co">#&gt; 1: HEAT   PJ</span></span>
+<span><span class="co">#&gt; unused: group</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">ceff  [2 x 16]</span></span></span>
+<span><span class="co">#&gt;    comm cinp2use cact2cout</span></span>
+<span><span class="co">#&gt; 1:  GAS        1        NA</span></span>
+<span><span class="co">#&gt; 2: HEAT       NA       0.9</span></span>
+<span><span class="co">#&gt; unused: vintage, cluster, region, year, timeslice, use2cact, cinp2ginp,</span></span>
+<span><span class="co">#&gt;   grp.share.lo, grp.share.up, grp.share.fx, afc.lo, afc.up, afc.fx</span></span></code></pre></div>
+<p>The same content as a tree, in colour where the console supports
+it:</p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/print.html">print</a></span><span class="op">(</span><span class="va">BOILER</span>, format <span class="op">=</span> <span class="st">"tree"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">&lt;technology&gt; BOILER</span></span></span>
+<span><span class="co">#&gt; ├─desc<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"Gas boiler"</span></span></span>
+<span><span class="co">#&gt; ├─input<span style="color: #555555;">&lt;table [1 x 4]&gt;</span></span></span>
+<span><span class="co">#&gt; │ ├─comm<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"GAS"</span></span></span>
+<span><span class="co">#&gt; │ └─unit<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"PJ"</span></span></span>
+<span><span class="co">#&gt; ├─output<span style="color: #555555;">&lt;table [1 x 3]&gt;</span></span></span>
+<span><span class="co">#&gt; │ ├─comm<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"HEAT"</span></span></span>
+<span><span class="co">#&gt; │ └─unit<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"PJ"</span></span></span>
+<span><span class="co">#&gt; └─ceff<span style="color: #555555;">&lt;table [2 x 16]&gt;</span></span></span>
+<span><span class="co">#&gt;   ├─comm<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"GAS", "HEAT"</span></span></span>
+<span><span class="co">#&gt;   ├─cinp2use<span style="color: #555555;">&lt;num&gt;</span>: <span style="color: #0000BB;">1</span></span></span>
+<span><span class="co">#&gt;   └─cact2cout<span style="color: #555555;">&lt;num&gt;</span>: <span style="color: #0000BB;">0.9</span></span></span></code></pre></div>
+<p>A third format, <code>"summary"</code>, gives one line per slot. Two
+arguments extend any of them: <code>show_defaults = TRUE</code> adds the
+default values of the unused columns, and <code>full = TRUE</code> shows
+every slot and column of the class, which answers what else could be
+declared.</p>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/print.html">print</a></span><span class="op">(</span><span class="va">BOILER</span>, format <span class="op">=</span> <span class="st">"tree"</span>, show_defaults <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">&lt;technology&gt; BOILER</span></span></span>
+<span><span class="co">#&gt; ├─desc<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"Gas boiler"</span></span></span>
+<span><span class="co">#&gt; ├─input<span style="color: #555555;">&lt;table [1 x 4]&gt;</span></span></span>
+<span><span class="co">#&gt; │ ├─comm<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"GAS"</span></span></span>
+<span><span class="co">#&gt; │ ├─unit<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"PJ"</span></span></span>
+<span><span class="co">#&gt; │ └─combustion<span style="color: #555555;">&lt;num&gt;</span>: <span style="color: #555555;">default 0</span></span></span>
+<span><span class="co">#&gt; ├─output<span style="color: #555555;">&lt;table [1 x 3]&gt;</span></span></span>
+<span><span class="co">#&gt; │ ├─comm<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"HEAT"</span></span></span>
+<span><span class="co">#&gt; │ └─unit<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"PJ"</span></span></span>
+<span><span class="co">#&gt; └─ceff<span style="color: #555555;">&lt;table [2 x 16]&gt;</span></span></span>
+<span><span class="co">#&gt;   ├─comm<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"GAS", "HEAT"</span></span></span>
+<span><span class="co">#&gt;   ├─cinp2use<span style="color: #555555;">&lt;num&gt;</span>: <span style="color: #0000BB;">1</span></span></span>
+<span><span class="co">#&gt;   ├─use2cact<span style="color: #555555;">&lt;num&gt;</span>: <span style="color: #555555;">default 1</span></span></span>
+<span><span class="co">#&gt;   ├─cact2cout<span style="color: #555555;">&lt;num&gt;</span>: <span style="color: #0000BB;">0.9</span></span></span>
+<span><span class="co">#&gt;   ├─cinp2ginp<span style="color: #555555;">&lt;num&gt;</span>: <span style="color: #555555;">default 1</span></span></span>
+<span><span class="co">#&gt;   ├─grp.share.lo<span style="color: #555555;">&lt;num&gt;</span>: <span style="color: #555555;">default 0</span></span></span>
+<span><span class="co">#&gt;   ├─grp.share.up<span style="color: #555555;">&lt;num&gt;</span>: <span style="color: #555555;">default 1</span></span></span>
+<span><span class="co">#&gt;   ├─afc.lo<span style="color: #555555;">&lt;num&gt;</span>: <span style="color: #555555;">default 0</span></span></span>
+<span><span class="co">#&gt;   └─afc.up<span style="color: #555555;">&lt;num&gt;</span>: <span style="color: #555555;">default Inf</span></span></span></code></pre></div>
+<p>The option <code>print_format</code> sets the format for the session,
+for the objects typed at the prompt as well:</p>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/en_option.html">set_option</a></span><span class="op">(</span><span class="st">"print_format"</span>, <span class="st">"tree"</span><span class="op">)</span>   <span class="co"># "table" by default</span></span></code></pre></div>
+</div>
+<div class="section level2">
 <h2 id="units">Units<a class="anchor" aria-label="anchor" href="#units"></a>
 </h2>
 <p>Every commodity and process should declare enough unit information to
@@ -680,7 +758,7 @@ that genuinely span several objects.</p>
 model variable, its dimension (<code>for.each</code>), the relation
 (<code>eq</code>) and a right-hand side (<code>rhs</code>). A classic
 use is an economy-wide <strong>emission cap</strong>:</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">CO2CAP</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"CO2CAP"</span>, desc <span class="op">=</span> <span class="st">"Economy-wide CO2 cap"</span>, eq <span class="op">=</span> <span class="st">"&lt;="</span>,</span>
 <span>  for.each  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2030</span>, <span class="fl">2040</span>, <span class="fl">2050</span><span class="op">)</span>, comm <span class="op">=</span> <span class="st">"CO2"</span><span class="op">)</span>,</span>
@@ -694,7 +772,7 @@ use is an economy-wide <strong>emission cap</strong>:</p>
 <p>Each left-hand term names the variable it constrains, and
 <code>for.sum</code> says which members to sum over — so capping the new
 capacity of one technology reads:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># limit total new coal capacity across the horizon</span></span>
 <span><span class="va">COALLIM</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"COALLIM"</span>, desc <span class="op">=</span> <span class="st">"Cap on new coal capacity"</span>, eq <span class="op">=</span> <span class="st">"&lt;="</span>,</span>
@@ -710,12 +788,32 @@ process class — the same filters <code><a href="../reference/newTax.html">newT
 <code><a href="../reference/newSubsidy.html">newSubsidy()</a></code> take. A name in <code>for.sum</code> that
 matches nothing is an error, never a silent zero, and a declared (base)
 name expands to all of its realized variants:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># every vintage of ECOA built in 2030, by regex and by vintage</span></span>
 <span><span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"ECOA30"</span>, eq <span class="op">=</span> <span class="st">"&lt;="</span>,</span>
 <span>  cap <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>variable <span class="op">=</span> <span class="st">"vTechCap"</span>, process_ <span class="op">=</span> <span class="st">"^ECOA"</span>, vintage <span class="op">=</span> <span class="st">"2030"</span><span class="op">)</span>,</span>
 <span>  for.each <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2030</span><span class="op">)</span>, rhs <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></code></pre></div>
+<p>Processes and commodities can also be selected by group.
+<code>proframe</code> and <code>commframe</code> name members of the
+process and commodity scales, which are built from the model
+(<code><a href="../reference/process_scale.html">getProcessScale()</a></code>, <code><a href="../reference/process_scale.html">getCommodityScale()</a></code>).
+Several names of one frame mean any of them; several frames have to
+match together:</p>
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># all coal- and gas-fired power plants, whatever they are called</span></span>
+<span><span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span></span>
+<span>  name <span class="op">=</span> <span class="st">"FOSCAP"</span>, eq <span class="op">=</span> <span class="st">"&lt;="</span>,</span>
+<span>  cap <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>variable <span class="op">=</span> <span class="st">"vTechCap"</span>,</span>
+<span>             proframe <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>flow <span class="op">=</span> <span class="st">"ElectricityPlants"</span>,</span>
+<span>                             carrier <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"FossilCoal"</span>, <span class="st">"FossilGas"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  for.each <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2030</span><span class="op">)</span>, rhs <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></code></pre></div>
+<p><code>interpolate_model(group_sets = TRUE)</code> writes the same
+groups to the solver’s model as the sets <code>progroup</code> and
+<code>commgroup</code> and the maps <code>mProGroup</code> and
+<code>mCommGroup</code>, for equations written in the solver’s own
+language. A group is named by its frame and member,
+<code>flow_ElectricityPlants</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="structures">Structures<a class="anchor" aria-label="anchor" href="#structures"></a>
@@ -728,7 +826,7 @@ name expands to all of its realized variants:</p>
 processes — the reusable “parts library” you draw a model from. Pass
 objects straight to <code><a href="../reference/newRepository.html">newRepository()</a></code>, or <code><a href="../reference/add.html">add()</a></code>
 them later.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">repo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newRepository.html">newRepository</a></span><span class="op">(</span><span class="st">"demo"</span>, <span class="va">COA</span>, <span class="va">GAS</span>, <span class="va">ELC</span>, <span class="va">HEAT</span>, <span class="va">CO2</span>,</span>
 <span>                      <span class="va">SUP_COA</span>, <span class="va">DEM_ELC</span>, <span class="va">IMP_GAS</span>, <span class="va">BOILER</span><span class="op">)</span></span>
 <span><span class="va">repo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add.html">add</a></span><span class="op">(</span><span class="va">repo</span>, <span class="va">PLANT</span><span class="op">)</span>          <span class="co"># add more parts later</span></span>
@@ -747,7 +845,7 @@ solved over: a <code>region</code> set, a <code>calendar</code> (the
 sub-annual structure — see the <a href="resolution.html">model-dimensions article</a>) and a
 <code>horizon</code> (the milestone years). See the <em>autoplot</em>
 article for plots of the calendar and horizon bricks.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span></span>
 <span>  name     <span class="op">=</span> <span class="st">"demo"</span>,</span>
 <span>  data     <span class="op">=</span> <span class="va">repo</span>,</span>
@@ -766,7 +864,7 @@ run — parameters interpolated onto the horizon, settings attached, and
 one without touching a solver; the actual optimisation is
 <code><a href="../reference/solve_model.html">solve_scenario()</a></code>, covered in the <em>solver backends</em>
 article.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, name <span class="op">=</span> <span class="st">"REF"</span><span class="op">)</span>   <span class="co"># no solver needed</span></span>
 <span><span class="co"># scen &lt;- solve_scenario(scen, solver = "GLPK") # the optimisation step</span></span></code></pre></div>
 </div>
@@ -781,7 +879,7 @@ commodities and supplies – and, from a model, the region / calendar /
 discount – from the container. On a <strong>solved scenario</strong> it
 instead reports the <em>realized</em> (ex-post) cost read from the
 solution.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/levcost.html">levcost</a></span><span class="op">(</span><span class="va">mod</span>,  name <span class="op">=</span> <span class="st">"PLANT"</span><span class="op">)</span>                        <span class="co"># a-priori LCOE from the model</span></span>
 <span><span class="fu"><a href="../reference/levcost.html">levcost</a></span><span class="op">(</span><span class="va">mod</span>,  name <span class="op">=</span> <span class="st">"PLANT"</span>, autocomplete <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>   <span class="co"># if an input lacks a supply</span></span>
 <span><span class="fu"><a href="../reference/levcost.html">levcost</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"PLANT"</span><span class="op">)</span>                        <span class="co"># ex-post cost (solved scenario)</span></span>

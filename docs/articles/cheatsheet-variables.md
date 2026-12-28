@@ -5,7 +5,7 @@ are free, and how the costs add up to the objective
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-variables.pdf)
-· energyRt 0.91.5.9031 (dev) · 2026-12-22
+· energyRt 0.91.5.9034 (dev) · 2026-12-27
 
 Variables are the solution
 
@@ -18,19 +18,19 @@ into `scen@modOut`, one table per variable, on the domain its map allows
 ``` r
 getData(scen, name = "vTechCap",
         merge = TRUE) |>
-  select(name, tech, region, year, value)
+  select(name, process, region, year, value)
 ```
 
 ``` out
 # A tibble: 6 × 5
-  name     tech  region  year     value
-  <chr>    <chr> <chr>  <int>     <dbl>
-1 vTechCap EGAS  R1      2030 0.0000925
-2 vTechCap EGAS  R1      2035 0.0000925
-3 vTechCap EGAS  R1      2045 0.0000925
-4 vTechCap EWIN  R1      2030 0.0153   
-5 vTechCap EWIN  R1      2035 0.0153   
-6 vTechCap EWIN  R1      2045 0.0153   
+  name     process region  year     value
+  <chr>    <chr>   <chr>  <int>     <dbl>
+1 vTechCap EGAS    R1      2030 0.0000925
+2 vTechCap EGAS    R1      2035 0.0000925
+3 vTechCap EGAS    R1      2045 0.0000925
+4 vTechCap EWIN    R1      2030 0.0153   
+5 vTechCap EWIN    R1      2035 0.0153   
+6 vTechCap EWIN    R1      2045 0.0153   
 ```
 
 A one-region model with gas (`EGAS`) and wind (`EWIN`), milestones 2030,
@@ -287,14 +287,14 @@ than the solver: `vTechEmsFuel` (emissions by technology) and
 ``` r
 getData(scen, name = "vTechEmsFuel",
   year = 2030, merge = TRUE) |>
-  select(tech, comm, timeslice, value)
+  select(process, comm, timeslice, value)
 ```
 
 ``` out
 # A tibble: 1 × 4
-  tech  comm  timeslice  value
-  <chr> <chr> <chr>      <dbl>
-1 EGAS  CO2   WIN       0.0400
+  process comm  timeslice  value
+  <chr>   <chr> <chr>      <dbl>
+1 EGAS    CO2   WIN       0.0400
 ```
 
 Pitfalls

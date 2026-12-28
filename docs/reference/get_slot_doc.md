@@ -80,7 +80,7 @@ energyRt:::get_slot_doc("demand", "demand") |> cat()
 #> }
 #>  }
 energyRt:::get_slot_doc("commodity", "agg") |> cat()
-#> data.frame. Used to define an aggregation of several commodities into the `name` commodity.
+#> data.frame. Makes this commodity a weighted sum of others, a total to report, tax or limit (greenhouse gases in CO2 equivalent). Its output is the sum of `agg` times the output of each member: all that is produced or emitted, before any of it is captured or used. The members keep their own balances, and using the aggregate takes nothing from them. The `timeframe` and the `geoframe` must be those of the coarsest member, or coarser: the aggregate is computed at its own level, from the totals of the members there.
 #> 
 #>   \describe{
 #>     \item{cluster}{character. Tier this row applies to, NA for every tier. See the `cluster` slot: grades of one commodity differ in exactly this kind of data (carbon content, heat value), so a row may be shared or per tier.

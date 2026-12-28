@@ -75,7 +75,7 @@ the model, with `@capacity` bound columns written.
 
 Targets are written at exactly the years present in `targets` — they are
 NOT densified across the horizon, because a bound is forward-filled to
-the end of the horizon by `inter.forth` interpolation and a fabricated
+the end of the horizon by `inter.forw` interpolation and a fabricated
 intermediate value would bind years the guiding run never examined. A
 target set whose last year precedes the horizon's last milestone warns
 for the same reason.

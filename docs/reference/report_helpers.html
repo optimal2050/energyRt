@@ -15,7 +15,7 @@ the three supported outputs – HTML, Word (docx), and LaTeX/PDF."><meta propert
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -124,7 +124,8 @@ the three supported outputs – HTML, Word (<code>docx</code>), and LaTeX/PDF.</
 <span>  digits <span class="op">=</span> <span class="fl">4L</span>,</span>
 <span>  output <span class="op">=</span> <span class="fu">report_output</span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  max_rows <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  scroll <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  scroll <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  align <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">report_css</span><span class="op">(</span>output <span class="op">=</span> <span class="fu">report_output</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
@@ -222,6 +223,12 @@ PDF/Word at a 200-row safety limit.</p></dd>
 <dt id="arg-scroll">scroll<a class="anchor" aria-label="anchor" href="#arg-scroll"></a></dt>
 <dd><p>logical (HTML only): render tables over 15 rows inside a
 scrollable box with a sticky header.</p></dd>
+
+
+<dt id="arg-align">align<a class="anchor" aria-label="anchor" href="#arg-align"></a></dt>
+<dd><p>character or <code>NULL</code>: the alignment of each column, <code>"l"</code>,
+<code>"c"</code> or <code>"r"</code>; by default numbers stand right, text left. In LaTeX the
+columns of an aligned table do not wrap.</p></dd>
 
 
 <dt id="arg-name-desc">name, desc<a class="anchor" aria-label="anchor" href="#arg-name-desc"></a></dt>

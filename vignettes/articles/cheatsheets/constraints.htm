@@ -90,9 +90,9 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs .keys { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: var(--muted);
   background: var(--badge); padding: 0 3px; border-radius: 2px; }
 .cs .shead .def { color: var(--muted); font-size: 11.5px; }
-.cs .gallery { display: grid; grid-template-columns: repeat(var(--gc), minmax(0, 1fr)); gap: 6px; }
+.cs .gallery { display: grid; grid-template-columns: var(--gt, repeat(var(--gc), minmax(0, 1fr))); gap: 6px; }
 .cs .gallery figure { margin: 4px 0; }
-.cs .gallery img { width: 100%; height: 170px; object-fit: contain; }
+.cs .gallery > figure img { width: 100%; height: 170px; object-fit: contain; }
 .cs figure { margin: 6px 8px; text-align: center; }
 .cs figure img { max-width: 100%; height: auto; background: #fff; border-radius: 3px; }
 .cs figure pre.call { text-align: left; margin: 2px 0 4px; padding: 2px 6px; font-size: 12px; }
@@ -114,7 +114,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#6E2C00">
-<div class="cs-sub"><p>Linear rules across the model's variables -- caps, shares, targets -- and extra costs in the objective</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-constraints.pdf">PDF, A4, one page</a> &middot; <span class="cs-ver">energyRt 0.91.5.9031 (dev)</span> &middot; 2026-12-22</span></div>
+<div class="cs-sub"><p>Linear rules across the model's variables -- caps, shares, targets -- and extra costs in the objective</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-constraints.pdf">PDF, A4, one page</a> &middot; <span class="cs-ver">energyRt 0.91.5.9034 (dev)</span> &middot; 2026-12-27</span></div>
 <div class="cs-main">
 <div class="band" style="--bw:1.25fr 1.2fr 1.55fr"><section class="panel"><div class="ph">Anatomy of a constraint</div><pre><code class="r">CO2CAP &lt;- newConstraint("CO2CAP",
   eq = "&lt;=",
@@ -139,6 +139,8 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="slot"><div class="shead"><code class="sname">vintage_</code> <span class="stype">chr</span> <span class="sdesc">vintages, by regular expression</span></div></div>
 <div class="slot"><div class="shead"><code class="sname">cluster</code> <span class="stype">chr</span> <span class="sdesc">clusters of clustered processes</span></div></div>
 <div class="slot"><div class="shead"><code class="sname">cluster_</code> <span class="stype">chr</span> <span class="sdesc">clusters, by regular expression</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">proframe</code> <span class="stype">list</span> <span class="sdesc">group of processes, e.g. <code>list(flow = "ElectricityPlants", carrier = "FossilCoal")</code></span></div></div>
+<div class="slot"><div class="shead"><code class="sname">commframe</code> <span class="stype">list</span> <span class="sdesc">group of commodities, e.g. <code>list(carrier = "FossilGas")</code></span></div></div>
 <div class="slot"><div class="shead"><code class="sname">timeframe</code> <span class="stype">chr</span> <span class="sdesc">take the variable at one time level, e.g. <code>"ANNUAL"</code></span></div></div>
 <div class="slot"><div class="shead"><code class="sname">geoframe</code> <span class="stype">chr</span> <span class="sdesc">take the variable at one region level, e.g. <code>"nation"</code></span></div></div>
 <div class="slot"><div class="shead"><code class="sname">defVal</code> <span class="stype">num</span> <span class="sdesc">default coefficient</span></div></div>
@@ -153,7 +155,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="slot"><div class="shead"><code class="sname">lhs</code> <span class="stype">list</span> <span class="sdesc">the terms, built from <code>...</code></span></div></div>
 <div class="slot"><div class="shead"><code class="sname">rhs</code> <span class="stype">df</span> <span class="sdesc">right-hand side by the <code>for.each</code> sets</span></div></div>
 <div class="slot"><div class="shead"><code class="sname">defVal</code> <span class="stype">num</span> <span class="sdesc">right-hand side where <code>rhs</code> has no row</span></div></div>
-<div class="slot"><div class="shead"><code class="sname">interpolation</code> <span class="stype">chr</span> <span class="sdesc"><code>"inter"</code> (default), <code>"back.inter.forth"</code>, ...: how <code>rhs</code> fills years</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">interpolation</code> <span class="stype">chr</span> <span class="sdesc"><code>"inter"</code> (default), <code>"back.inter.forw"</code>, ...: how <code>rhs</code> fills years</span></div></div>
 <div class="slot"><div class="shead"><code class="sname">misc</code> <span class="stype">list</span> <span class="sdesc">free list</span></div></div></section>
 <section class="panel"><div class="ph">A share</div><pre><code class="r">RES30 &lt;- newConstraint("RES30",
   eq = "&gt;=",

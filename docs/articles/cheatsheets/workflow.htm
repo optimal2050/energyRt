@@ -90,9 +90,9 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs .keys { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: var(--muted);
   background: var(--badge); padding: 0 3px; border-radius: 2px; }
 .cs .shead .def { color: var(--muted); font-size: 11.5px; }
-.cs .gallery { display: grid; grid-template-columns: repeat(var(--gc), minmax(0, 1fr)); gap: 6px; }
+.cs .gallery { display: grid; grid-template-columns: var(--gt, repeat(var(--gc), minmax(0, 1fr))); gap: 6px; }
 .cs .gallery figure { margin: 4px 0; }
-.cs .gallery img { width: 100%; height: 170px; object-fit: contain; }
+.cs .gallery > figure img { width: 100%; height: 170px; object-fit: contain; }
 .cs figure { margin: 6px 8px; text-align: center; }
 .cs figure img { max-width: 100%; height: auto; background: #fff; border-radius: 3px; }
 .cs figure pre.call { text-align: left; margin: 2px 0 4px; padding: 2px 6px; font-size: 12px; }
@@ -114,7 +114,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#6C3483">
-<div class="cs-sub"><p>From a model to compared scenarios: the stages, runs and scope variants, what changed between two models, and sequences of solves</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-workflow.pdf">PDF, A4, one page</a> &middot; <span class="cs-ver">energyRt 0.91.5.9032 (dev)</span> &middot; 2026-12-23</span></div>
+<div class="cs-sub"><p>From a model to compared scenarios: the stages, runs and scope variants, what changed between two models, and sequences of solves</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-workflow.pdf">PDF, A4, one page</a> &middot; <span class="cs-ver">energyRt 0.91.5.9034 (dev)</span> &middot; 2026-12-27</span></div>
 <div class="cs-main">
 <div class="flow">
 <section class="panel"><div class="ph">From a model to results</div><table class="kv"><tr><td><b>model</b></td><td>bricks, regions, calendar, horizon</td></tr><tr><td>↓ <a href="https://energyRt.org/reference/interpolate_model.html"><code>interpolate_model()</code></a></td><td>every parameter on the horizon</td></tr><tr><td><b>scenario</b></td><td><code>@modInp</code>: the problem</td></tr><tr><td>↓ <a href="https://energyRt.org/reference/write_model.html"><code>write_model()</code></a></td><td>solver files in a run folder</td></tr><tr><td>↓ <a href="https://energyRt.org/reference/solve_model.html"><code>solve_scenario()</code></a></td><td>the solver runs (or <code>wait = FALSE</code>)</td></tr><tr><td><b>run</b></td><td>one solve of the problem</td></tr><tr><td>↓ <a href="https://energyRt.org/reference/read.html"><code>read_solution()</code></a></td><td><code>@modOut</code>: the solution</td></tr><tr><td>↓ <a href="https://energyRt.org/reference/save_scenario.html"><code>save_scenario()</code></a></td><td>to the project (<i>Project space</i>)</td></tr></table></section>
@@ -199,7 +199,7 @@ inputs &lt;- compare_inputs(BASE, DEAR)
 inputs$summary |&gt;
   subset(status != "identical",
          c(parameter, status))</code></pre><pre class="out">   parameter     status
-38  pSupCost value-diff</pre>
+42  pSupCost value-diff</pre>
 <div class="fn"><a href="https://energyRt.org/reference/compare_inputs.html"><code class="fname">compare_inputs</code></a><code class="fargs">(a, b, tol, …)</code><div class="fdesc">Interpolated parameters, sets and constraints of two scenarios: why two solves differ.</div></div></section>
 <section class="panel"><div class="ph">Finding and loading</div><div class="fn"><a href="https://energyRt.org/reference/load_scenario.html"><code class="fname">load_scenarios</code></a><code class="fargs">(names, run, …)</code><div class="fdesc">Registered scenarios as a named list.</div></div>
 <pre><code class="r">scens &lt;- load_scenarios()

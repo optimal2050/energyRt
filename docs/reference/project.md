@@ -86,11 +86,7 @@ cached.
 ``` r
 proj <- file.path(tempdir(), "project_demo")
 create_project(proj, verbose = FALSE)
-list_project_users(proj)
-#> # A tibble: 1 × 9
-#>   kind      pid hostname        user  since           state scenario run   self 
-#>   <chr>   <int> <chr>           <chr> <chr>           <chr> <chr>    <chr> <lgl>
-#> 1 session 21048 DESKTOP-GGPFUTO admin 2026-12-24T23:… alive NA       NA    TRUE 
+if (interactive()) list_project_users(proj)
 close_project(verbose = FALSE)
 delete_project(proj, verbose = FALSE)
 ```

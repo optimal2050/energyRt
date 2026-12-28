@@ -42,6 +42,9 @@ getData(
   timeframe = c("highest", "lowest", "all"),
   geoframe = c("finest", "coarsest", "all"),
   process = options::opt("process_column"),
+  proframe = NULL,
+  commframe = NULL,
+  unit = NULL,
   parameters = TRUE,
   variables = TRUE,
   sets = FALSE,
@@ -80,6 +83,9 @@ getData(
   timeframe = c("highest", "lowest", "all"),
   geoframe = c("finest", "coarsest", "all"),
   process = options::opt("process_column"),
+  proframe = NULL,
+  commframe = NULL,
+  unit = NULL,
   parameters = TRUE,
   variables = TRUE,
   sets = FALSE,
@@ -359,6 +365,32 @@ getData(
   (`tech = "ECOA"`, `stg_ = "BTR"`) works either way.
   `options(energyRt.process_column = FALSE)` changes the default.
 
+- proframe, commframe:
+
+  frames of the process and of the commodity scale
+  ([`getProcessScale()`](https://energyRt.org/reference/process_scale.md),
+  [`getCommodityScale()`](https://energyRt.org/reference/process_scale.md))
+  to sum the results to, the counterparts of `timeframe` and `geoframe`:
+  `proframe = "flow"`, `commframe = "carrier"`. Several frames give one
+  column each, `proframe = c("flow", "carrier")`. The columns take the
+  place of `process` and `comm`; name these too to keep them,
+  `commframe = c("carrier", "comm")`. A frame that is asked of both
+  scales, or has the name of another column, is named `process.carrier`,
+  `comm.carrier`. Rows follow the order of the scale; an object without
+  a member in a frame has `NA`. `vDemInp`, which has no process, is
+  given that of the demands behind it. An input parameter is a rate and
+  not summed: it gains the columns and keeps its own. A variable without
+  a process, or without a commodity, is returned as it is.
+
+- unit:
+
+  character, the unit to return results in, `unit = "PJ"`. Values whose
+  unit cannot be converted to it keep their own. With `unit`, `proframe`
+  or `commframe` results have a column `unit`, from the units the
+  objects declare. Values in different units are not summed: the call
+  stops and names them; a sum over a value of unknown unit has no unit,
+  with a warning.
+
 - parameters:
 
   if TRUE, parameters will be included in the search and returned if
@@ -571,5 +603,9 @@ getData(scen, name = "vTechOut", comm = "ELC", merge = TRUE, year = 2015)
 elc2050 <- getData(scen, parameters = FALSE, comm = "ELC", year = 2050)
 names(elc2050)
 elc2050$vBalance
+
+# yearly output by the flow and carrier of the process scale, in PJ
+getData(scen, "vTechOut", merge = TRUE, timeframe = "ANNUAL",
+        proframe = c("flow", "carrier"), unit = "PJ")
 } # }
 ```

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -129,7 +129,7 @@ the storage cycle will be a calendar day).</p>
 
 
 <dt><code>region</code></dt>
-<dd><p>character. Region where the storage technology exists or can be installed. A region coarser than the finest geoscale level is allowed, and makes the object operate at that coarser cell: its capacity, activity and output live there, while an INPUT balanced at a finer level is drawn from the cells beneath it and summed. A commodity the object PRODUCES or STORES may never be finer than the object itself – that would require disaggregating one coarse decision into several fine ones, which energyRt does not do, and is refused.
+<dd><p>character. Region where the storage technology exists or can be installed. A region coarser than the finest geoscale level is allowed, and makes the object operate at that coarser cell: its capacity, activity and output live there, while an INPUT balanced at a finer level is drawn from the cells beneath it and summed. A commodity the object PRODUCES, an auxiliary one included, or STORES may never be finer than the object itself – that would require disaggregating one coarse decision into several fine ones, which energyRt does not do, and is refused.
 Coarsening is a MODEL CHANGE, not a re-representation. The object's own constraints bind at its own frame, so they are WEAKER than a finer declaration's and the model is cheaper: the input/output ratio and the <code>@ceff</code> group shares hold only in aggregate over the coarse cell, and availability is sized against that longer slice. If a blend limit must hold within the period, declare the object at that finer frame; an annual mandate on a finely-operated object belongs in a custom constraint with an explicit <code>timeframe</code>. Coarsening also does NOT reduce flow variables – those stay at the commodity's level; it removes activity variables and equation rows.</p></dd>
 
 
@@ -831,7 +831,7 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 
 
 <dt><code>interpolation</code></dt>
-<dd><p>data.frame. Optional per-object override of a parameter's INTERPOLATION RULE, keyed exactly as <code>defVal</code> above: <code>interpolation$af.up &lt;- "inter"</code>. Any accepted spelling of a rule works and is normalised, so <code>bwd.mid.fwd</code> is <code>back.inter.forth</code>. The override applies to THIS object's rows only: every other object of the class keeps the rule the catalogue or <code>config</code> gives it.</p></dd>
+<dd><p>data.frame. Optional per-object override of a parameter's INTERPOLATION RULE, keyed exactly as <code>defVal</code> above: <code>interpolation$af.up &lt;- "inter"</code>. Any accepted spelling of a rule works and is normalised, so <code>bwd.mid.fwd</code> is <code>back.inter.forw</code>. The override applies to THIS object's rows only: every other object of the class keeps the rule the catalogue or <code>config</code> gives it.</p></dd>
 
 
 <dt><code>misc</code></dt>

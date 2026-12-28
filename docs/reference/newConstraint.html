@@ -9,7 +9,7 @@ to add custom constraints to the model."><meta property="og:image" content="http
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -108,7 +108,14 @@ to add custom constraints to the model.</p>
 linear terms (summands) to define the constraint.
 Every summand is defined as a list with the following elements:</p><ul><li><p><code>variable</code> - name of the variable in the summand.</p></li>
 <li><p><code>mult</code> - multiplier for the variable in the summand.</p></li>
-<li><p><code>for.sum</code> - list of sets for which the summand is defined.
+<li><p><code>for.sum</code> - list of sets for which the summand is defined.</p></li>
+<li><p><code>proframe</code>, <code>commframe</code> - groups of processes and of commodities, by
+frames of the nested scales (<code><a href="process_scale.html">getProcessScale()</a></code>, <code><a href="process_scale.html">getCommodityScale()</a></code>):
+<code>proframe = list(flow = "ElectricityPlants", carrier = c("FossilCoal", "FossilGas"))</code>.
+A member of any of the names of a frame is taken, and it has to fit all
+frames given.</p></li>
+<li><p><code>process_</code>, <code>classes</code>, <code>vintage</code>, <code>cluster</code>, <code>timeframe</code>, <code>geoframe</code> -
+other filters, see <a href="class-constraint.html">class-constraint</a>.
 The summands can be passed as named or unnamed lists.
 They will be added to the <code>lhs</code> slot of the constraint object
 as linear terms of mulipliers and variables.</p></li>
@@ -136,7 +143,7 @@ explicit, so a zero right-hand side reaches the solver as <code>0</code>.</p></d
 
 
 <dt id="arg-interpolation">interpolation<a class="anchor" aria-label="anchor" href="#arg-interpolation"></a></dt>
-<dd><p>character. Interpolation rule for the constraint. Recognized values, any combination of "back", "inter", "forth", e.g., "back.inter" or "forth.inter", indicating the direction of interpolation. The default value is "inter", meaning that the interpolation is done for years between the specified values. The "back" and "forth" values induce backward and forward interpolation of the <code>rhs</code> values, respectively.</p></dd>
+<dd><p>character. Interpolation rule for the constraint. Recognized values, any combination of "back", "forw" and one of "inter", "prev", "next", e.g., "back.inter" or "prev.forw". The default value is "inter", meaning that the interpolation is done for years between the specified values; "prev" and "next" give those years the previous or the next specified value instead. "back" and "forw" extend the first and the last <code>rhs</code> value to the years before and after them.</p></dd>
 
 
 <dt id="arg-replace-zerros">replace_zerros<a class="anchor" aria-label="anchor" href="#arg-replace-zerros"></a></dt>
@@ -200,28 +207,35 @@ for which the summand is defined.</p>
 <span class="r-in"><span>  total <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>variable <span class="op">=</span> <span class="st">"vExportTot"</span>, for.sum <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>region <span class="op">=</span> <span class="st">"R1"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">cnst</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Name: EXP_CAP, eq: &lt;=, defVal: 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> desc:  Total exports in 2020 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;constraint&gt; EXP_CAP</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Total exports in 2020</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> relation &lt;= | defVal 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> term 1: vExportTot, defVal 1; sum over: region R1; comm (all); timeslice (all);</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   wyear (all)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  for.each </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   year</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2020</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">for.each  [1 x 1]</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    year</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1: 2020</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># cap the capacity of all coal-fired power plants</span></span></span>
+<span class="r-in"><span><span class="va">coal</span> <span class="op">&lt;-</span> <span class="fu">newConstraint</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  name <span class="op">=</span> <span class="st">"COAL_CAP"</span>,</span></span>
+<span class="r-in"><span>  eq <span class="op">=</span> <span class="st">"&lt;="</span>,</span></span>
+<span class="r-in"><span>  for.each <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2030L</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  rhs <span class="op">=</span> <span class="fl">10</span>,</span></span>
+<span class="r-in"><span>  cap <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    variable <span class="op">=</span> <span class="st">"vTechCap"</span>,</span></span>
+<span class="r-in"><span>    proframe <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>flow <span class="op">=</span> <span class="st">"ElectricityPlants"</span>, carrier <span class="op">=</span> <span class="st">"FossilCoal"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">coal</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;constraint&gt; COAL_CAP</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> relation &lt;= | defVal 10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> term 1: vTechCap, defVal 1, flow ElectricityPlants, carrier FossilCoal; sum</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   over: tech (all); region (all)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Term 1:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> variable: vExportTot, defVal: 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> for.sum set:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $region</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "R1"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $comm</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $timeslice</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $wyear</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">for.each  [1 x 1]</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    year</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1: 2030</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

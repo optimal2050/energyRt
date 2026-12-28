@@ -6,7 +6,7 @@ share them
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-projects.pdf)
-· energyRt 0.91.5.9032 (dev) · 2026-12-23
+· energyRt 0.91.5.9034 (dev) · 2026-12-27
 
 The project folder
 

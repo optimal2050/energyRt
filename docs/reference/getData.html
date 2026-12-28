@@ -55,7 +55,7 @@ commodity's emitted species does not select the commodity that emits it."><meta 
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -154,6 +154,9 @@ commodity's emitted species does not select the commodity that emits it.</p>
 <span>  timeframe <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"highest"</span>, <span class="st">"lowest"</span>, <span class="st">"all"</span><span class="op">)</span>,</span>
 <span>  geoframe <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"finest"</span>, <span class="st">"coarsest"</span>, <span class="st">"all"</span><span class="op">)</span>,</span>
 <span>  process <span class="op">=</span> <span class="fu">options</span><span class="fu">::</span><span class="fu"><a href="https://dgkf.github.io/options/reference/opt.html" class="external-link">opt</a></span><span class="op">(</span><span class="st">"process_column"</span><span class="op">)</span>,</span>
+<span>  proframe <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  commframe <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  unit <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  parameters <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  variables <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  sets <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -192,6 +195,9 @@ commodity's emitted species does not select the commodity that emits it.</p>
 <span>  timeframe <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"highest"</span>, <span class="st">"lowest"</span>, <span class="st">"all"</span><span class="op">)</span>,</span>
 <span>  geoframe <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"finest"</span>, <span class="st">"coarsest"</span>, <span class="st">"all"</span><span class="op">)</span>,</span>
 <span>  process <span class="op">=</span> <span class="fu">options</span><span class="fu">::</span><span class="fu"><a href="https://dgkf.github.io/options/reference/opt.html" class="external-link">opt</a></span><span class="op">(</span><span class="st">"process_column"</span><span class="op">)</span>,</span>
+<span>  proframe <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  commframe <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  unit <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  parameters <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  variables <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  sets <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -440,6 +446,30 @@ name (<code>tech = "ECOA"</code>, <code>stg_ = "BTR"</code>) works either way.
 <code>options(energyRt.process_column = FALSE)</code> changes the default.</p></dd>
 
 
+<dt id="arg-proframe-commframe">proframe, commframe<a class="anchor" aria-label="anchor" href="#arg-proframe-commframe"></a></dt>
+<dd><p>frames of the process and of the commodity scale
+(<code><a href="process_scale.html">getProcessScale()</a></code>, <code><a href="process_scale.html">getCommodityScale()</a></code>) to sum the results to, the
+counterparts of <code>timeframe</code> and <code>geoframe</code>: <code>proframe = "flow"</code>,
+<code>commframe = "carrier"</code>. Several frames give one column each,
+<code>proframe = c("flow", "carrier")</code>. The columns take the place of <code>process</code>
+and <code>comm</code>; name these too to keep them, <code>commframe = c("carrier", "comm")</code>.
+A frame that is asked of both scales, or has the name of another column,
+is named <code>process.carrier</code>, <code>comm.carrier</code>. Rows follow the order of the
+scale; an object without a member in a frame has <code>NA</code>. <code>vDemInp</code>, which has
+no process, is given that of the demands behind it. An input parameter is a
+rate and not summed: it gains the columns and keeps its own. A variable
+without a process, or without a commodity, is returned as it is.</p></dd>
+
+
+<dt id="arg-unit">unit<a class="anchor" aria-label="anchor" href="#arg-unit"></a></dt>
+<dd><p>character, the unit to return results in, <code>unit = "PJ"</code>. Values
+whose unit cannot be converted to it keep their own. With <code>unit</code>,
+<code>proframe</code> or <code>commframe</code> results have a column <code>unit</code>, from the units the
+objects declare. Values in different units are not summed: the call stops
+and names them; a sum over a value of unknown unit has no unit, with a
+warning.</p></dd>
+
+
 <dt id="arg-parameters">parameters<a class="anchor" aria-label="anchor" href="#arg-parameters"></a></dt>
 <dd><p>if TRUE, parameters will be included in the search and returned if found.</p></dd>
 
@@ -640,6 +670,10 @@ class name is refused. Only meaningful for object/model/repository methods.</p><
 <span class="r-in"><span><span class="va">elc2050</span> <span class="op">&lt;-</span> <span class="fu">getData</span><span class="op">(</span><span class="va">scen</span>, parameters <span class="op">=</span> <span class="cn">FALSE</span>, comm <span class="op">=</span> <span class="st">"ELC"</span>, year <span class="op">=</span> <span class="fl">2050</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">elc2050</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">elc2050</span><span class="op">$</span><span class="va">vBalance</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># yearly output by the flow and carrier of the process scale, in PJ</span></span></span>
+<span class="r-in"><span><span class="fu">getData</span><span class="op">(</span><span class="va">scen</span>, <span class="st">"vTechOut"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span>, timeframe <span class="op">=</span> <span class="st">"ANNUAL"</span>,</span></span>
+<span class="r-in"><span>        proframe <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"flow"</span>, <span class="st">"carrier"</span><span class="op">)</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

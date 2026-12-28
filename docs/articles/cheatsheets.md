@@ -38,9 +38,9 @@ in it, and how to build, cut, solve and compare it
 page](../cheatsheets/thumb/bricks.webp)](https://energyRt.org/articles/cheatsheet-bricks.md)[Model
 bricks](https://energyRt.org/articles/cheatsheet-bricks.md)
 
-Commodities, processes, policies and containers -- what each brick is,
-how its data are written, and how the commodity balance ties them
-together
+Commodities, weather factors, processes, policies and containers -- what
+each brick is, how its data are written, and how the commodity balance
+ties them together
 
 [PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-bricks.pdf)
 

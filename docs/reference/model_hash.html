@@ -4,7 +4,9 @@ bookkeeping stripped: every @misc list (paths, on-disk markers,
 timestamps) and the inMemory flag are removed, recursively, before
 hashing. Two models built identically hash identically; renaming a folder,
 saving, or loading does not change the hash — changing any modeled content
-does.
+does. A model with a constraint on a group of processes or commodities
+(proframe, commframe) also changes when a correction of its scales
+changes the members of the group.
 Note: a model whose data slots were thinned to disk (e.g. inside an
 on-disk scenario) hashes differently from its in-memory original, because
 the data is genuinely absent from the object. Hash models before/without
@@ -22,7 +24,9 @@ bookkeeping stripped: every @misc list (paths, on-disk markers,
 timestamps) and the inMemory flag are removed, recursively, before
 hashing. Two models built identically hash identically; renaming a folder,
 saving, or loading does not change the hash — changing any modeled content
-does.
+does. A model with a constraint on a group of processes or commodities
+(proframe, commframe) also changes when a correction of its scales
+changes the members of the group.
 Note: a model whose data slots were thinned to disk (e.g. inside an
 on-disk scenario) hashes differently from its in-memory original, because
 the data is genuinely absent from the object. Hash models before/without
@@ -43,7 +47,7 @@ live on disk hashes differently from its in-memory original."><meta property="og
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -110,7 +114,9 @@ bookkeeping stripped: every <code>@misc</code> list (paths, on-disk markers,
 timestamps) and the <code>inMemory</code> flag are removed, recursively, before
 hashing. Two models built identically hash identically; renaming a folder,
 saving, or loading does not change the hash — changing any modeled content
-does.</p>
+does. A model with a constraint on a group of processes or commodities
+(<code>proframe</code>, <code>commframe</code>) also changes when a correction of its scales
+changes the members of the group.</p>
 <p>Note: a model whose data slots were thinned to disk (e.g. inside an
 on-disk scenario) hashes differently from its in-memory original, because
 the data is genuinely absent from the object. Hash models before/without

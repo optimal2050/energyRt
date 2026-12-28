@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -226,7 +226,7 @@ identical question returns instantly from disk:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lc2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/levcost.html">levcost</a></span><span class="op">(</span><span class="va">PP</span>, price <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>GAS <span class="op">=</span> <span class="fl">25</span><span class="op">)</span>, discount <span class="op">=</span> <span class="fl">0.06</span>,</span>
 <span>               base_year <span class="op">=</span> <span class="fl">2025</span><span class="op">)</span></span>
-<span><span class="co">#&gt; levcost: cached result is current: C:/Users/admin/AppData/Local/Temp/RtmpawLUW5/rep-demo/levcosts/PP@0e5fa636.rds (force = TRUE to recompute)</span></span>
+<span><span class="co">#&gt; levcost: cached result is current: ~/AppData/Local/Temp/Rtmpu892Mn/rep-demo/levcosts/PP@0e5fa636.rds (force = TRUE to recompute)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="fu"><a href="../reference/reports_path.html">get_levcost_cache_path</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "PP@0e5fa636.rds" "PP@0e5fa636.yml"</span></span></code></pre></div>
 <p>Anything that changes the answer — the technology’s data,
@@ -257,7 +257,7 @@ the template content, the arguments, and the levcost identity. Repeating
 the call re-renders nothing:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/report.html">report</a></span><span class="op">(</span><span class="va">PP</span>, levcost <span class="op">=</span> <span class="va">lc</span>, format <span class="op">=</span> <span class="st">"html"</span>, open <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Report up to date: C:\Users\admin\AppData\Local\Temp\RtmpawLUW5\rep-demo\reports\report_PP.html (force = TRUE to re-render)</span></span></code></pre></div>
+<span><span class="co">#&gt; Report up to date: ~\AppData\Local\Temp\Rtmpu892Mn\rep-demo\reports\report_PP.html (force = TRUE to re-render)</span></span></code></pre></div>
 <p>Editing the technology, the template, or any argument invalidates the
 key; <code>force = TRUE</code> re-renders unconditionally. Formats:
 <code>format =</code> takes any of <code>"html"</code>,
@@ -271,9 +271,10 @@ LaTeX toolchain).</p>
 the <strong>assumptions</strong> (configuration, inventories,
 per-process sheets), while <code>report(scenario)</code> documents the
 <strong>results</strong> of a solved scenario — status,
-generation/capacity charts, costs, emissions; <code>run =</code> renders
-any recorded run, and <code>template = "full"</code> switches to the
-comprehensive page-broken layout with maps and branding. Reporting a
+generation/capacity charts, the energy balance (in the unit of
+<code>energy_unit =</code>), costs, emissions; <code>run =</code>
+renders any recorded run, and <code>template = "full"</code> switches to
+the comprehensive page-broken layout with maps and branding. Reporting a
 single process from a container injects its container-priced levelized
 cost:</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
@@ -338,7 +339,8 @@ argument always wins:</p>
 scenarios (or one scenario plus <code>runs =</code> to compare its
 recorded runs) and returns a classed comparison — overview, per-variable
 deltas against the base, and the largest movers; <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>
-charts it and <code><a href="../reference/report.html">report()</a></code> renders the comparative report:</p>
+charts it and <code><a href="../reference/report.html">report()</a></code> renders the comparative report, with
+the energy balance of the base and the changes from it:</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cmp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compare_scenarios.html">compare_scenarios</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>REF <span class="op">=</span> <span class="va">base</span>, CO2CAP <span class="op">=</span> <span class="va">capped</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">cmp</span>                                <span class="co"># printed overview + top deltas</span></span>

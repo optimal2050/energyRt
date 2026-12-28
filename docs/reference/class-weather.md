@@ -8,6 +8,24 @@ influence operation of processes in the model.
 Weather factors are separated from the model parameters and can be added
 or replaced for different scenarios.
 
+`wyear` is the year the weather was observed in: alternative conditions
+for the same model year. A build reads the weather years named by
+`interpolate_model(wyear = )` or declared on the model; with several,
+one set of capacities is operated in each of them, and costs enter the
+objective as their weighted mean. Most series need only `wyear`.
+
+`year` is the model year a row applies to: the series changes along the
+horizon, for example with better turbines. The years between the given
+ones take the previous value, those before the first and after the last
+take the nearest (`back.prev.forw`). Another rule is set with
+`interpolation`, for example `list(wval = "back.inter.forw")` for a
+linear change; a model year the rule leaves without a value is an error.
+
+One object uses `year` or `wyear`, not both. For a trend on top of
+weather years, give the trend as a second weather object, with `year`
+and `timeframe = "ANNUAL"`, and link the process to both: the factors
+multiply.
+
 ## Slots
 
 - `name`:
@@ -89,23 +107,23 @@ or replaced for different scenarios.
 
   cluster
 
-  : character. Tier label, used in the expanded object name.
+  :   character. Tier label, used in the expanded object name.
 
   desc
 
-  : character. Description of the tier.
+  :   character. Description of the tier.
 
   region
 
-  : character. Region(s) the tier's series is declared for, NA for
-    everywhere. Intersected with the object's own `region` slot. A
-    process whose region no tier series covers (directly or through the
-    nearest ancestor) is an error, not a silent zero.
+  :   character. Region(s) the tier's series is declared for, NA for
+      everywhere. Intersected with the object's own `region` slot. A
+      process whose region no tier series covers (directly or through
+      the nearest ancestor) is an error, not a silent zero.
 
   order
 
-  : integer. Reporting order, 1 = the best tier. Without it labels sort
-    alphabetically and "T10" would precede "T2".
+  :   integer. Reporting order, 1 = the best tier. Without it labels
+      sort alphabetically and "T10" would precede "T2".
 
 - `weather`:
 
@@ -115,40 +133,50 @@ or replaced for different scenarios.
 
   cluster
 
-  : character. Tier this row belongs to, NA for every tier. See the
-    `cluster` slot.
+  :   character. Tier this row belongs to, NA for every tier. See the
+      `cluster` slot.
 
   wyear
 
-  : integer. Weather year the row was observed in, NA for every weather
-    year. One object can hold the series of several weather years; a
-    build reads the one named by `interpolate_model(wyear = )`.
+  :   integer. Weather year the row was observed in, NA for every
+      weather year. One object can hold the series of several weather
+      years; a build reads those named by `interpolate_model(wyear = )`.
+      Not together with `year` in one object.
 
   region
 
-  : character. Region name to apply the parameter, NA for every region.
+  :   character. Region name to apply the parameter, NA for every
+      region.
 
   year
 
-  : integer. Year to apply the parameter, NA for every year.
+  :   integer. Model year the row applies to, NA for every year. The
+      years between the given ones take the previous value, those before
+      the first and after the last the nearest; `interpolation` sets
+      another rule. Not together with `wyear` in one object.
 
   timeslice
 
-  : character. Time timeslice to apply the parameter, NA for every
-    timeslice.
+  :   character. Time timeslice to apply the parameter, NA for every
+      timeslice.
 
   wval
 
-  : numeric. Weather factor value.
+  :   numeric. Weather factor value.
 
 - `interpolation`:
 
-  data.frame. Optional per-object override of a parameter's
-  INTERPOLATION RULE, keyed exactly as `defVal` above:
-  `interpolation$af.up <- "inter"`. Any accepted spelling of a rule
-  works and is normalised, so `bwd.mid.fwd` is `back.inter.forth`. The
-  override applies to THIS object's rows only: every other object of the
-  class keeps the rule the catalogue or `config` gives it.
+  data.frame. The interpolation rule of the series over the model years,
+  for the rows that name a `year`:
+  `interpolation = list(wval = "back.inter.forw")` in
+  [`newWeather()`](https://energyRt.org/reference/newWeather.md) for a
+  linear change between the given years. The default is
+  `back.prev.forw`, which holds each value until the next one given.
+  `back` fills the years before the first, `forw` those after the last,
+  and `inter` (linear), `prev` or
+  [`next`](https://rdrr.io/r/base/Control.html) those in between. A
+  model year the rule leaves without a value is an error. The rule holds
+  for the whole object, its clusters included.
 
 - `misc`:
 

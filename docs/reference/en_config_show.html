@@ -11,7 +11,7 @@ package default. This is the first thing to run when a solver is not found."><me
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -110,61 +110,7 @@ came from, where applicable.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">en_config_show</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">energyRt configuration</span> <span style="color: #00BBBB;">──────────────────────────────────────────────────────</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   base_maps                   FALSE                       [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   base_maps_verify            FALSE                       [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   bridge_storage_gaps         FALSE                       [option]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   datasets_path               "datasets/"                 [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   debug                       0                           [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   exchange_compression        "lz4"                       [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   exchange_compression_level  15                          [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   exchange_format             "arrow"                     [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   full_paths                  FALSE                       [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   fx_equ                      TRUE                        [option]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   gams_path                   "C:/GAMS/32/"               [config] C:\Users\admin\AppData\Roaming/R/config/R/energyRt/config.yml</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   gdxlib_path                 "C:/GAMS/54/"               [config] C:\Users\admin\AppData\Roaming/R/config/R/energyRt/config.yml</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   glpk_path                   NULL                        [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   julia_path                  NULL                        [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   lazy_hash                   TRUE                        [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   levcost_cache_path          "levcosts/"                 [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   log_file                    ""                          [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   map_rules                   TRUE                        [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   map_rules_verify            FALSE                       [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   mem_gc_full                 FALSE                       [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   mm_keep_wildcards           FALSE                       [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   model_checks_stop           FALSE                       [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   models_path                 "models/"                   [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   neos_email                  "admin@optimalsolution.dev"  [config] C:\Users\admin\AppData\Roaming/R/config/R/energyRt/config.yml</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   neos_endpoint               "https://neos-server.org:3333"  [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   on_missing_input            "stop"                      [option]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   ondisk                      "auto"                      [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   ondisk_min_rows             1e+05                       [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   ondisk_ram                  0.25                        [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   param_ref_min_rows          1e+06                       [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   parent_levels               FALSE                       [option]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   path_builders               list()                      [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   process_column              TRUE                        [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   profile_dir                 ""                          [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   progress_bar                TRUE                        [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   project_root                file.path(tempdir(), "energyRt")  [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   python_path                 "C:/Users/admin/.conda/envs/energyrt-solve/"  [config] C:\Users\admin\AppData\Roaming/R/config/R/energyRt/config.yml</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   registry_file               "energyRt_registry.csv"     [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   reports_path                "reports/"                  [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   repositories_path           "repositories/"             [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   save_compression            "zstd"                      [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   save_compression_level      15                          [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   save_dictionary             TRUE                        [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   save_format                 "arrow"                     [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   save_mode                   "ref"                       [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   scen_file_mb_limit          256                         [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   scenarios_path              "scenarios/"                [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   solver                      list(name="glpk", lang="GLPK")  [config] C:\Users\admin\AppData\Roaming/R/config/R/energyRt/config.yml</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   threads                     0                           [default]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   verbose                     1                           [option]</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Priority: R option &gt; env var &gt; <a href="file://C:/Users/admin/Documents/R/energyRt/docs/reference/./.energyRt.yml"><span style="color: #0000BB;">./.energyRt.yml</span></a> &gt; <a href="file://C:\Users\admin\AppData\Roaming/R/config/R/energyRt/config.yml"><span style="color: #0000BB;">C:\Users\admin\AppData\Roaming/R/config/R/energyRt/config.yml</span></a> &gt; default</span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="fu">en_config_show</span><span class="op">(</span><span class="op">)</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -21,7 +21,8 @@ scenario
 a results overview of the solved scenario – solve
 status and objective, generation / capacity / new-capacity mixes (via
 getMix and autoplot), a sub-annual dispatch profile
-when the calendar has one, emissions and cost tables.
+when the calendar has one, the energy balance
+(energy_balance), emissions and cost tables.
 
 
 
@@ -47,7 +48,8 @@ scenario
 a results overview of the solved scenario – solve
 status and objective, generation / capacity / new-capacity mixes (via
 getMix and autoplot), a sub-annual dispatch profile
-when the calendar has one, emissions and cost tables.
+when the calendar has one, the energy balance
+(energy_balance), emissions and cost tables.
 
 
 
@@ -59,7 +61,7 @@ when the calendar has one, emissions and cost tables.
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -142,7 +144,8 @@ one-by-one (diagram + key parameters).</p></dd>
 <dd><p>a results overview of the solved scenario – solve
 status and objective, generation / capacity / new-capacity mixes (via
 <code><a href="getMix.html">getMix</a></code> and <code>autoplot</code>), a sub-annual dispatch profile
-when the calendar has one, emissions and cost tables.</p></dd>
+when the calendar has one, the energy balance
+(<code><a href="energy_balance.html">energy_balance</a></code>), emissions and cost tables.</p></dd>
 
 
 </dl></div>
@@ -254,6 +257,7 @@ when the calendar has one, emissions and cost tables.</p></dd>
 <span>  badges <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  groups <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  full_paths <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  energy_unit <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -284,6 +288,7 @@ when the calendar has one, emissions and cost tables.</p></dd>
 <span>  open <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  reports_path <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  force <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  energy_unit <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -682,6 +687,13 @@ re-renders an otherwise up-to-date report.</p></dd>
 in the report; <code>FALSE</code> leaves them out, so that the report can be
 shared. <code>NULL</code> (default) takes
 <code>getOption("energyRt.full_paths")</code>, which is <code>FALSE</code>.</p></dd>
+
+
+<dt id="arg-energy-unit">energy_unit<a class="anchor" aria-label="anchor" href="#arg-energy-unit"></a></dt>
+<dd><p>Character or <code>NULL</code> (one or several scenarios).  Unit
+of the energy balance (e.g. <code>"PJ"</code>).  <code>NULL</code> takes the unit most
+energy commodities can be converted to; those that cannot are left out and
+named.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -178,8 +178,9 @@ See the <code>horizon_segment</code> argument of <code><a href="interpolate_mode
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">newHorizon</span><span class="op">(</span><span class="fl">2020</span><span class="op">:</span><span class="fl">2050</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;horizon&gt; (unnamed)</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> period: 2020..2050 (31 values)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> intervals  [31 x 4]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">intervals  [31 x 4]</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     start  mid  end label</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  1:  2020 2020 2020  2020</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  2:  2021 2021 2021  2021</span>
@@ -193,9 +194,11 @@ See the <code>horizon_segment</code> argument of <code><a href="interpolate_mode
 <span class="r-out co"><span class="r-pr">#&gt;</span> 30:  2049 2049 2049  2049</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 31:  2050 2050 2050  2050</span>
 <span class="r-in"><span><span class="fu">newHorizon</span><span class="op">(</span><span class="fl">2020</span><span class="op">:</span><span class="fl">2030</span>, desc <span class="op">=</span> <span class="st">"One-year intervals"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;horizon&gt; (unnamed) -- One-year intervals</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;horizon&gt; (unnamed)</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> One-year intervals</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> period: 2020..2030 (11 values)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> intervals  [11 x 4]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">intervals  [11 x 4]</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     start  mid  end label</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  1:  2020 2020 2020  2020</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  2:  2021 2021 2021  2021</span>
@@ -209,9 +212,11 @@ See the <code>horizon_segment</code> argument of <code><a href="interpolate_mode
 <span class="r-out co"><span class="r-pr">#&gt;</span> 10:  2029 2029 2029  2029</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 11:  2030 2030 2030  2030</span>
 <span class="r-in"><span><span class="fu">newHorizon</span><span class="op">(</span><span class="fl">2020</span><span class="op">:</span><span class="fl">2030</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span>, desc <span class="op">=</span> <span class="st">"Different length intervals"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;horizon&gt; (unnamed) -- Different length intervals</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;horizon&gt; (unnamed)</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Different length intervals</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> period: 2020..2030 (11 values)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> intervals  [4 x 4]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">intervals  [4 x 4]</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    start  mid  end label</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1:  2020 2020 2020  2020</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2:  2021 2021 2022  2021</span>
@@ -219,8 +224,9 @@ See the <code>horizon_segment</code> argument of <code><a href="interpolate_mode
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4:  2028 2028 2030  2028</span>
 <span class="r-in"><span><span class="fu">newHorizon</span><span class="op">(</span><span class="fl">2020</span><span class="op">:</span><span class="fl">2035</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">5</span>, <span class="fl">5</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;horizon&gt; (unnamed)</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> period: 2020..2035 (16 values)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> intervals  [5 x 4]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">intervals  [5 x 4]</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    start  mid  end label</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1:  2020 2020 2020  2020</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2:  2021 2021 2022  2021</span>
@@ -229,8 +235,9 @@ See the <code>horizon_segment</code> argument of <code><a href="interpolate_mode
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5:  2033 2033 2035  2033</span>
 <span class="r-in"><span><span class="fu">newHorizon</span><span class="op">(</span><span class="fl">2020</span><span class="op">:</span><span class="fl">2050</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">5</span>, <span class="fl">7</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;horizon&gt; (unnamed)</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> period: 2020..2035 (16 values)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> intervals  [5 x 4]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">intervals  [5 x 4]</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    start  mid  end label</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1:  2020 2020 2020  2020</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2:  2021 2021 2022  2021</span>
@@ -244,9 +251,11 @@ See the <code>horizon_segment</code> argument of <code><a href="interpolate_mode
 <span class="r-in"><span>  end <span class="op">=</span>   <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2030</span>, <span class="fl">2033</span>, <span class="fl">2040</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  desc <span class="op">=</span> <span class="st">"Explicit assignment of intervals via data.frame"</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;horizon&gt; (unnamed) -- Explicit assignment of intervals via data.frame</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;horizon&gt; (unnamed)</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Explicit assignment of intervals via data.frame</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> period: 2030..2040 (11 values)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> intervals  [3 x 4]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">intervals  [3 x 4]</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    start  mid  end label</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1:  2030 2030 2030  2030</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2:  2031 2032 2033  2032</span>
@@ -258,9 +267,11 @@ See the <code>horizon_segment</code> argument of <code><a href="interpolate_mode
 <span class="r-in"><span>             mid <span class="op">=</span>   <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2030</span>, <span class="fl">2032</span>, <span class="fl">2037</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>             end <span class="op">=</span>   <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2030</span>, <span class="fl">2033</span>, <span class="fl">2040</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>             desc <span class="op">=</span> <span class="st">"The period will be trimmed to the scope of intervals"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;horizon&gt; (unnamed) -- The period will be trimmed to the scope of intervals</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;horizon&gt; (unnamed)</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> The period will be trimmed to the scope of intervals</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> period: 2030..2040 (11 values)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> intervals  [3 x 4]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">intervals  [3 x 4]</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    start  mid  end label</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1:  2030 2030 2030  2030</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2:  2031 2032 2033  2032</span>
@@ -268,9 +279,11 @@ See the <code>horizon_segment</code> argument of <code><a href="interpolate_mode
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">newHorizon</span><span class="op">(</span><span class="fl">2020</span><span class="op">:</span><span class="fl">2050</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">2</span>, <span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>           desc <span class="op">=</span> <span class="st">"Pay attention to the length of the first interval"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;horizon&gt; (unnamed) -- Pay attention to the length of the first interval</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;horizon&gt; (unnamed)</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Pay attention to the length of the first interval</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> period: 2020..2039 (20 values)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> intervals  [5 x 4]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">intervals  [5 x 4]</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    start  mid  end label</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1:  2020 2020 2020  2020</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2:  2021 2021 2022  2021</span>
@@ -285,8 +298,9 @@ See the <code>horizon_segment</code> argument of <code><a href="interpolate_mode
 <span class="r-in"><span>  end   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2029</span>, <span class="fl">2034</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"FY2025-26"</span>, <span class="st">"FY2030-31"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;horizon&gt; (unnamed)</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> period: 2025..2034 (10 values)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> intervals  [3 x 4]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">intervals  [3 x 4]</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    start  mid  end     label</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1:  2025 2025 2025 FY2025-26</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2:  2026 2026 2029      2026</span>
@@ -298,8 +312,9 @@ See the <code>horizon_segment</code> argument of <code><a href="interpolate_mode
 <span class="r-in"><span>             mid <span class="op">=</span>   <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2031</span>, <span class="fl">2033</span>, <span class="fl">2037</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>             end <span class="op">=</span>   <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2032</span>, <span class="fl">2034</span>, <span class="fl">2040</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;horizon&gt; (unnamed)</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> period: 2030..2040 (11 values)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> intervals  [4 x 4]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">intervals  [4 x 4]</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    start  mid  end label</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1:  2030 2030 2030  2030</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2:  2031 2031 2032  2031</span>

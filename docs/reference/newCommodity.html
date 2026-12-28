@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -144,7 +144,7 @@ There is deliberately no <code>region</code> column: a commodity has no <code>re
 
 
 <dt id="arg-agg">agg<a class="anchor" aria-label="anchor" href="#arg-agg"></a></dt>
-<dd><p>data.frame. Used to define an aggregation of several commodities into the <code>name</code> commodity.</p>
+<dd><p>data.frame. Makes this commodity a weighted sum of others, a total to report, tax or limit (greenhouse gases in CO2 equivalent). Its output is the sum of <code>agg</code> times the output of each member: all that is produced or emitted, before any of it is captured or used. The members keep their own balances, and using the aggregate takes nothing from them. The <code>timeframe</code> and the <code>geoframe</code> must be those of the coarsest member, or coarser: the aggregate is computed at its own level, from the totals of the members there.</p>
 <dl><dt>cluster</dt>
 <dd><p>character. Tier this row applies to, NA for every tier. See the <code>cluster</code> slot: grades of one commodity differ in exactly this kind of data (carbon content, heat value), so a row may be shared or per tier.</p></dd>
 
@@ -162,7 +162,7 @@ There is deliberately no <code>region</code> column: a commodity has no <code>re
 
 
 <dt id="arg-emis">emis<a class="anchor" aria-label="anchor" href="#arg-emis"></a></dt>
-<dd><p>data.frame. Emissions factors related to the commodity consumption (if "combustion" parameter of a technology which consumes the commodity is &gt; 0).</p>
+<dd><p>data.frame. Emissions factors related to the commodity consumption (if "combustion" parameter of a technology which consumes the commodity is &gt; 0). The emission is released where and when the fuel is burnt, so its own <code>timeframe</code> and <code>geoframe</code> must be those of the process, or coarser.</p>
 <dl><dt>cluster</dt>
 <dd><p>character. Tier this row applies to, NA for every tier. See the <code>cluster</code> slot: grades of one commodity differ in exactly this kind of data (carbon content, heat value), so a row may be shared or per tier.</p></dd>
 
@@ -241,14 +241,13 @@ commodity. Stored in <code>misc$icon</code>.</p></dd>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">newCommodity</span><span class="op">(</span>name <span class="op">=</span> <span class="st">"ELC"</span>, desc <span class="op">=</span> <span class="st">"Electricity"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Name:  ELC </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> desc:  Electricity </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> unit:  GWh </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;commodity&gt; ELC</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Electricity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> unit: GWh</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  units </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   comm</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  GWh</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">units  [1 x 1]</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    comm</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:  GWh</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># physical properties give `convert()` the physics to move between measures</span></span></span>
 <span class="r-in"><span><span class="fu">newCommodity</span><span class="op">(</span></span></span>
@@ -261,25 +260,24 @@ commodity. Stored in <code>misc$icon</code>.</p></dd>
 <span class="r-in"><span>  <span class="op">)</span>,</span></span>
 <span class="r-in"><span>  emis <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"CO2"</span>, unit <span class="op">=</span> <span class="st">"Mt/PJ"</span>, emis <span class="op">=</span> <span class="fl">0.0946</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Name:  COA </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> desc:  Steam coal </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> unit:  PJ </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;commodity&gt; COA</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Steam coal</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> unit: PJ</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  units </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   comm</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   PJ</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">units  [1 x 1]</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    comm</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:   PJ</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">emis  [1 x 4]</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    comm  unit   emis</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:  CO2 Mt/PJ 0.0946</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> unused: cluster</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  emis </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   comm  unit   emis</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  CO2 Mt/PJ 0.0946</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  property </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   property value unit                       comment</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      lhv 25.80 GJ/t IEA average, other bituminous</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  density  0.85 t/m3           bulk, as stockpiled</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">property  [2 x 9]</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    property value unit                       comment</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:      lhv 25.80 GJ/t IEA average, other bituminous</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2:  density  0.85 t/m3           bulk, as stockpiled</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> unused: cluster, min, max, sd, dist</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

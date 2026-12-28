@@ -116,6 +116,7 @@ An object of class 'horizon'
 ``` r
 newHorizon(2020:2050)
 #> <horizon> (unnamed)
+#> period: 2020..2050 (31 values)
 #> 
 #> intervals  [31 x 4]
 #>     start  mid  end label
@@ -131,7 +132,9 @@ newHorizon(2020:2050)
 #> 30:  2049 2049 2049  2049
 #> 31:  2050 2050 2050  2050
 newHorizon(2020:2030, desc = "One-year intervals")
-#> <horizon> (unnamed) -- One-year intervals
+#> <horizon> (unnamed)
+#> One-year intervals
+#> period: 2020..2030 (11 values)
 #> 
 #> intervals  [11 x 4]
 #>     start  mid  end label
@@ -147,7 +150,9 @@ newHorizon(2020:2030, desc = "One-year intervals")
 #> 10:  2029 2029 2029  2029
 #> 11:  2030 2030 2030  2030
 newHorizon(2020:2030, c(1, 2, 5, 10), desc = "Different length intervals")
-#> <horizon> (unnamed) -- Different length intervals
+#> <horizon> (unnamed)
+#> Different length intervals
+#> period: 2020..2030 (11 values)
 #> 
 #> intervals  [4 x 4]
 #>    start  mid  end label
@@ -157,6 +162,7 @@ newHorizon(2020:2030, c(1, 2, 5, 10), desc = "Different length intervals")
 #> 4:  2028 2028 2030  2028
 newHorizon(2020:2035, c(1, 2, 5, 5, 5))
 #> <horizon> (unnamed)
+#> period: 2020..2035 (16 values)
 #> 
 #> intervals  [5 x 4]
 #>    start  mid  end label
@@ -167,6 +173,7 @@ newHorizon(2020:2035, c(1, 2, 5, 5, 5))
 #> 5:  2033 2033 2035  2033
 newHorizon(2020:2050, c(1, 2, 5, 7, 1))
 #> <horizon> (unnamed)
+#> period: 2020..2035 (16 values)
 #> 
 #> intervals  [5 x 4]
 #>    start  mid  end label
@@ -182,7 +189,9 @@ newHorizon(intervals = data.frame(
   end =   c(2030, 2033, 2040)),
   desc = "Explicit assignment of intervals via data.frame"
   )
-#> <horizon> (unnamed) -- Explicit assignment of intervals via data.frame
+#> <horizon> (unnamed)
+#> Explicit assignment of intervals via data.frame
+#> period: 2030..2040 (11 values)
 #> 
 #> intervals  [3 x 4]
 #>    start  mid  end label
@@ -196,7 +205,9 @@ newHorizon(period = 2020:2050,
              mid =   c(2030, 2032, 2037),
              end =   c(2030, 2033, 2040)),
              desc = "The period will be trimmed to the scope of intervals")
-#> <horizon> (unnamed) -- The period will be trimmed to the scope of intervals
+#> <horizon> (unnamed)
+#> The period will be trimmed to the scope of intervals
+#> period: 2030..2040 (11 values)
 #> 
 #> intervals  [3 x 4]
 #>    start  mid  end label
@@ -206,7 +217,9 @@ newHorizon(period = 2020:2050,
 
 newHorizon(2020:2050, c(3, 2, 5, 10),
            desc = "Pay attention to the length of the first interval")
-#> <horizon> (unnamed) -- Pay attention to the length of the first interval
+#> <horizon> (unnamed)
+#> Pay attention to the length of the first interval
+#> period: 2020..2039 (20 values)
 #> 
 #> intervals  [5 x 4]
 #>    start  mid  end label
@@ -223,6 +236,7 @@ newHorizon(intervals = data.frame(
   end   = c(2029, 2034),
   label = c("FY2025-26", "FY2030-31")))
 #> <horizon> (unnamed)
+#> period: 2025..2034 (10 values)
 #> 
 #> intervals  [3 x 4]
 #>    start  mid  end     label
@@ -236,6 +250,7 @@ newHorizon(period = 2020:2040,
              mid =   c(2031, 2033, 2037),
              end =   c(2032, 2034, 2040)))
 #> <horizon> (unnamed)
+#> period: 2030..2040 (11 values)
 #> 
 #> intervals  [4 x 4]
 #>    start  mid  end label

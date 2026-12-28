@@ -11,9 +11,9 @@
 - [Cheat sheet: Model
   bricks](https://energyRt.org/articles/cheatsheet-bricks.md):
 
-  Commodities, processes, policies and containers – what each brick is,
-  how its data are written, and how the commodity balance ties them
-  together
+  Commodities, weather factors, processes, policies and containers –
+  what each brick is, how its data are written, and how the commodity
+  balance ties them together
 
 - [Cheat sheet:
   Commodity](https://energyRt.org/articles/cheatsheet-commodity.md):

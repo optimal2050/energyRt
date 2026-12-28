@@ -17,7 +17,7 @@ solve_scenario()."><meta property="og:image" content="https://energyRt.org/logo.
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -120,6 +120,7 @@ and validates the result. The returned scenario is ready for <code><a href="solv
 <span>  parent_levels <span class="op">=</span> <span class="fu">options</span><span class="fu">::</span><span class="fu"><a href="https://dgkf.github.io/options/reference/opt.html" class="external-link">opt</a></span><span class="op">(</span><span class="st">"parent_levels"</span><span class="op">)</span>,</span>
 <span>  fx_equ <span class="op">=</span> <span class="fu">options</span><span class="fu">::</span><span class="fu"><a href="https://dgkf.github.io/options/reference/opt.html" class="external-link">opt</a></span><span class="op">(</span><span class="st">"fx_equ"</span><span class="op">)</span>,</span>
 <span>  on_missing_input <span class="op">=</span> <span class="fu">options</span><span class="fu">::</span><span class="fu"><a href="https://dgkf.github.io/options/reference/opt.html" class="external-link">opt</a></span><span class="op">(</span><span class="st">"on_missing_input"</span><span class="op">)</span>,</span>
+<span>  group_sets <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  check <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="fu"><a href="isVerbose.html">isVerbose</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  .reuse <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -188,7 +189,9 @@ starts from the model's declared <code>@stock</code>; a message says so.</p></dd
 – that is, when no <code>base_year_scenario</code> is given – <code>"fixed"</code> (default)
 pins its TOTAL capacity at the declared stock. The base year has already
 happened: its fleet is data, and an LP left free to build or retire in it
-is re-optimising the past. <code>"free"</code> lifts the pin. Ignored when a base
+is re-optimising the past. <code>"free"</code> lifts the pin. A process that must be
+built in a pinned year, by <code>ncap.lo</code> or <code>ncap.fx</code> or by a constraint on new
+capacity, is left out of the pin. Ignored when a base
 year is supplied, since that solve has already decided its own capacity.</p></dd>
 
 
@@ -309,9 +312,15 @@ years in the <code>wyear</code> column of its table; the rows of the years named
 are used, together with the rows that name none. With several, the system
 is operated in each weather year on the same capacities, and costs enter
 the objective as their weighted mean. A list assigns them by milestone:
-<code>list(2019:2024, </code>2025<code> = 2025)</code> operates the milestone 2025 in its own
-weather year and every other one in 2019 to 2024; without the unnamed
-element the others take the years the model declares. <code>NULL</code> (default) takes the years
+<code>list(2019:2024, "2025" = 2025)</code> operates the milestone 2025 in its own
+weather year and every other one in 2019 to 2024. Without the unnamed
+element, the others take the years the model declares for all milestones;
+where it declares none, the years given hold until the next ones:
+<code>list("2025" = 2025, "2040" = 2019:2020)</code> operates the milestones
+before 2040 in the weather year 2025, and the later ones in 2019 and 2020. A year between
+milestones applies from the milestone whose period contains it. Nothing is
+carried back: a milestone before the first year named is an error. The
+build prints the assignment. <code>NULL</code> (default) takes the years
 the model declares (<code>newModel(weatherYear = )</code>); with none declared it reads an
 object holding one weather year as it is and stops on one holding
 several. Recorded in <code>scen@settings@weatherYear</code>, by milestone and with the
@@ -418,6 +427,19 @@ processes that could only be built new. Defaults to
 the <code>energyRt.on_missing_input</code> option.</p></dd>
 
 
+<dt id="arg-group-sets">group_sets<a class="anchor" aria-label="anchor" href="#arg-group-sets"></a></dt>
+<dd><p>logical, or names of frames of the process and commodity
+scales (<code><a href="process_scale.html">getProcessScale()</a></code>, <code><a href="process_scale.html">getCommodityScale()</a></code>). Writes the groups of
+the scales to the solver's model as the sets <code>progroup</code> and <code>commgroup</code>,
+with their members in the maps <code>mProGroup(progroup, process)</code> and
+<code>mCommGroup(commgroup, comm)</code>, for equations of your own. A group is named
+by its frame and member, <code>flow_ElectricityPlants</code>. <code>TRUE</code> writes all
+frames, <code>c("flow", "carrier")</code> only these. No equation of the model reads
+the sets. <code>FALSE</code> (default) leaves them empty; a scenario interpolated
+again keeps its choice. For a constraint on a group see
+<code><a href="newConstraint.html">newConstraint()</a></code>.</p></dd>
+
+
 <dt id="arg-check">check<a class="anchor" aria-label="anchor" href="#arg-check"></a></dt>
 <dd><p>run <code><a href="check_feasibility.html">check_feasibility()</a></code> on the interpolated scenario and
 STOP when it finds a contradiction, rather than returning a scenario
@@ -470,7 +492,7 @@ are reused for the objects it holds (set by <code>base</code>).</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == interpolate_model: REF ============================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> project:   energyRt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model:     TOPIA (in memory)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 41.1 GB</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 13.0 GB</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> sparse:    TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> prune:     TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> fold:      none</span>
@@ -519,11 +541,11 @@ are reused for the objects it holds (set by <code>base</code>).</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> size: scenario 'REF'</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 226 parameters, 390 maps, 17 sets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 226 parameters, 392 maps, 19 sets</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 162,225</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'REF' interpolated  (in memory, 45.7 Mb, 6.4s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'REF' interpolated  (in memory, 45.8 Mb, 12.9s)</span>
 <span class="r-in"><span><span class="va">scen</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Name:  REF </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Model:</span>
@@ -536,7 +558,7 @@ are reused for the objects it holds (set by <code>base</code>).</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == interpolate_model: FOLDED =========================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> project:   energyRt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model:     TOPIA (in memory)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 41.2 GB</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 13.4 GB</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> sparse:    TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> prune:     TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> fold:      region, timeslice, year</span>
@@ -586,15 +608,15 @@ are reused for the objects it holds (set by <code>base</code>).</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> size: scenario 'FOLDED'</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 226 parameters, 390 maps, 17 sets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 226 parameters, 392 maps, 19 sets</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 7,080  (fold step: 23,848 -&gt; 7,080, saved 16,768 = 70%)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   folded dims: region=33  timeslice=20  year=23</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'FOLDED' interpolated  (in memory, 39.4 Mb, 6.9s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'FOLDED' interpolated  (in memory, 39.5 Mb, 13.4s)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> size: scenario 'FOLDED'</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   memory     : 39.4 Mb</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 226 parameters, 390 maps, 17 sets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   memory     : 39.5 Mb</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 226 parameters, 392 maps, 19 sets</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 7,080  (fold step: 23,848 -&gt; 7,080, saved 16,768 = 70%)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   folded dims: region=33  timeslice=20  year=23</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)</span>

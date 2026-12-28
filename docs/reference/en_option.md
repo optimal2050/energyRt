@@ -7,8 +7,8 @@ to print every option together with the source its current value came
 from.
 
 Each option can be set three ways, in decreasing priority: the R option
-(`options(en.<name> = )`), the environment variable (`ENERGYRT_<NAME>`),
-or the configuration file (see
+(`options(energyRt.<name> = )`), the environment variable
+(`ENERGYRT_<NAME>`), or the configuration file (see
 [`en_config_write()`](https://energyRt.org/reference/en_config.md)).
 
 ## Usage
@@ -23,7 +23,7 @@ get_option(name, default = NULL)
 
 - name:
 
-  character, the option name *without* the `en.` prefix, e.g.
+  character, the option name *without* the `energyRt.` prefix, e.g.
   `"gams_path"`.
 
 - value:

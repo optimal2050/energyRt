@@ -32,6 +32,84 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### New features
 
+- Commodities, processes, constraints and other declared objects print,
+  at the prompt too, as the tables that carry data: the columns in use,
+  five first and five last rows, and the names of the unused columns
+  below. `print(x, full = TRUE)` shows every slot and column,
+  `show_defaults = TRUE` the default values of the unused ones.
+  `format = "tree"` prints the slots, columns and values as a coloured
+  tree, `format = "summary"` one line per slot; the option
+  `print_format` sets the format, at the prompt too. A table is cut
+  above `n` rows; `n` had no effect before.
+
+- [`getCommodityScale()`](https://energyRt.org/reference/process_scale.md)
+  and
+  [`getProcessScale()`](https://energyRt.org/reference/process_scale.md)
+  return the commodities and processes of a model or a scenario as
+  nested scales;
+  [`setCommodityScale()`](https://energyRt.org/reference/process_scale.md)
+  and
+  [`setProcessScale()`](https://energyRt.org/reference/process_scale.md)
+  correct or replace them.
+
+- `getData(proframe = "flow", commframe = "carrier")` sums results by
+  frames of these scales; `unit = "PJ"` converts them.
+
+- A term of
+  [`newConstraint()`](https://energyRt.org/reference/newConstraint.md)
+  takes groups of processes and commodities:
+  `proframe = list(flow = "ElectricityPlants", carrier = "FossilCoal")`,
+  `commframe = list(carrier = "FossilGas")`.
+
+- `interpolate_model(group_sets = TRUE)` adds the sets `progroup` and
+  `commgroup` and the maps `mProGroup` and `mCommGroup` to the solver’s
+  model, for equations of your own.
+
+- [`energy_balance()`](https://energyRt.org/reference/energy_balance.md)
+  returns the energy balance of a solved scenario by carrier, for the
+  system or for a region;
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  draws it.
+
+- Reports of one or several scenarios have an energy balance section;
+  `report(energy_unit = "PJ")` sets its unit.
+
+- [`draw()`](https://energyRt.org/reference/draw.md) takes a commodity,
+  a circle with its unit, `timeframe`, `geoframe` and `limtype`, its
+  aggregated commodities with their weights and its emissions, and a
+  weather, a rectangle pointed on the right with its unit, `timeframe`,
+  `geoframe`, the range of `wval`, its regions, weather years and years.
+  `cluster =` picks a tier of either.
+
+- Interpolation rules gain `prev` and
+  [`next`](https://rdrr.io/r/base/Control.html): the years between given
+  ones take the previous or the next value,
+  `interpolation = "back.prev.forw"`, instead of a linear step.
+
+- Weather years given by milestone are carried forward:
+  `` wyear = list(`2025` = 2025, `2040` = 2019:2020) `` holds 2025 for
+  the milestones before 2040. A year between milestones applies from the
+  milestone whose period contains it.
+  [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md)
+  prints the assignment.
+
+- [`newWeather()`](https://energyRt.org/reference/newWeather.md) has the
+  argument `interpolation`. `defVal` and `interpolation` of any object
+  can be given as a list,
+  `interpolation = list(wval = "back.inter.forw")`.
+
+- Process specs carry weather on efficiencies, storage targets, trade
+  weather, `afs` bounds and capacity links to an auxiliary commodity,
+  `units` of a storage and a trade, `geoframe` and `shared_activity`;
+  [`process_to_spec()`](https://energyRt.org/reference/process_to_spec.md)
+  wrote some of them into a spec that did not read back and dropped the
+  others.
+
+- [`process_designer()`](https://energyRt.org/reference/process_designer.md)
+  offers the [`draw()`](https://energyRt.org/reference/draw.md) options:
+  label size, brackets and the combustion mark of a technology, the
+  route or region of a trade, the cluster axis.
+
 - [`levcost()`](https://energyRt.org/reference/levcost.md) of a solved
   scenario without a process name returns the cost of the system by
   component, region and process; its discounted total is `vObjective`.
@@ -236,7 +314,7 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   and neither constructor needs geometry.
 
 - `demand@growth` scales a demand by year and region: the base-year
-  shape times a factor per milestone, interpolated `back.inter.forth`
+  shape times a factor per milestone, interpolated `back.inter.forw`
   like the demand itself and 1 where nothing is declared. `@units` says
   which side carries the measure, and the factor reaches no solver.
 
@@ -1928,6 +2006,20 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### Breaking changes
 
+- A weather series with values by model `year` is no longer interpolated
+  linearly: each value holds until the next one given
+  (`back.prev.forw`). Set
+  `interpolation = list(wval = "back.inter.forw")` on the object for a
+  linear change. A model year left without a value is an error; it read
+  as 0.
+
+- A weather object with values in both `year` and `wyear` is an error.
+  Give a trend on top of weather years as a second weather object.
+
+- The interpolation token `forth` is now `forw`: `back.inter.forth` is
+  stored and printed as `back.inter.forw`. `forth` is still accepted
+  wherever a rule is given.
+
 - `levcost(fuel_costs = )` is now `price`, for any input of any process,
   and goes before the supplies of `repo` or the model. The old name is
   an error.
@@ -2506,6 +2598,30 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ### Bug fixes
+
+- A constraint that asks for new capacity in a fixed base year is no
+  longer blocked, however it names the process. Upper limits and
+  constraints on later years no longer free a process in the base year.
+
+- The capacity links of a trade (`ncap2*`, `pho2*`, `ret2*`) reach an
+  auxiliary commodity of a coarser `timeframe` than the trade; they were
+  zero.
+
+- An auxiliary output of a technology or a storage declared at a region
+  coarser than the commodity is an error, as for a main output. It was
+  split between the regions beneath, or lost if nothing used the
+  commodity there. Auxiliary inputs are still drawn from them.
+
+- An emission of a process coarser than the `timeframe` or the
+  `geoframe` the emission is balanced at is an error. It entered no
+  balance, so a tax or a limit did not count it.
+
+- An aggregating commodity (`agg`) is computed at its own `timeframe`
+  and `geoframe`. It counts members of a finer `timeframe`; its output
+  was zero, so a tax or a limit on it had no effect. It counts what a
+  process declared at a coarser region emits, when its `geoframe` is
+  that coarse. Its annual total is no longer doubled when both are finer
+  than annual. An aggregate finer than a member is an error.
 
 - [`prepare_for_sharing()`](https://energyRt.org/reference/prepare_for_sharing.md)
   warns about dropped custom costs only when the scenario has some, and

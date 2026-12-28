@@ -541,6 +541,96 @@ newTechnology(
   timeframe = "HOUR")            # dispatch hourly (else inferred from commodities)
 ```
 
+## Looking at a brick
+
+[`draw()`](https://energyRt.org/reference/draw.md) shows the structure
+of a brick; printing it shows its data. Typing the name of an object
+prints the table of each slot that carries data, with the columns in
+use. The numbers in brackets are the rows and all the columns of the
+slot, and the unused columns are named below the table. A table with
+more than ten rows is cut to its first and last five.
+
+``` r
+
+BOILER
+#> <technology> BOILER
+#> Gas boiler
+#> cap2act 1
+#> 
+#> input  [1 x 4]
+#>    comm unit
+#> 1:  GAS   PJ
+#> unused: group, combustion
+#> 
+#> output  [1 x 3]
+#>    comm unit
+#> 1: HEAT   PJ
+#> unused: group
+#> 
+#> ceff  [2 x 16]
+#>    comm cinp2use cact2cout
+#> 1:  GAS        1        NA
+#> 2: HEAT       NA       0.9
+#> unused: vintage, cluster, region, year, timeslice, use2cact, cinp2ginp,
+#>   grp.share.lo, grp.share.up, grp.share.fx, afc.lo, afc.up, afc.fx
+```
+
+The same content as a tree, in colour where the console supports it:
+
+``` r
+
+print(BOILER, format = "tree")
+#> <technology> BOILER
+#> ├─desc<chr>: "Gas boiler"
+#> ├─input<table [1 x 4]>
+#> │ ├─comm<chr>: "GAS"
+#> │ └─unit<chr>: "PJ"
+#> ├─output<table [1 x 3]>
+#> │ ├─comm<chr>: "HEAT"
+#> │ └─unit<chr>: "PJ"
+#> └─ceff<table [2 x 16]>
+#>   ├─comm<chr>: "GAS", "HEAT"
+#>   ├─cinp2use<num>: 1
+#>   └─cact2cout<num>: 0.9
+```
+
+A third format, `"summary"`, gives one line per slot. Two arguments
+extend any of them: `show_defaults = TRUE` adds the default values of
+the unused columns, and `full = TRUE` shows every slot and column of the
+class, which answers what else could be declared.
+
+``` r
+
+print(BOILER, format = "tree", show_defaults = TRUE)
+#> <technology> BOILER
+#> ├─desc<chr>: "Gas boiler"
+#> ├─input<table [1 x 4]>
+#> │ ├─comm<chr>: "GAS"
+#> │ ├─unit<chr>: "PJ"
+#> │ └─combustion<num>: default 0
+#> ├─output<table [1 x 3]>
+#> │ ├─comm<chr>: "HEAT"
+#> │ └─unit<chr>: "PJ"
+#> └─ceff<table [2 x 16]>
+#>   ├─comm<chr>: "GAS", "HEAT"
+#>   ├─cinp2use<num>: 1
+#>   ├─use2cact<num>: default 1
+#>   ├─cact2cout<num>: 0.9
+#>   ├─cinp2ginp<num>: default 1
+#>   ├─grp.share.lo<num>: default 0
+#>   ├─grp.share.up<num>: default 1
+#>   ├─afc.lo<num>: default 0
+#>   └─afc.up<num>: default Inf
+```
+
+The option `print_format` sets the format for the session, for the
+objects typed at the prompt as well:
+
+``` r
+
+set_option("print_format", "tree")   # "table" by default
+```
+
 ## Units
 
 Every commodity and process should declare enough unit information to
@@ -618,6 +708,31 @@ newConstraint(
   cap = list(variable = "vTechCap", process_ = "^ECOA", vintage = "2030"),
   for.each = data.frame(year = 2030), rhs = 100)
 ```
+
+Processes and commodities can also be selected by group. `proframe` and
+`commframe` name members of the process and commodity scales, which are
+built from the model
+([`getProcessScale()`](https://energyRt.org/reference/process_scale.md),
+[`getCommodityScale()`](https://energyRt.org/reference/process_scale.md)).
+Several names of one frame mean any of them; several frames have to
+match together:
+
+``` r
+
+# all coal- and gas-fired power plants, whatever they are called
+newConstraint(
+  name = "FOSCAP", eq = "<=",
+  cap = list(variable = "vTechCap",
+             proframe = list(flow = "ElectricityPlants",
+                             carrier = c("FossilCoal", "FossilGas"))),
+  for.each = data.frame(year = 2030), rhs = 100)
+```
+
+`interpolate_model(group_sets = TRUE)` writes the same groups to the
+solver’s model as the sets `progroup` and `commgroup` and the maps
+`mProGroup` and `mCommGroup`, for equations written in the solver’s own
+language. A group is named by its frame and member,
+`flow_ElectricityPlants`.
 
 ## Structures
 

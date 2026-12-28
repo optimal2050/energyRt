@@ -237,6 +237,17 @@ coarse balances roll up without a `trade` route for every pair.
 - [`verify_aggregation()`](https://energyRt.org/reference/verify_aggregation.md)
   : Check what an aggregation conserved
 
+## Commodity and process scales
+
+Nested groups of commodities and processes, by the rows of an energy
+balance.
+
+- [`getCommodityScale()`](https://energyRt.org/reference/process_scale.md)
+  [`getProcessScale()`](https://energyRt.org/reference/process_scale.md)
+  [`setCommodityScale()`](https://energyRt.org/reference/process_scale.md)
+  [`setProcessScale()`](https://energyRt.org/reference/process_scale.md)
+  : Process and commodity scales
+
 ## Process specifications
 
 Portable YAML/JSON process definitions, and the interactive designer.
@@ -422,6 +433,11 @@ Getting tidy data out of a solved scenario.
 - [`commodity_balance()`](https://energyRt.org/reference/commodity_balance.md)
   : Commodity balance of a solved scenario
 
+- [`energy_balance()`](https://energyRt.org/reference/energy_balance.md)
+  [`print(`*`<energy_balance>`*`)`](https://energyRt.org/reference/energy_balance.md)
+  [`autoplot(`*`<energy_balance>`*`)`](https://energyRt.org/reference/energy_balance.md)
+  : Energy balance of a solved scenario
+
 - [`dual_price()`](https://energyRt.org/reference/dual_price.md) :
   Prices of commodities from the duals of the balance
 
@@ -592,6 +608,10 @@ Plots and diagrams.
   [`autoplot(`*`<scenarios_cmp>`*`)`](https://energyRt.org/reference/compare_scenarios.md)
   [`plot(`*`<scenarios_cmp>`*`)`](https://energyRt.org/reference/compare_scenarios.md)
   : Compare solved scenarios (or runs of one scenario)
+- [`energy_balance()`](https://energyRt.org/reference/energy_balance.md)
+  [`print(`*`<energy_balance>`*`)`](https://energyRt.org/reference/energy_balance.md)
+  [`autoplot(`*`<energy_balance>`*`)`](https://energyRt.org/reference/energy_balance.md)
+  : Energy balance of a solved scenario
 - [`gg_trade_map()`](https://energyRt.org/reference/gg_trade_map.md)
   [`autoplot(`*`<trade>`*`)`](https://energyRt.org/reference/gg_trade_map.md)
   : Map inter-regional trade routes
@@ -614,7 +634,7 @@ Plots and diagrams.
   : Calendars by milestone year, as a grid
 - [`draw()`](https://energyRt.org/reference/draw.md)
   [`draw.technology()`](https://energyRt.org/reference/draw.md) : Draw a
-  schematic representation of a process
+  schematic representation of a process, a commodity or a weather
 - [`write_script()`](https://energyRt.org/reference/energyRt-deprecated.md)
   [`plot_map()`](https://energyRt.org/reference/energyRt-deprecated.md)
   [`plot_heatmap()`](https://energyRt.org/reference/energyRt-deprecated.md)

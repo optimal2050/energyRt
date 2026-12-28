@@ -17,7 +17,7 @@ intended for direct use by the user."><meta property="og:image" content="https:/
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -117,7 +117,7 @@ intended for direct use by the user.</p>
 
 
 <dt><code>interpolation</code></dt>
-<dd><p>character. Interpolation rule for a numeric parameter across years: any combination of the three directions <code>back</code> (extrapolate backward from the earliest anchor), <code>inter</code> (interpolate between anchors) and <code>forth</code> (extrapolate forward from the latest), joined by dots – <code>back.inter.forth</code>, <code>inter.forth</code>, <code>inter</code>. That spelling is canonical and is what gets stored. The short symmetric spellings are accepted wherever a rule is given and normalised to it: <code>bwd</code> for <code>back</code>, <code>int</code> or <code>mid</code> for <code>inter</code>, <code>fwd</code> (also <code>forw</code>, <code>frw</code>) for <code>forth</code>, so <code>bwd.mid.fwd</code> and <code>back.inter.forth</code> are the same rule. An unknown token is an error. An empty rule interpolates between anchors and extrapolates past neither.</p></dd>
+<dd><p>character. Interpolation rule for a numeric parameter across years: <code>back</code> (extrapolate backward from the earliest anchor), one of <code>inter</code> (linear between anchors), <code>prev</code> (the previous anchor's value) and <code><a href="https://rdrr.io/r/base/Control.html" class="external-link">next</a></code> (the next anchor's value), and <code>forw</code> (extrapolate forward from the latest), any of them, joined by dots – <code>back.inter.forw</code>, <code>back.prev.forw</code>, <code>inter</code>. That spelling is canonical and is what gets stored. The short symmetric spellings are accepted wherever a rule is given and normalised to it: <code>bwd</code> for <code>back</code>, <code>int</code> or <code>mid</code> for <code>inter</code>, <code>fwd</code> (also <code>forth</code>, <code>frw</code>) for <code>forw</code>, so <code>bwd.mid.fwd</code> and <code>back.inter.forw</code> are the same rule. An unknown token is an error. An empty rule fills no year.</p></dd>
 
 
 <dt><code>inClass</code></dt>

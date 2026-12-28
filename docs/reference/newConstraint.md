@@ -40,9 +40,21 @@ newConstraint(
 
   - `mult` - multiplier for the variable in the summand.
 
-  - `for.sum` - list of sets for which the summand is defined. The
-    summands can be passed as named or unnamed lists. They will be added
-    to the `lhs` slot of the constraint object as linear terms of
+  - `for.sum` - list of sets for which the summand is defined.
+
+  - `proframe`, `commframe` - groups of processes and of commodities, by
+    frames of the nested scales
+    ([`getProcessScale()`](https://energyRt.org/reference/process_scale.md),
+    [`getCommodityScale()`](https://energyRt.org/reference/process_scale.md)):
+    `proframe = list(flow = "ElectricityPlants", carrier = c("FossilCoal", "FossilGas"))`.
+    A member of any of the names of a frame is taken, and it has to fit
+    all frames given.
+
+  - `process_`, `classes`, `vintage`, `cluster`, `timeframe`,
+    `geoframe` - other filters, see
+    [class-constraint](https://energyRt.org/reference/class-constraint.md).
+    The summands can be passed as named or unnamed lists. They will be
+    added to the `lhs` slot of the constraint object as linear terms of
     mulipliers and variables.
 
 - eq:
@@ -73,11 +85,12 @@ newConstraint(
 - interpolation:
 
   character. Interpolation rule for the constraint. Recognized values,
-  any combination of "back", "inter", "forth", e.g., "back.inter" or
-  "forth.inter", indicating the direction of interpolation. The default
-  value is "inter", meaning that the interpolation is done for years
-  between the specified values. The "back" and "forth" values induce
-  backward and forward interpolation of the `rhs` values, respectively.
+  any combination of "back", "forw" and one of "inter", "prev", "next",
+  e.g., "back.inter" or "prev.forw". The default value is "inter",
+  meaning that the interpolation is done for years between the specified
+  values; "prev" and "next" give those years the previous or the next
+  specified value instead. "back" and "forw" extend the first and the
+  last `rhs` value to the years before and after them.
 
 - replace_zerros:
 
@@ -139,26 +152,33 @@ cnst <- newConstraint(
   total = list(variable = "vExportTot", for.sum = list(region = "R1"))
 )
 cnst
-#> Name: EXP_CAP, eq: <=, defVal: 1
-#> desc:  Total exports in 2020 
+#> <constraint> EXP_CAP
+#> Total exports in 2020
+#> relation <= | defVal 1
+#> term 1: vExportTot, defVal 1; sum over: region R1; comm (all); timeslice (all);
+#>   wyear (all)
 #> 
-#>  for.each 
-#>   year
-#> 1 2020
+#> for.each  [1 x 1]
+#>    year
+#> 1: 2020
+
+# cap the capacity of all coal-fired power plants
+coal <- newConstraint(
+  name = "COAL_CAP",
+  eq = "<=",
+  for.each = data.frame(year = 2030L),
+  rhs = 10,
+  cap = list(
+    variable = "vTechCap",
+    proframe = list(flow = "ElectricityPlants", carrier = "FossilCoal"))
+)
+coal
+#> <constraint> COAL_CAP
+#> relation <= | defVal 10
+#> term 1: vTechCap, defVal 1, flow ElectricityPlants, carrier FossilCoal; sum
+#>   over: tech (all); region (all)
 #> 
-#> Term 1:
-#> variable: vExportTot, defVal: 1
-#> for.sum set:
-#> $region
-#> [1] "R1"
-#> 
-#> $comm
-#> [1] NA
-#> 
-#> $timeslice
-#> [1] NA
-#> 
-#> $wyear
-#> [1] NA
-#> 
+#> for.each  [1 x 1]
+#>    year
+#> 1: 2030
 ```

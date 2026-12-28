@@ -539,7 +539,7 @@ windows, then every process.
 ``` r
 
 create_project(file.path(tempdir(), "topia-reports"))
-#> energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpyaNWfP/topia-reports
+#> energyRt project created: ~/AppData/Local/Temp/Rtmp2TpeYP/topia-reports
 #> energyRt project: topia-reports (0 registered scenarios, ondisk = auto)
 
 report(ECOA, format = "html", open = FALSE)
@@ -550,8 +550,8 @@ list_reports()
 #> # A tibble: 2 × 10
 #>   owner_type owner report    object class template formats size_mb created file 
 #>   <chr>      <chr> <chr>     <chr>  <chr> <chr>    <chr>     <dbl> <chr>   <chr>
-#> 1 project    NA    report_E… ECOA   tech… generic  html      0.631 2026-1… C:/U…
-#> 2 project    NA    report_T… TOPIA… model model    html      0.987 2026-1… C:/U…
+#> 1 project    NA    report_E… ECOA   tech… generic  html      0.612 2026-1… C:/U…
+#> 2 project    NA    report_T… TOPIA… model model    html      0.959 2026-1… C:/U…
 ```
 
 ![Two report pages side by side: the datasheet of ECOA and the report of

@@ -17,7 +17,7 @@ and is not intended to be used directly by the user."><meta property="og:image" 
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -136,7 +136,7 @@ for which the summand is defined.</p>
 
 
 <dt><code>interpolation</code></dt>
-<dd><p>character. Interpolation rule for the constraint. Recognized values, any combination of "back", "inter", "forth", e.g., "back.inter" or "forth.inter", indicating the direction of interpolation. The default value is "inter", meaning that the interpolation is done for years between the specified values. The "back" and "forth" values induce backward and forward interpolation of the <code>rhs</code> values, respectively.</p></dd>
+<dd><p>character. Interpolation rule for the constraint. Recognized values, any combination of "back", "forw" and one of "inter", "prev", "next", e.g., "back.inter" or "prev.forw". The default value is "inter", meaning that the interpolation is done for years between the specified values; "prev" and "next" give those years the previous or the next specified value instead. "back" and "forw" extend the first and the last <code>rhs</code> value to the years before and after them.</p></dd>
 
 
 <dt><code>lhs</code></dt>
@@ -189,6 +189,14 @@ for which the summand is defined.</p>
 
 <dt><code>cluster_</code></dt>
 <dd><p>character. Cluster filter as a regular expression.</p></dd>
+
+
+<dt><code>proframe</code></dt>
+<dd><p>list. Groups of processes, by frames of the process scale (<code><a href="process_scale.html">getProcessScale()</a></code>), e.g. <code>list(flow = "ElectricityPlants", carrier = c("FossilCoal", "FossilGas"))</code>. A process is taken when it belongs to any of the names given for a frame, in all frames given. The groups become process names at interpolation. A group without a process in the variable is an error.</p></dd>
+
+
+<dt><code>commframe</code></dt>
+<dd><p>list. The same for commodities, by frames of the commodity scale (<code><a href="process_scale.html">getCommodityScale()</a></code>), e.g. <code>list(carrier = "FossilGas")</code>.</p></dd>
 
 
 <dt><code>mult</code></dt>

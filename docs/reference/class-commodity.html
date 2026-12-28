@@ -15,7 +15,7 @@ The creation of a commodity object is done with the newCommodity function."><met
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -132,7 +132,7 @@ There is deliberately no <code>region</code> column: a commodity has no <code>re
 
 
 <dt><code>emis</code></dt>
-<dd><p>data.frame. Emissions factors related to the commodity consumption (if "combustion" parameter of a technology which consumes the commodity is &gt; 0).</p>
+<dd><p>data.frame. Emissions factors related to the commodity consumption (if "combustion" parameter of a technology which consumes the commodity is &gt; 0). The emission is released where and when the fuel is burnt, so its own <code>timeframe</code> and <code>geoframe</code> must be those of the process, or coarser.</p>
 <dl><dt>cluster</dt>
 <dd><p>character. Tier this row applies to, NA for every tier. See the <code>cluster</code> slot: grades of one commodity differ in exactly this kind of data (carbon content, heat value), so a row may be shared or per tier.</p></dd>
 
@@ -150,7 +150,7 @@ There is deliberately no <code>region</code> column: a commodity has no <code>re
 
 
 <dt><code>agg</code></dt>
-<dd><p>data.frame. Used to define an aggregation of several commodities into the <code>name</code> commodity.</p>
+<dd><p>data.frame. Makes this commodity a weighted sum of others, a total to report, tax or limit (greenhouse gases in CO2 equivalent). Its output is the sum of <code>agg</code> times the output of each member: all that is produced or emitted, before any of it is captured or used. The members keep their own balances, and using the aggregate takes nothing from them. The <code>timeframe</code> and the <code>geoframe</code> must be those of the coarsest member, or coarser: the aggregate is computed at its own level, from the totals of the members there.</p>
 <dl><dt>cluster</dt>
 <dd><p>character. Tier this row applies to, NA for every tier. See the <code>cluster</code> slot: grades of one commodity differ in exactly this kind of data (carbon content, heat value), so a row may be shared or per tier.</p></dd>
 

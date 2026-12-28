@@ -32,8 +32,9 @@ interpolate_numpar(
 - int_rule:
 
   interpolation rule, default is "inter" (linear interpolation between
-  years). Other options are "forw" (forward fill) and "back" (backward
-  fill) of the last or first value respectively.
+  years). "prev" and "next" take the previous or the next given value
+  instead. "forw" (forward fill) and "back" (backward fill) extend the
+  last or the first value beyond the given years.
 
 - def_val:
 

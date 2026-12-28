@@ -158,7 +158,7 @@ identical question returns instantly from disk:
 
 lc2 <- levcost(PP, price = c(GAS = 25), discount = 0.06,
                base_year = 2025)
-#> levcost: cached result is current: C:/Users/admin/AppData/Local/Temp/RtmpawLUW5/rep-demo/levcosts/PP@0e5fa636.rds (force = TRUE to recompute)
+#> levcost: cached result is current: ~/AppData/Local/Temp/Rtmpu892Mn/rep-demo/levcosts/PP@0e5fa636.rds (force = TRUE to recompute)
 list.files(get_levcost_cache_path())
 #> [1] "PP@0e5fa636.rds" "PP@0e5fa636.yml"
 ```
@@ -196,7 +196,7 @@ nothing:
 ``` r
 
 f <- report(PP, levcost = lc, format = "html", open = FALSE)
-#> Report up to date: C:\Users\admin\AppData\Local\Temp\RtmpawLUW5\rep-demo\reports\report_PP.html (force = TRUE to re-render)
+#> Report up to date: ~\AppData\Local\Temp\Rtmpu892Mn\rep-demo\reports\report_PP.html (force = TRUE to re-render)
 ```
 
 Editing the technology, the template, or any argument invalidates the
@@ -209,10 +209,11 @@ toolchain).
 Container reports split by role: `report(model)` documents the
 **assumptions** (configuration, inventories, per-process sheets), while
 `report(scenario)` documents the **results** of a solved scenario —
-status, generation/capacity charts, costs, emissions; `run =` renders
-any recorded run, and `template = "full"` switches to the comprehensive
-page-broken layout with maps and branding. Reporting a single process
-from a container injects its container-priced levelized cost:
+status, generation/capacity charts, the energy balance (in the unit of
+`energy_unit =`), costs, emissions; `run =` renders any recorded run,
+and `template = "full"` switches to the comprehensive page-broken layout
+with maps and branding. Reporting a single process from a container
+injects its container-priced levelized cost:
 
 ``` r
 
@@ -290,7 +291,8 @@ compare its recorded runs) and returns a classed comparison — overview,
 per-variable deltas against the base, and the largest movers;
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 charts it and [`report()`](https://energyRt.org/reference/report.md)
-renders the comparative report:
+renders the comparative report, with the energy balance of the base and
+the changes from it:
 
 ``` r
 

@@ -26,8 +26,10 @@ uses the *ex-post* cost from the solved model).
   a results overview of the solved scenario – solve status and
   objective, generation / capacity / new-capacity mixes (via
   [`getMix`](https://energyRt.org/reference/getMix.md) and `autoplot`),
-  a sub-annual dispatch profile when the calendar has one, emissions and
-  cost tables.
+  a sub-annual dispatch profile when the calendar has one, the energy
+  balance
+  ([`energy_balance`](https://energyRt.org/reference/energy_balance.md)),
+  emissions and cost tables.
 
 ## Usage
 
@@ -137,6 +139,7 @@ report(
   badges = NULL,
   groups = NULL,
   full_paths = NULL,
+  energy_unit = NULL,
   ...
 )
 
@@ -167,6 +170,7 @@ report(
   open = interactive(),
   reports_path = NULL,
   force = FALSE,
+  energy_unit = NULL,
   ...
 )
 
@@ -576,6 +580,12 @@ report(
   the machine and the user of the run in the report; `FALSE` leaves them
   out, so that the report can be shared. `NULL` (default) takes
   `getOption("energyRt.full_paths")`, which is `FALSE`.
+
+- energy_unit:
+
+  Character or `NULL` (one or several scenarios). Unit of the energy
+  balance (e.g. `"PJ"`). `NULL` takes the unit most energy commodities
+  can be converted to; those that cannot are left out and named.
 
 ## Value
 

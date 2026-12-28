@@ -6,7 +6,7 @@ derived values work
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-parameters.pdf)
-· energyRt 0.91.5.9031 (dev) · 2026-12-22
+· energyRt 0.91.5.9034 (dev) · 2026-12-27
 
 From a slot to a parameter
 
@@ -76,17 +76,19 @@ Defaults and interpolation
 
 Every parameter has a default (`defVal`) and a rule over the years
 (`interpolation`), declared once in the catalogue
-(`data-raw/parameters.yml`). A rule joins three directions:
+(`data-raw/parameters.yml`). A rule joins `back`, one of `inter`,
+`prev`, [`next`](https://rdrr.io/r/base/Control.html), and `forw`:
 
-|         |                                                        |
-|---------|--------------------------------------------------------|
-| `back`  | before the first given year: the first value           |
-| `inter` | between given years: linear                            |
-| `forth` | after the last given year: the last value              |
-| `""`    | none: the given years stand, the rest take the default |
+|  |  |
+|----|----|
+| `back` | before the first given year: the first value |
+| `inter` | between given years: linear |
+| `prev`, [`next`](https://rdrr.io/r/base/Control.html) | between given years: the previous or the next value |
+| `forw` | after the last given year: the last value |
+| `""` | none: the given years stand, the rest take the default |
 
-- Most parameters: `back.inter.forth`. Capacity, new-capacity and
-  retirement bounds, `inp2out`, `inp2stg` and `duration`: `inter.forth`,
+- Most parameters: `back.inter.forw`. Capacity, new-capacity and
+  retirement bounds, `inp2out`, `inp2stg` and `duration`: `inter.forw`,
   so a bound first given for 2040 does not bind 2030. `pTechStock`:
   `inter`.
 - A cell no row reaches takes `defVal`. With `sparse = TRUE` (the
@@ -182,6 +184,10 @@ Weather factors
 | `pSupWeatherUp`          | `weather$wava.up`    | 1   |             |
 | `pSupWeatherLo`          | `weather$wava.lo`    | 1   |             |
 | `pDemWeather`            | `weather$wdem`       | 1   |             |
+| `pImpWeatherUp`          | `weather$wimp.up`    | 1   |             |
+| `pImpWeatherLo`          | `weather$wimp.lo`    | 1   |             |
+| `pExpWeatherUp`          | `weather$wexp.up`    | 1   |             |
+| `pExpWeatherLo`          | `weather$wexp.lo`    | 1   |             |
 | `pTechWeatherCinp2use`   | `weather$wcinp2use`  | 1   | c           |
 | `pTechWeatherUse2cact`   | `weather$wuse2cact`  | 1   | c           |
 | `pTechWeatherCact2cout`  | `weather$wcact2cout` | 1   | c           |
@@ -520,15 +526,15 @@ s3 <- interpolate_model(add(mod0, EFIX),
   name = "P3", ondisk = FALSE)
 getData(s3, name = "pTechAf", year = 2035,
         timeslice = "WIN", merge = TRUE) |>
-  select(tech, year, type, value)
+  select(process, year, type, value)
 ```
 
 ``` out
 # A tibble: 2 × 4
-  tech   year type  value
-  <chr> <int> <chr> <dbl>
-1 EFIX   2035 lo      0.5
-2 EFIX   2035 up      0.5
+  process  year type  value
+  <chr>   <int> <chr> <dbl>
+1 EFIX     2035 lo      0.5
+2 EFIX     2035 up      0.5
 ```
 
 `af.fx` is stored as a `lo` and an `up` row.
@@ -536,15 +542,15 @@ getData(s3, name = "pTechAf", year = 2035,
 ``` r
 getData(s3, name_ = "^pTechStock",
         merge = TRUE) |>
-  select(name, tech, year, value)
+  select(name, process, year, value)
 ```
 
 ``` out
 # A tibble: 2 × 4
-  name           tech   year value
-  <chr>          <chr> <int> <dbl>
-1 pTechStock     EFIX   2030     1
-2 pTechStockSurv EFIX   2035     0
+  name           process  year value
+  <chr>          <chr>   <int> <dbl>
+1 pTechStock     EFIX     2030     1
+2 pTechStockSurv EFIX     2035     0
 ```
 
 `stock` interpolates by `inter` alone: given for 2030 only, it is absent
@@ -564,10 +570,10 @@ getData(scen, name = "mTechSpan",
 
 ``` out
 # A tibble: 6 × 5
-  scenario name      tech  region  year
-  <chr>    <chr>     <chr> <chr>  <int>
-1 P        mTechSpan EGAS  R1      2030
-2 P        mTechSpan EGAS  R1      2035
+  scenario name      process region  year
+  <chr>    <chr>     <chr>   <chr>  <int>
+1 P        mTechSpan EGAS    R1      2030
+2 P        mTechSpan EGAS    R1      2035
 …
 ```
 
@@ -586,14 +592,14 @@ Reading parameters
 ``` r
 getData(scen, name = "pTechEac",
         merge = TRUE) |>
-  select(tech, year, value)
+  select(process, year, value)
 ```
 
 ``` out
 # A tibble: 6 × 3
-  tech   year value
-  <chr> <int> <dbl>
-1 EGAS   2030  58.5
+  process  year value
+  <chr>   <int> <dbl>
+1 EGAS     2030  58.5
 …
 ```
 

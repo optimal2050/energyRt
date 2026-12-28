@@ -42,9 +42,9 @@ en_config_write(config = NULL, global = TRUE, backup = TRUE)
 
 - config:
 
-  named list of option values, using names *without* the `en.` prefix
-  (e.g. `list(gams_path = "C:/GAMS/48")`). `NULL` (default) collects the
-  currently non-default options.
+  named list of option values, using names *without* the `energyRt.`
+  prefix (e.g. `list(gams_path = "C:/GAMS/48")`). `NULL` (default)
+  collects the currently non-default options.
 
 - backup:
 
@@ -90,7 +90,7 @@ Other options:
 
 ``` r
 en_config_path()
-#> [1] "C:\\Users\\admin\\AppData\\Roaming/R/config/R/energyRt/config.yml"
+#> [1] "~\\AppData\\Roaming/R/config/R/energyRt/config.yml"
 if (FALSE) { # \dontrun{
 set_solver_path("gams", "C:/GAMS/win64/48.1")
 en_config_write()

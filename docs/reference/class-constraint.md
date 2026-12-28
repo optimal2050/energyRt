@@ -61,11 +61,12 @@ multiplier, and a set of sets for which the summand is defined.
 - `interpolation`:
 
   character. Interpolation rule for the constraint. Recognized values,
-  any combination of "back", "inter", "forth", e.g., "back.inter" or
-  "forth.inter", indicating the direction of interpolation. The default
-  value is "inter", meaning that the interpolation is done for years
-  between the specified values. The "back" and "forth" values induce
-  backward and forward interpolation of the `rhs` values, respectively.
+  any combination of "back", "forw" and one of "inter", "prev", "next",
+  e.g., "back.inter" or "prev.forw". The default value is "inter",
+  meaning that the interpolation is done for years between the specified
+  values; "prev" and "next" give those years the previous or the next
+  specified value instead. "back" and "forw" extend the first and the
+  last `rhs` value to the years before and after them.
 
 - `lhs`:
 
@@ -142,6 +143,22 @@ multiplier, and a set of sets for which the summand is defined.
 - `cluster_`:
 
   character. Cluster filter as a regular expression.
+
+- `proframe`:
+
+  list. Groups of processes, by frames of the process scale
+  ([`getProcessScale()`](https://energyRt.org/reference/process_scale.md)),
+  e.g.
+  `list(flow = "ElectricityPlants", carrier = c("FossilCoal", "FossilGas"))`.
+  A process is taken when it belongs to any of the names given for a
+  frame, in all frames given. The groups become process names at
+  interpolation. A group without a process in the variable is an error.
+
+- `commframe`:
+
+  list. The same for commodities, by frames of the commodity scale
+  ([`getCommodityScale()`](https://energyRt.org/reference/process_scale.md)),
+  e.g. `list(carrier = "FossilGas")`.
 
 - `mult`:
 

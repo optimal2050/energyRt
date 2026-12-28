@@ -437,10 +437,8 @@ get_process_groups(mod)        # what could be merged, and over which regions
 
 A useful aggregation study solves several `k` values, compares their
 objectives and structural quantities with the fine model, and visualizes
-the resulting clusters with
-[`gg_geoscale()`](https://optimal2050.github.io/geoscales/r/reference/gg_geoscale.html).
-Do not choose one model-wide `k`: process families lose information at
-different rates.
+the resulting clusters with `gg_geoscale()`. Do not choose one
+model-wide `k`: process families lose information at different rates.
 
 ## Alternative solve strategies: fixing decisions rather than cells
 

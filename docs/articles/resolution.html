@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -570,7 +570,7 @@ multi-level, adding the hierarchy above those regions: for example,
 province inside zone inside nation. It is built from a leaf table with
 one row per finest region and one column per level:</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">gs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_from_leaftable.html" class="external-link">geoscale_from_leaftable</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">gs</span> <span class="op">&lt;-</span> <span class="fu">geoscale_from_leaftable</span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    nation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"NA1"</span>, <span class="st">"NA1"</span>, <span class="st">"NA2"</span>, <span class="st">"NA2"</span><span class="op">)</span>,</span>
 <span>    province <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R1"</span>,  <span class="st">"R2"</span>,  <span class="st">"R3"</span>,  <span class="st">"R4"</span><span class="op">)</span>,</span>
@@ -582,15 +582,15 @@ one row per finest region and one column per level:</p>
 <span>  name <span class="op">=</span> <span class="st">"demo"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/gg_geoscale.html" class="external-link">gg_geoscale</a></span><span class="op">(</span><span class="va">gs</span>, type <span class="op">=</span> <span class="st">"icicle"</span>, weight <span class="op">=</span> <span class="st">"km2"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">gg_geoscale</span><span class="op">(</span><span class="va">gs</span>, type <span class="op">=</span> <span class="st">"icicle"</span>, weight <span class="op">=</span> <span class="st">"km2"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="resolution_files/figure-html/geoscale-1.png"><!-- --></p>
 <div class="section level3">
 <h3 id="a-geoscale-without-a-map">A geoscale without a map<a class="anchor" aria-label="anchor" href="#a-geoscale-without-a-map"></a>
 </h3>
 <p>Nothing in that call is geographic.
-<code><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_from_leaftable.html" class="external-link">geoscale_from_leaftable()</a></code> takes a plain wide table,
+<code>geoscale_from_leaftable()</code> takes a plain wide table,
 coarsest column first, and its <code>geometry</code> argument is
-optional; <code><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_build.html" class="external-link">geoscale_build()</a></code>, which assembles ragged or
+optional; <code>geoscale_build()</code>, which assembles ragged or
 cross-cutting hierarchies from parent–child crosswalks instead of one
 wide table, takes no geometry at all. So a multi-level model can be
 declared where no map exists: synthetic regions, administrative codes
@@ -602,10 +602,10 @@ crosswalk the leaf table already states, and a commodity’s
 <code><a href="../reference/gg_map.html">gg_map()</a></code> requires geometry and says so,
 <code><a href="../reference/gg_trade_map.html">gg_trade_map()</a></code> falls back to a network diagram, and
 contiguity-constrained clustering is unavailable, since
-<code><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_adjacent.html" class="external-link">geoscale_adjacent()</a></code> asks <code>sf</code> which polygons
+<code>geoscale_adjacent()</code> asks <code>sf</code> which polygons
 touch. Weights are the other thing a map would otherwise supply: with no
 area to derive them from, pass <code>weights =</code> (as above) or add
-one later with <code><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_add_weight.html" class="external-link">geoscale_add_weight()</a></code>. A weight is what
+one later with <code>geoscale_add_weight()</code>. A weight is what
 apportions a quantity when a subset divides a coarse group, and it is
 what the icicle widths are drawn from.</p>
 <p>Attach the hierarchy when the model is created, or later with

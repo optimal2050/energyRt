@@ -31,15 +31,12 @@ A character vector of class `en_tree`, printed one line per slot.
 
 ## Details
 
-One of three views, each with its own job:
-
-- `show(x)`, which is what the console prints: a one-screen summary of
-  the slots that carry data.
-
-- [`print()`](https://energyRt.org/reference/print.md), which prints the
-  tables, head and tail, with `n = Inf` to dump them in full.
-
-- `object_tree(x)`, the structure, which is this.
+[`print()`](https://energyRt.org/reference/print.md) is the view for
+reading: `print(x)` shows the tables that carry data,
+`print(x, full = TRUE)` every slot and column and
+`print(x, format = "tree")` a tree of what the object holds.
+`object_tree(x)` returns the structure as a character vector, with the
+columns nested under their slot.
 
 The layout follows
 [`timescales::calendar_tree()`](https://optimal2050.github.io/timescales/r/reference/calendar_tree.html)

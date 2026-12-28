@@ -5,7 +5,7 @@ and extra costs in the objective
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-constraints.pdf)
-· energyRt 0.91.5.9031 (dev) · 2026-12-22
+· energyRt 0.91.5.9034 (dev) · 2026-12-27
 
 Anatomy of a constraint
 
@@ -71,6 +71,12 @@ its variants
 
 `cluster_` chr clusters, by regular expression
 
+`proframe` list group of processes, e.g.
+`list(flow = "ElectricityPlants", carrier = "FossilCoal")`
+
+`commframe` list group of commodities, e.g.
+`list(carrier = "FossilGas")`
+
 `timeframe` chr take the variable at one time level, e.g. `"ANNUAL"`
 
 `geoframe` chr take the variable at one region level, e.g. `"nation"`
@@ -103,7 +109,7 @@ row
 
 `defVal` num right-hand side where `rhs` has no row
 
-`interpolation` chr `"inter"` (default), `"back.inter.forth"`, ...: how
+`interpolation` chr `"inter"` (default), `"back.inter.forw"`, ...: how
 `rhs` fills years
 
 `misc` list free list

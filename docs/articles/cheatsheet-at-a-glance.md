@@ -5,7 +5,7 @@ problem is solved, where results go, and how to install and check it
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-at-a-glance.pdf)
-· energyRt 0.91.5.9032 (dev) · 2026-12-23
+· energyRt 0.91.5.9034 (dev) · 2026-12-27
 
 energyRt and other software
 
