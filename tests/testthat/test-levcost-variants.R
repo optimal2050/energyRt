@@ -348,15 +348,22 @@ test_that("report() consumes by_variant instead of forwarding it to levcost()", 
   expect_true(file.exists(f_off))
 
   # by_variant = TRUE must not degrade the report: dropping the per-variant
-  # section was the silent failure, and it makes the file materially smaller
-  expect_gt(file.size(f_on), file.size(f_off))
+  # section was the silent failure. Its table names every vintage.
+  vintages <- paste0("PWR_VIN", c(2020, 2030, 2040))
+  named <- function(f) {
+    html <- paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+    vapply(paste0(">\\s*", vintages, "\\s*<"), grepl, NA, x = html,
+           USE.NAMES = FALSE)
+  }
+  expect_identical(named(f_on), rep(TRUE, 3))
+  expect_identical(named(f_off), rep(FALSE, 3))
 
   # and it must match the default, which is already per-variant
   f_def <- tempfile(fileext = ".html")
   suppressWarnings(suppressMessages(
     report(tech, levcost = TRUE, horizon = lv_hor(),
            file = f_def, format = "html", open = FALSE)))
-  expect_equal(file.size(f_on), file.size(f_def), tolerance = 0.01)
+  expect_identical(named(f_def), rep(TRUE, 3))
 })
 
 # levcost() builds a SINGLE-region mini-model whose region is synthetic, so a
