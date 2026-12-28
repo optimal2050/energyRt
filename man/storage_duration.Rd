@@ -39,8 +39,11 @@ every model's clock.}
 }
 \value{
 A data frame with one row per storage, commodity, region, year,
-timeslice and band: columns \code{stg}, \code{comm}, \code{region}, \code{year}, \code{timeslice},
-\code{datetime}, \code{duration} (an ordered factor, shortest first) and \code{value}.
+weather year, timeslice and band: columns \code{stg}, \code{comm}, \code{region}, \code{year},
+\code{wyear}, \code{timeslice}, \code{datetime}, \code{duration} (an ordered factor, shortest
+first) and \code{value}. Each weather year is split on its own; \code{wyear} is
+\code{"0"} in a scenario that names none.
+Timeslices in which the store is empty are included, with zeros.
 Zero rows if the scenario has no storage level to decompose.
 }
 \description{

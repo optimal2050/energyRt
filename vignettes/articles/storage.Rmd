@@ -827,6 +827,8 @@ across some `w`-hour stretch — energy committed for at least that long. Floors
 are nested, so successive differences partition the level with no overlap and no
 remainder: **the bands sum back to `vStorageLevel` exactly.**
 
+A solution has no rows for zero values, so the hours in which a store is empty are missing from `vStorageLevel`. `storage_duration()` returns them with zeros: energy on the two sides of an empty hour is not held across it. In a scenario with several weather years each year is split on its own, and the column `wyear` names it; it is `"0"` when the scenario names none.
+
 A solar-plus-battery system on the same bundled calendar gives it something to
 decompose: generation only in the middle of the day, demand in the evening.
 
@@ -1024,7 +1026,22 @@ a model with `@cycle = "timeframe"`, or with timeslices longer than the cycle yo
 care about, would return near-zero — not because the storage is short-duration,
 but because the model was never able to say otherwise.
 
-Change the bands with `width` (in hours) and name them with `labels`. A store
+The default bands separate the day, the week and the month. `width` (in hours) sets other limits and `labels` names the bands. The figure of the package README, for example, splits both stores of TOPIA into nine:
+
+```{r, eval = FALSE}
+d <- storage_duration(
+  scen,
+  width = c(6, 12, 24, 72, 168, 336, 720, 2160),
+  labels = c("< 6 h", "6-12 h", "12-24 h", "1-3 days", "3-7 days",
+             "7-14 days", "14-30 days", "30-90 days", "> 90 days")
+)
+ggplot(d, aes(datetime, value, fill = duration)) +
+  geom_area() +
+  facet_grid(stg ~ wyear, scales = "free_y") +    # one column per weather year
+  scale_fill_viridis_d(direction = -1, name = "Time held")
+```
+
+A store
 that cycles within its parent timeframe cannot hold energy longer than that
 cycle, so its long bands come out near zero — a property of the model, not a
 failure of the split.

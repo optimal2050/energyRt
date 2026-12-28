@@ -1286,6 +1286,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* `storage_duration()` counts the hours in which a store is empty and returns them with zeros. It skipped them, so a store that often runs empty seemed to hold its energy for longer.
+
+* `storage_duration()` splits each weather year on its own and returns it in the column `wyear`; it read several weather years as one series.
+
 * A constraint that asks for new capacity in a fixed base year is no longer blocked, however it names the process. Upper limits and constraints on later years no longer free a process in the base year.
 * The capacity links of a trade (`ncap2*`, `pho2*`, `ret2*`) reach an auxiliary commodity of a coarser `timeframe` than the trade; they were zero.
 

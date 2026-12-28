@@ -81,7 +81,7 @@ test_that("bands are ordered shortest to longest and cover every timeslice", {
   # every timeslice appears once per band
   expect_equal(as.integer(table(table(d$timeslice))[["3"]]),
                length(unique(d$timeslice)))
-  expect_true(all(c("stg", "region", "year", "timeslice", "datetime",
+  expect_true(all(c("stg", "region", "year", "wyear", "timeslice", "datetime",
                     "duration", "value") %in% names(d)))
 })
 
@@ -96,6 +96,68 @@ test_that("long storage shows up in the long band, daily cycling in the short on
   expect_gt(m[[">1w"]], m[["<6h"]])
 })
 
+test_that("the hours of an empty store stay in the series", {
+  skip_if_no_solver()
+  # A full store that is empty for the whole of day 11 of 21. The solution has
+  # no rows for zeros, so day 11 is absent from the level.
+  scen <- sd_solved_scenario()
+  slices <- as.character(scen@settings@calendar@timeframes$HOUR)
+  empty_day <- grepl("^d011_", slices)
+  level <- as.data.frame(scen@modOut@variables$vStorageLevel@data)
+  level <- level[rep(1L, sum(!empty_day)), , drop = FALSE]
+  level$timeslice <- slices[!empty_day]
+  level$value <- 10
+  scen@modOut@variables$vStorageLevel@data <- level
+
+  d <- storage_duration(scen, width = c(24L, 504L), cyclic = TRUE)
+  expect_equal(as.vector(table(d$duration)), rep(length(slices), 3L))
+
+  total <- tapply(d$value, as.character(d$timeslice), sum)
+  expect_equal(as.vector(total[slices[empty_day]]), rep(0, 24L))
+  expect_equal(as.vector(total[slices[!empty_day]]), rep(10, 480L))
+
+  # every window of 21 days contains the empty day, so nothing is held longer;
+  # the full 20 days fall in the band between one day and three weeks
+  held <- tapply(d$value, d$duration, max)
+  expect_equal(as.vector(held), c(0, 10, 0))
+})
+
+test_that("each weather year is split on its own", {
+  skip_if_no_solver()
+  # The level is constant in 2019; in 2020 the store is empty on day 11 of 21.
+  scen <- sd_solved_scenario()
+  slices <- as.character(scen@settings@calendar@timeframes$HOUR)
+  used <- slices[!grepl("^d011_", slices)]
+  level <- as.data.frame(scen@modOut@variables$vStorageLevel@data)
+  level <- level[rep(1L, length(slices) + length(used)), , drop = FALSE]
+  level$timeslice <- c(slices, used)
+  level$wyear <- rep(c("2019", "2020"), c(length(slices), length(used)))
+  level$value <- 10
+  scen@modOut@variables$vStorageLevel@data <- level
+
+  d <- storage_duration(scen, width = c(24L, 504L), cyclic = TRUE)
+  expect_equal(as.vector(table(d$duration, d$wyear)), rep(length(slices), 6L))
+  held <- tapply(d$value, list(d$duration, as.character(d$wyear)), max)
+  expect_equal(as.vector(held[, "2019"]), c(0, 0, 10))
+  expect_equal(as.vector(held[, "2020"]), c(0, 10, 0))
+})
+
+test_that(".sd_fill_zeros adds only the missing timeslices of the own timeframe", {
+  fill <- utils::getFromNamespace(".sd_fill_zeros", "energyRt")
+  frames <- list(ANNUAL = "ANNUAL", YDAY = c("d1", "d2", "d3"),
+                 HOUR = c("d1_h1", "d2_h1", "d3_h1", "d3_h2"))
+  g <- data.frame(stg = "S", year = 2030L, timeslice = c("d1", "d3"),
+                  value = c(1, 2))
+  out <- fill(g, frames, keys = c("stg", "year"))
+  expect_equal(out$timeslice, c("d1", "d3", "d2"))
+  expect_equal(out$value, c(1, 2, 0))
+  expect_equal(unique(out$stg), "S")
+  # complete, or not of this calendar: returned as it is
+  expect_equal(nrow(fill(out, frames, keys = c("stg", "year"))), 3L)
+  g$timeslice <- c("x1", "x2")
+  expect_equal(nrow(fill(g, frames, keys = c("stg", "year"))), 2L)
+})
+
 test_that("width and labels are validated, and an empty scenario is not an error", {
   expect_error(storage_duration(NULL, width = numeric(0)), "one or more positive")
   expect_error(storage_duration(NULL, width = c(-1, 5)), "one or more positive")
@@ -106,6 +168,7 @@ test_that("width and labels are validated, and an empty scenario is not an error
   # band levels, so downstream plotting code does not have to special-case it.
   d <- storage_duration(NULL, width = c(12L, 24L))
   expect_equal(nrow(d), 0L)
+  expect_true("wyear" %in% names(d))
   expect_equal(levels(d$duration), c("<12h", "12h-1d", ">1d"))
 })
 

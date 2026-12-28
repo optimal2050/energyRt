@@ -108,6 +108,31 @@
   out
 }
 
+#' Add the timeslices a level series has no row for
+#'
+#' A solution holds no rows for zero values, so an empty store leaves gaps. The
+#' windows are counted in rows: without the gaps filled, the hours before and
+#' after an empty stretch would be neighbours.
+#'
+#' @param g level of one storage, commodity, region, year and weather year
+#' @param frames named list, the timeslices of each timeframe of the calendar
+#' @param keys the columns that identify the series
+#' @return `g` with a zero for every missing timeslice of its own timeframe;
+#'   unchanged when its timeslices belong to no timeframe of the calendar
+#' @noRd
+.sd_fill_zeros <- function(g, frames, keys) {
+  g <- g[, c(keys, "timeslice", "value"), drop = FALSE]
+  has <- as.character(g$timeslice)
+  own <- Filter(function(s) all(has %in% as.character(s)), frames)
+  if (length(own) == 0L) return(g)
+  gap <- setdiff(as.character(own[[1L]]), has)
+  if (length(gap) == 0L) return(g)
+  add <- g[rep(1L, length(gap)), , drop = FALSE]
+  add$timeslice <- gap
+  add$value <- 0
+  rbind(g, add)
+}
+
 #' Split a storage level into duration bands
 #'
 #' Decomposes `vStorageLevel` into how long the energy actually sits in the
@@ -135,8 +160,11 @@
 #' @param stg optional character vector restricting the storages considered.
 #'
 #' @return A data frame with one row per storage, commodity, region, year,
-#'   timeslice and band: columns `stg`, `comm`, `region`, `year`, `timeslice`,
-#'   `datetime`, `duration` (an ordered factor, shortest first) and `value`.
+#'   weather year, timeslice and band: columns `stg`, `comm`, `region`, `year`,
+#'   `wyear`, `timeslice`, `datetime`, `duration` (an ordered factor, shortest
+#'   first) and `value`. Each weather year is split on its own; `wyear` is
+#'   `"0"` in a scenario that names none.
+#'   Timeslices in which the store is empty are included, with zeros.
 #'   Zero rows if the scenario has no storage level to decompose.
 #'
 #' @section Reading the result:
@@ -177,7 +205,8 @@ storage_duration <- function(object,
   lev <- try(as.data.frame(getData(object, "vStorageLevel", merge = TRUE, process = FALSE,
                                    drop.zeros = FALSE)), silent = TRUE)
   empty <- data.frame(stg = character(), comm = character(), region = character(),
-                      year = integer(), timeslice = character(),
+                      year = integer(), wyear = character(),
+                      timeslice = character(),
                       datetime = as.POSIXct(character(), tz = tmz),
                       duration = factor(character(), levels = labels, ordered = TRUE),
                       value = numeric(), stringsAsFactors = FALSE)
@@ -211,10 +240,17 @@ storage_duration <- function(object,
          "levels in time order, and this scenario carries none.", call. = FALSE)
   }
 
-  keys <- c("stg", "comm", "region", "year")
+  # a milestone year may have a calendar of its own
+  year_cal <- tryCatch(getYearCalendars(object), error = function(e) NULL)
+
+  keys <- c("stg", "comm", "region", "year", "wyear")
   keys <- intersect(keys, names(lev))
   out <- lapply(split(lev, lev[keys], drop = TRUE), function(g) {
     if (!NROW(g)) return(NULL)
+    own_cal <- year_cal[[as.character(g$year[1])]] %||% ecal
+    if (methods::is(own_cal, "calendar")) {
+      g <- .sd_fill_zeros(g, frames = own_cal@timeframes, keys = keys)
+    }
     # tsl2dtm() returns the instant each timeslice STARTS at, so a month-based
     # calendar (`m12_h24`) lands on the 1st -- arbitrary but monotonic, which
     # is all the ordering needs.
