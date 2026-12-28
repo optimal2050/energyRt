@@ -37,6 +37,7 @@ interpolate_model(
   parent_levels = options::opt("parent_levels"),
   fx_equ = options::opt("fx_equ"),
   on_missing_input = options::opt("on_missing_input"),
+  group_sets = FALSE,
   check = FALSE,
   verbose = isVerbose(),
   .reuse = NULL
@@ -293,6 +294,17 @@ declared in a region where one of its input commodities has no source.
 \code{"stop"} names the cells; \code{"warn"} drops them, as is always done for
 processes that could only be built new. Defaults to
 the \code{energyRt.on_missing_input} option.}
+
+\item{group_sets}{logical, or names of frames of the process and commodity
+scales (\code{\link[=getProcessScale]{getProcessScale()}}, \code{\link[=getCommodityScale]{getCommodityScale()}}). Writes the groups of
+the scales to the solver's model as the sets \code{progroup} and \code{commgroup},
+with their members in the maps \code{mProGroup(progroup, process)} and
+\code{mCommGroup(commgroup, comm)}, for equations of your own. A group is named
+by its frame and member, \code{flow_ElectricityPlants}. \code{TRUE} writes all
+frames, \code{c("flow", "carrier")} only these. No equation of the model reads
+the sets. \code{FALSE} (default) leaves them empty; a scenario interpolated
+again keeps its choice. For a constraint on a group see
+\code{\link[=newConstraint]{newConstraint()}}.}
 
 \item{check}{run \code{\link[=check_feasibility]{check_feasibility()}} on the interpolated scenario and
 STOP when it finds a contradiction, rather than returning a scenario

@@ -628,6 +628,11 @@ newConstraint(
   for.each = data.frame(year = 2030), rhs = 100)
 ```
 
+`interpolate_model(group_sets = TRUE)` writes the same groups to the solver's
+model as the sets `progroup` and `commgroup` and the maps `mProGroup` and
+`mCommGroup`, for equations written in the solver's own language. A group is
+named by its frame and member, `flow_ElectricityPlants`.
+
 # Structures
 
 The bricks above are collected into three nested containers.

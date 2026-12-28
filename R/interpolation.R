@@ -139,6 +139,16 @@
 #'   `"stop"` names the cells; `"warn"` drops them, as is always done for
 #'   processes that could only be built new. Defaults to
 #'   the `energyRt.on_missing_input` option.
+#' @param group_sets logical, or names of frames of the process and commodity
+#'   scales ([getProcessScale()], [getCommodityScale()]). Writes the groups of
+#'   the scales to the solver's model as the sets `progroup` and `commgroup`,
+#'   with their members in the maps `mProGroup(progroup, process)` and
+#'   `mCommGroup(commgroup, comm)`, for equations of your own. A group is named
+#'   by its frame and member, `flow_ElectricityPlants`. `TRUE` writes all
+#'   frames, `c("flow", "carrier")` only these. No equation of the model reads
+#'   the sets. `FALSE` (default) leaves them empty; a scenario interpolated
+#'   again keeps its choice. For a constraint on a group see
+#'   [newConstraint()].
 #' @param validate logical; run [validate_scenario_parameters()] after
 #'   interpolation (schema, duplicate keys, map/parameter coverage, missing
 #'   governing constraints, calendar chronology).
@@ -285,6 +295,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                        parent_levels = options::opt("parent_levels"),
                        fx_equ = options::opt("fx_equ"),
                        on_missing_input = options::opt("on_missing_input"),
+                       group_sets = FALSE,
                        check = FALSE,
                        verbose = isVerbose(), .reuse = NULL) {
   base_year_capacity <- match.arg(base_year_capacity)
@@ -323,7 +334,9 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
               boundary_prices = !missing(boundary_prices),
               .prefilter = !missing(.prefilter),
               parent_levels = !missing(parent_levels), fx_equ = !missing(fx_equ),
-              on_missing_input = !missing(on_missing_input))
+              on_missing_input = !missing(on_missing_input),
+              group_sets = !missing(group_sets))
+  group_sets <- .group_sets_arg(group_sets)
   .log_t0 <- Sys.time()
   .interp_stages_reset()
   # `verbose` is a level, and this call's level wins while it runs: the gated
@@ -417,6 +430,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   if (inherits(object, "scenario")) {
     .scen_settings <- object@settings
     .scales_given <- object@misc[c("commodityScale", "processScale")]
+    if (!.given[["group_sets"]]) group_sets <- object@misc$group_sets
     # the base-year source this scenario was built on, so re-interpolating it
     # does not silently lose the carry (resolved below, after the horizon)
     .scen_baseyear_link <- object@misc$base_year
@@ -1387,6 +1401,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
 
   ## commodity and process scales, of the objects as declared
   scen <- .scen_scales(scen, .model_given, given = .scales_given)
+  scen <- .scen_group_sets(scen, group_sets, fmp)
 
   ## (keep for future use)
   process_class <- named_list_to_df(scen@modInp@sets$process_class,
@@ -5876,7 +5891,8 @@ setMethod("interpolate", signature(object = "scenario"),
 # Arguments of interpolate_model() whose explicit use forces a full run.
 .base_full_args <- c("code", "kvl", "boundary_prices", ".prefilter",
                      "parent_levels", "fx_equ", "on_missing_input",
-                     "storage_cycle", "bridge_storage_gaps", "wyear")
+                     "storage_cycle", "bridge_storage_gaps", "wyear",
+                     "group_sets")
 
 # Identity of the model a scenario was interpolated from. A model loaded thinned
 # from the store and not rehydrated is the stored version itself, so its
@@ -6662,6 +6678,7 @@ setMethod("interpolate", signature(object = "scenario"),
          sparse = TRUE, prune = isTRUE(st$pruned),
          kvl = isTRUE(base@misc$kvl),
          parent_levels = st$parent_levels %||% FALSE,
+         group_sets = base@misc$group_sets %||% FALSE,
          boundary_prices = boundary_prices,
          validate = validate, verbose = verbose, .reuse = base))),
     energyRt_reuse_mismatch = function(e) {

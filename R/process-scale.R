@@ -881,7 +881,8 @@ NULL
 #'
 #' The scales are kept in the `misc` slot of the model's `config` and of the
 #' scenario. They are not a part of the model's inputs and do not change its
-#' hash.
+#' hash, unless a constraint selects its processes or commodities by them, see
+#' [newConstraint()].
 #'
 #' @param object a `model` or a `scenario`.
 #' @param template name of a shipped template, path of a YAML file, or a list
@@ -1040,6 +1041,71 @@ setProcessScale <- function(object, scale, map = NULL, template = NULL) {
     keep <- keep & tab[[f]] %in% group[[f]]
   }
   tab[[look$leaf]][keep]
+}
+
+# `interpolate_model(group_sets = )`: NULL for none, TRUE for all frames, or the
+# names of frames.
+#' @noRd
+.group_sets_arg <- function(x) {
+  if (is.null(x) || isFALSE(x)) return(NULL)
+  if (isTRUE(x)) return(TRUE)
+  if (!is.character(x) || !length(x) || anyNA(x) || !all(nzchar(x))) {
+    stop("`group_sets` takes TRUE, FALSE or names of frames, as ",
+         "c(\"flow\", \"carrier\").", call. = FALSE)
+  }
+  unique(x)
+}
+
+# The groups of both scales as sets of the solver's model: `progroup` with
+# `mProGroup`, `commgroup` with `mCommGroup`.
+#' @noRd
+.scen_group_sets <- function(scen, frames, fmp) {
+  scen@misc$group_sets <- frames
+  if (is.null(frames)) return(scen)
+  look <- lapply(stats::setNames(nm = names(.scale_defs)), .scale_groups,
+                 x = scen)
+  has <- lapply(look, function(l) setdiff(l$frames, "base"))
+  if (!isTRUE(frames)) {
+    bad <- setdiff(frames, unlist(has))
+    if (length(bad)) {
+      stop("`group_sets`: unknown frame ", paste(bad, collapse = ", "),
+           ". Use one or more of: ",
+           paste(unique(unlist(has)), collapse = ", "), ".", call. = FALSE)
+    }
+  }
+  for (what in names(look)) {
+    process <- what == "process"
+    set <- if (process) "progroup" else "commgroup"
+    leaf <- look[[what]]$leaf
+    known <- as.character(scen@modInp@sets[[leaf]])
+    tab <- look[[what]]$table
+    tab <- tab[tab[[leaf]] %in% known, , drop = FALSE]
+    d <- do.call(rbind, lapply(
+      if (isTRUE(frames)) has[[what]] else intersect(frames, has[[what]]),
+      function(f) {
+        i <- !is.na(tab[[f]])
+        if (!any(i)) return(NULL)
+        data.frame(group = paste0(f, "_", tab[[f]][i]),
+                   leaf = tab[[leaf]][i], stringsAsFactors = FALSE)
+      }))
+    if (!NROW(d)) next
+    # a name every solver language reads without quotes
+    nm <- gsub("[^A-Za-z0-9_]", "_", d$group)
+    two <- unique(data.frame(nm, d$group))
+    if (anyDuplicated(two$nm)) {
+      stop("`group_sets`: groups with the same name for the solver, ",
+           two$nm[duplicated(two$nm)][1], ": ",
+           paste(two$d.group[two$nm == two$nm[duplicated(two$nm)][1]],
+                 collapse = ", "), ".", call. = FALSE)
+    }
+    d <- unique(data.frame(nm, d$leaf, stringsAsFactors = FALSE))
+    names(d) <- c(set, leaf)
+    scen@modInp@sets[[set]] <- unique(d[[set]])
+    scen@modInp@parameters[[set]] <- d2p(scen@modInp@parameters[[set]],
+                                         scen@modInp@sets[[set]], fmp(set))
+    scen <- update_parameter(scen, if (process) "mProGroup" else "mCommGroup", d)
+  }
+  scen
 }
 
 # Whether constraints among `args` take groups from a scale that differs between

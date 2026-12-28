@@ -77,7 +77,8 @@ see \code{\link[=getData]{getData()}}.
 
 The scales are kept in the \code{misc} slot of the model's \code{config} and of the
 scenario. They are not a part of the model's inputs and do not change its
-hash.
+hash, unless a constraint selects its processes or commodities by them, see
+\code{\link[=newConstraint]{newConstraint()}}.
 }
 \examples{
 \donttest{

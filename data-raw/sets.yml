@@ -73,3 +73,11 @@ wyear:
   name: wyear
   type: set
   dimSets: wyear
+progroup:
+  name: progroup
+  type: set
+  dimSets: progroup
+commgroup:
+  name: commgroup
+  type: set
+  dimSets: commgroup

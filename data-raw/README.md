@@ -39,9 +39,9 @@ a rate (`wacc`, `sdr`), `years` a lifetime, `year` a calendar year.
 
 | input | object | lands in | maintained |
 |---|---|---|---|
-| `sets.yml` | `.modInp` (15 sets) | `R/sysdata.rda` | by hand |
+| `sets.yml` | `.modInp` (19 sets) | `R/sysdata.rda` | by hand |
 | `parameters.yml` | `.modInp` (200 parameters), `.col_param`, `.defRecast` | `R/sysdata.rda`, `R/recast-rules.R` | by hand |
-| `mappings.yml` | `.modInp` (359 mappings) | `R/sysdata.rda` | by hand |
+| `mappings.yml` | `.modInp` (382 mappings) | `R/sysdata.rda` | by hand |
 | `classes-docs.yml` | `.classes` | `R/sysdata.rda` | by hand |
 | `variables.yml` | `.variables` | `R/sysdata.rda` | by hand |
 | `mapping_spec.yml` | `.mapping_spec` | `R/sysdata.rda` | generated + annotated |

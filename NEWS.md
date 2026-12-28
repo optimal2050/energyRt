@@ -31,6 +31,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * `getCommodityScale()` and `getProcessScale()` return the commodities and processes of a model or a scenario as nested scales; `setCommodityScale()` and `setProcessScale()` correct or replace them.
 * `getData(proframe = "flow", commframe = "carrier")` sums results by frames of these scales; `unit = "PJ"` converts them.
 * A term of `newConstraint()` takes groups of processes and commodities: `proframe = list(flow = "ElectricityPlants", carrier = "FossilCoal")`, `commframe = list(carrier = "FossilGas")`.
+* `interpolate_model(group_sets = TRUE)` adds the sets `progroup` and `commgroup` and the maps `mProGroup` and `mCommGroup` to the solver's model, for equations of your own.
 * `energy_balance()` returns the energy balance of a solved scenario by carrier, for the system or for a region; `autoplot()` draws it.
 * Reports of one or several scenarios have an energy balance section; `report(energy_unit = "PJ")` sets its unit.
 * `draw()` takes a commodity, a circle with its unit, `timeframe`, `geoframe` and `limtype`, its aggregated commodities with their weights and its emissions, and a weather, a rectangle pointed on the right with its unit, `timeframe`, `geoframe`, the range of `wval`, its regions, weather years and years. `cluster =` picks a tier of either.

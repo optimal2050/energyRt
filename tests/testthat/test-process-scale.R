@@ -274,3 +274,138 @@ test_that("the template names members of energypal", {
              names(tpl$process$assign))
   expect_setequal(setdiff(rules, c(names(flows), "sector")), character())
 })
+
+# groups as sets of the solver's model ---------------------------------------
+
+ps_interp <- function(m, name, ...) suppressMessages(suppressWarnings(
+  interpolate_model(m, ..., name = name)))
+
+ps_group <- function(sc, map = "mProGroup") {
+  as.data.frame(energyRt:::get_data_slot(sc@modInp@parameters[[map]]))
+}
+
+ps_obj <- function(sc, solver = solver_options$glpk) {
+  s <- suppressMessages(suppressWarnings(
+    solve_scenario(sc, solver = solver, wait = TRUE)))
+  getData(s, "vObjective", merge = TRUE)$value
+}
+
+test_that("groups are written as sets and maps on request only", {
+  m <- ps_model("psg")
+  no <- ps_interp(m, "psg")
+  expect_equal(nrow(ps_group(no)), 0L)
+  expect_length(no@modInp@sets$progroup, 0L)
+
+  sc <- ps_interp(m, "psg", group_sets = c("type", "carrier"))
+  d <- ps_group(sc)
+  expect_setequal(d$process[d$progroup == "type_Wind"],
+                  c("EWIN_CLhi", "EWIN_CLlo"))
+  expect_setequal(sub("_.*", "", d$progroup), c("type", "carrier"))
+  expect_setequal(sc@modInp@sets$progroup, d$progroup)
+  k <- ps_group(sc, "mCommGroup")
+  expect_equal(k$comm[k$commgroup == "carrier_Electricity"], "ELC")
+  # the rest of the model is the same
+  rest <- setdiff(names(no@modInp@parameters),
+                  c("progroup", "commgroup", "mProGroup", "mCommGroup"))
+  rows <- function(x) lapply(x@modInp@parameters[rest], function(p)
+    as.data.frame(energyRt:::get_data_slot(p)))
+  expect_equal(rows(sc), rows(no))
+  inputs <- function(x) energyRt:::.inputs_parts(x)$rows
+  expect_false(any(names(inputs(no)) %in% c("progroup", "mProGroup")))
+  expect_true(all(c("progroup", "mProGroup") %in% names(inputs(sc))))
+
+  disk <- ps_interp(m, "psgd", group_sets = c("type", "carrier"),
+                    ondisk = TRUE, overwrite = TRUE)
+  key <- function(x) sort(paste(x$progroup, x$process))
+  expect_equal(key(ps_group(disk)), key(d))
+
+  all <- ps_group(ps_interp(m, "psg", group_sets = TRUE))
+  expect_setequal(sub("_.*", "", all$progroup),
+                  c("block", "flow", "carrier", "sector", "type"))
+  expect_error(ps_interp(m, "psg", group_sets = "fuel"), "unknown frame fuel")
+  expect_error(ps_interp(m, "psg", group_sets = 1), "names of frames")
+})
+
+test_that("a level of your own is a frame, with names a solver reads", {
+  m <- setProcessScale(ps_model("psh"), map = data.frame(
+    process = "ECOA", ets = "Phase 4"))
+  d <- ps_group(ps_interp(m, "psh", group_sets = "ets"))
+  expect_equal(d$progroup, "ets_Phase_4")
+  expect_equal(d$process, "ECOA")
+  m <- setProcessScale(m, map = data.frame(
+    process = c("ECOA", "EWIN"), ets = c("Phase 4", "Phase_4")))
+  expect_error(ps_interp(m, "psh", group_sets = "ets"), "same name")
+})
+
+test_that("a scenario interpolated again or on a base keeps its groups", {
+  sc <- ps_interp(ps_model("psk"), "psk", group_sets = "flow")
+  expect_equal(ps_group(ps_interp(sc, "psk2")), ps_group(sc))
+  expect_equal(nrow(ps_group(ps_interp(sc, "psk2", group_sets = FALSE))), 0L)
+  x <- newTechnology("EGAS2", input = list(comm = "COA"),
+                     output = list(comm = "ELC"))
+  new <- ps_interp(sc@model, "psk3", x, base = sc)
+  d <- ps_group(new)
+  expect_true("EGAS2" %in% d$process[d$progroup == "flow_ElectricityPlants"])
+  expect_setequal(unique(d$progroup), unique(ps_group(sc)$progroup))
+})
+
+test_that("an equation of the user's own reads a group in GLPK", {
+  skip_if_no_solver()
+  m <- ps_model("psl")
+  cap <- newConstraint("WCAP", eq = "<=", rhs = 20,
+                       for.each = list(year = c(2020, 2030)),
+                       w = list(variable = "vTechCap",
+                                proframe = list(type = "Wind")))
+  ln <- energyRt:::.modelCode$GLPK
+  i <- grep("^solve;", ln)[1]
+  ln <- append(ln, after = i - 1L, paste0(
+    "s.t. eqMyWind{y in mMidMilestone}: sum{(t, r, y) in mTechSpan: ",
+    "('type_Wind', t) in mProGroup} vTechCap[t, r, y] <= 20;"))
+  own <- ps_obj(ps_interp(m, "psl", group_sets = "type",
+                          code = list(GLPK = ln)))
+  free <- ps_obj(ps_interp(m, "psl"))
+  expect_gt(own, free * (1 + 1e-6))
+  expect_equal(own, ps_obj(ps_interp(m, "psl", cap)), tolerance = 1e-6)
+})
+
+# `inc3` is read after the model is built and before it is solved
+ps_inc3 <- function(solver, lines) {
+  solver$inc3 <- c(solver$inc3, lines)
+  solver
+}
+
+test_that("an equation of the user's own reads a group in JuMP", {
+  skip_if_no_solver()
+  skip_if_no_julia_highs()
+  sc <- ps_interp(ps_model("psj"), "psj", group_sets = "type")
+  jl <- ps_inc3(solver_options$julia_highs, paste0(
+    "@constraint(model, eqMyWind[y in mMidMilestone], sum(vTechCap[k] ",
+    "for k in mTechSpan if k[3] == y && (\"type_Wind\", k[1]) in mProGroup) ",
+    "<= 20);"))
+  own <- ps_obj(sc, jl)
+  expect_gt(own, ps_obj(sc) * (1 + 1e-6))
+  cap <- newConstraint("WCAP", eq = "<=", rhs = 20,
+                       for.each = list(year = c(2020, 2030)),
+                       w = list(variable = "vTechCap",
+                                proframe = list(type = "Wind")))
+  expect_equal(own, ps_obj(ps_interp(ps_model("psj"), "psj", cap)),
+               tolerance = 1e-5)
+})
+
+test_that("an equation of the user's own reads a group in Pyomo", {
+  skip_if_no_solver()
+  skip_if_no_pyomo()
+  sc <- ps_interp(ps_model("psp"), "psp", group_sets = "type")
+  py <- ps_inc3(solver_options$pyomo_cbc, c(
+    "model.eqMyWind = Constraint(mMidMilestone, rule=lambda model, y: ",
+    "    sum(model.vTechCap[k] for k in mTechSpan",
+    "        if k[2] == y and ('type_Wind', k[0]) in mProGroup) <= 20)"))
+  own <- ps_obj(sc, py)
+  expect_gt(own, ps_obj(sc) * (1 + 1e-6))
+  cap <- newConstraint("WCAP", eq = "<=", rhs = 20,
+                       for.each = list(year = c(2020, 2030)),
+                       w = list(variable = "vTechCap",
+                                proframe = list(type = "Wind")))
+  expect_equal(own, ps_obj(ps_interp(ps_model("psp"), "psp", cap)),
+               tolerance = 1e-5)
+})

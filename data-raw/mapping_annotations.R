@@ -35,7 +35,9 @@
     "mTechInpCommAggTimeslice", "mTechOutCommAggTimeslice",
     "mTechAInpCommAggTimeslice", "mTechAOutCommAggTimeslice",
     "mTechEmsFuel",
-    "mStorageAInp", "mStorageAOut", "mWeatherRegion", "mWeatherRegionAt"
+    "mStorageAInp", "mStorageAOut", "mWeatherRegion", "mWeatherRegionAt",
+    # written with the scales, before the recipes (.scen_group_sets())
+    "mProGroup", "mCommGroup"
   ),
   calendar = c(
     "mTimesliceNext", "mTimesliceFYearNext", "mSameRegion", "mSameTimeslice",

@@ -2846,3 +2846,15 @@ mStorageVariant:
   dimSets:
   - stg
   - stgp
+mProGroup:
+  name: mProGroup
+  type: map
+  dimSets:
+  - progroup
+  - process
+mCommGroup:
+  name: mCommGroup
+  type: map
+  dimSets:
+  - commgroup
+  - comm

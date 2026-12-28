@@ -1046,6 +1046,9 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   rows <- vapply(nm, function(n) {
     tryCatch(as.integer(.ms_rows(P[[n]])), error = function(e) NA_integer_)
   }, integer(1))
+  # the groups count where they were asked for
+  rows <- rows[!(nm %in% c("progroup", "commgroup", "mProGroup", "mCommGroup") &
+                   rows %in% 0L)]
   list(model = mh, rows = rows)
 }
 

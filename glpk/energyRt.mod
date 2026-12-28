@@ -22,6 +22,10 @@ set weather;
 set levy;
 set tier;
 set wyear;
+# groups of processes and commodities, by the members of their scales; filled on
+# request, interpolate_model(group_sets = ), and read by no equation
+set progroup default {};
+set commgroup default {};
 set FORIF;
 
 
@@ -37,6 +41,8 @@ set mStartMilestone dimen 2;
 set mEndMilestone dimen 2;
 set mMidMilestone dimen 1;
 set mWyearYear dimen 2;
+set mProGroup dimen 2 default {1..0, 1..0};
+set mCommGroup dimen 2 default {1..0, 1..0};
 set mCommTimeslice dimen 2;
 set mCommTimesliceOrParent dimen 3;
 set mTechRetirement dimen 1;

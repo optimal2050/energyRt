@@ -5785,3 +5785,31 @@ mWeatherTimeslice:
   join_keys: []
   filter_by: []
   depends_on: []
+mProGroup:
+  name: mProGroup
+  dims:
+  - progroup
+  - process
+  gates_var: []
+  gates_eq: []
+  unreferenced: yes
+  recipe: membership
+  source: object_slot
+  predicate: .na
+  join_keys: []
+  filter_by: []
+  depends_on: []
+mCommGroup:
+  name: mCommGroup
+  dims:
+  - commgroup
+  - comm
+  gates_var: []
+  gates_eq: []
+  unreferenced: yes
+  recipe: membership
+  source: object_slot
+  predicate: .na
+  join_keys: []
+  filter_by: []
+  depends_on: []

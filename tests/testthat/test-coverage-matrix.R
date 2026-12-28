@@ -83,7 +83,9 @@ test_that("matrix rows assemble from package metadata with expected arithmetic",
   # capacity variants of a base technology and their weights, 2026-12-16)
   # (17 sets, 166 numpars = + `wyear` and pWyearWeight, the weather year a
   # scenario reads and its weight, 2026-12-16)
-  expect_equal(unname(counts[["set"]]), 17)
+  # (19 sets = + progroup, commgroup, the groups of the process and commodity
+  # scales, 2026-12-27)
+  expect_equal(unname(counts[["set"]]), 19)
   # (365 maps, 165 numpars = + the same pair for trades and for storages)
   # (366 maps = + mWyearYear, the weather years of each milestone)
   # (367 maps, 167 numpars = + mDemWeather and pDemWeather, the weather
@@ -95,7 +97,8 @@ test_that("matrix rows assemble from package metadata with expected arithmetic",
   # pTechWeatherCinp2use ... pTradeWeatherIrEff, and their maps)
   # (380 maps, 43 bounds = + m{Imp,Exp}Weather{Lo,Up} and p{Imp,Exp}Weather, the
   # weather factors on import and export)
-  expect_equal(unname(counts[["map"]]), 380)
+  # (382 maps = + mProGroup, mCommGroup)
+  expect_equal(unname(counts[["map"]]), 382)
   expect_equal(unname(counts[["numpar"]]), 183)
   expect_equal(unname(counts[["bounds"]]), 43)
   expect_equal(unname(counts[["equation"]]), 184)

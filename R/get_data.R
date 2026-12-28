@@ -2528,6 +2528,7 @@ getObject.en_registry <- function(x, type = NULL, name = NULL, hash = NULL,
   "region", "regionp", "year", "yearp", "timeslice", "timeslicep", "comm", "commp",
   "acomm", "group", "tech", "techp", "stg", "stgp", "sup", "dem", "trade", "tradep", "expp",
   "imp", "impp", "weather", "src", "dst", "process", "levy", "tier", "wyear",
+  "progroup", "commgroup",
   "cluster", "vintage"
 )
 

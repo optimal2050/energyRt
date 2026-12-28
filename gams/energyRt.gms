@@ -36,6 +36,8 @@ weather weather
 levy   tax or subsidy instrument
 tier   storage level-target tier
 wyear  weather year
+progroup   group of processes
+commgroup  group of commodities
 ;
 
 alias (tech, techp), (stg, stgp), (trade, tradep), (region, regionp), (year, yearp), (year, yeare), (year, yearn);
@@ -63,6 +65,9 @@ mStartMilestone(year, year)    Start of the period
 mEndMilestone(year, year)      End of the period
 mMidMilestone(year)            Milestone year
 mWyearYear(wyear, year)        Weather years of a milestone
+* Filled on request, interpolate_model(group_sets = ). No equation reads them.
+mProGroup(progroup, process)   Processes of a group
+mCommGroup(commgroup, comm)    Commodities of a group
 mCommTimeslice(comm, timeslice)        Commodity to timeslice
 mCommTimesliceOrParent(comm, timeslice, timeslice)
 mTechRetirement(tech)          Early retirement option

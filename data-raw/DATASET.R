@@ -79,7 +79,9 @@ source("data-raw/recast_rules.R")
   "costs", # custom-cost object names; the `vUserCosts` dimension
   "levy", # tax/subsidy object names; one shared label space for both classes
   "tier", # storage level-target tiers (storage@target$tier)
-  "wyear" # weather years; one member, "0" when the scenario names none
+  "wyear", # weather years; one member, "0" when the scenario names none
+  # members of the process and commodity scales, filled on request
+  "progroup", "commgroup"
 )
 
 # `.variable_set` (data-raw/maps.R) derives dims from `.variable_mapping` by
