@@ -98,7 +98,7 @@ a <- interpolate_model(mod,  name = "REF")
 #> == interpolate_model: REF ============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 16.4 GB
+#> storage:   in memory, auto-switch to disk at 16.5 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -147,17 +147,17 @@ a <- interpolate_model(mod,  name = "REF")
 #> ----------------------------------------------------------------------
 #> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices
 #> size: scenario 'REF'
-#>   dimensions : 226 parameters, 390 maps, 17 sets
+#>   dimensions : 226 parameters, 392 maps, 19 sets
 #>   param rows : 162,225
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'REF' interpolated  (in memory, 45.8 Mb, 12.7s)
+#> Scenario 'REF' interpolated  (in memory, 45.8 Mb, 6.8s)
 b <- interpolate_model(mod2, name = "DEAR_GAS")
 #> 
 #> == interpolate_model: DEAR_GAS =======================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 15.8 GB
+#> storage:   in memory, auto-switch to disk at 16.3 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -206,18 +206,18 @@ b <- interpolate_model(mod2, name = "DEAR_GAS")
 #> ----------------------------------------------------------------------
 #> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices
 #> size: scenario 'DEAR_GAS'
-#>   dimensions : 226 parameters, 390 maps, 17 sets
+#>   dimensions : 226 parameters, 392 maps, 19 sets
 #>   param rows : 162,225
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'DEAR_GAS' interpolated  (in memory, 45.8 Mb, 10.6s)
+#> Scenario 'DEAR_GAS' interpolated  (in memory, 45.8 Mb, 6.0s)
 
 cmp <- compare_inputs(a, b, names = c("base", "dear gas"))
 cmp
 #> ===========================================================================
 #> compare_inputs:  A = base   vs   B = dear gas   (tol=1e-08, unfold=FALSE)
 #> ===========================================================================
-#> Parameters: 633 common  | identical: 632  differing: 1  | only-base: 0  only-dear gas: 0
+#> Parameters: 637 common  | identical: 636  differing: 1  | only-base: 0  only-dear gas: 0
 #> 
 #> --- Differing parameters ---
 #>  parameter     status n_A n_B n_diff max_abs_diff meta
@@ -269,7 +269,7 @@ print(cmp, max_diffs = 3)
 #> ===========================================================================
 #> compare_inputs:  A = base   vs   B = dear gas   (tol=1e-08, unfold=FALSE)
 #> ===========================================================================
-#> Parameters: 633 common  | identical: 632  differing: 1  | only-base: 0  only-dear gas: 0
+#> Parameters: 637 common  | identical: 636  differing: 1  | only-base: 0  only-dear gas: 0
 #> 
 #> --- Differing parameters ---
 #>  parameter     status n_A n_B n_diff max_abs_diff meta

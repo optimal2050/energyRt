@@ -50,9 +50,9 @@ t, w1
 \\ \end{aligned}\\
 
 where \\\psi\_{1} :=
-\texttt{mTechWeatherAfUp}\_{\texttt{weather},\texttt{tech}}\\  
+\texttt{mTechWeatherAfUp}\_{\texttt{weather},\texttt{tech}}\\\
 \\\psi\_{2} :=
-\texttt{mWeatherRegionAt}\_{\texttt{weather},\texttt{region},\texttt{regionp}}\\  
+\texttt{mWeatherRegionAt}\_{\texttt{weather},\texttt{region},\texttt{regionp}}\\\
 \\\psi\_{3} :=
 \texttt{mTimesliceParentChildE}\_{\texttt{timeslicepp},\texttt{timeslice}}\\
 

@@ -42,5 +42,5 @@ Other options:
 
 ``` r
 get_scenarios_path()
-#> [1] "~/AppData/Local/Temp/Rtmpkhg7sF/energyRt/scenarios"
+#> [1] "C:/Users/admin/AppData/Local/Temp/RtmpUrMaqr/energyRt/scenarios"
 ```

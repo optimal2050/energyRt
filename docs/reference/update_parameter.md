@@ -48,7 +48,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> == interpolate_model: EX =============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 16.9 GB
+#> storage:   in memory, auto-switch to disk at 16.5 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -97,11 +97,11 @@ scen <- interpolate_model(mod, name = "EX")
 #> ----------------------------------------------------------------------
 #> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices
 #> size: scenario 'EX'
-#>   dimensions : 226 parameters, 390 maps, 17 sets
+#>   dimensions : 226 parameters, 392 maps, 19 sets
 #>   param rows : 162,225
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 45.8 Mb, 7.7s)
+#> Scenario 'EX' interpolated  (in memory, 45.8 Mb, 6.2s)
 
 # write one parameter back after editing it outside the model. The data
 # must carry exactly the parameter's own columns -- `getData()` adds the
