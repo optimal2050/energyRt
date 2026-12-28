@@ -574,38 +574,96 @@ NULL
   any(vapply(force, function(cl) any(!is.na(cp[[cl]][at])), logical(1)))
 }
 
-# Object names a custom constraint already governs through one of the
-# new-capacity variables. Compiled before this runs, so the pin can see them
-# and leave those objects to the constraint their author wrote.
+# The constraints of a model.
 #' @noRd
-.baseyear_pin_claimed <- function(scen, var, dim) {
+.model_constraints <- function(model) {
+  unlist(lapply(unname(model@data), function(r)
+    Filter(function(o) methods::is(o, "constraint"), unname(r@data))),
+    recursive = FALSE)
+}
+
+# Objects of `pool` that a constraint among `cns` asks to be built, through the
+# new-capacity variable `var`, in one of the pinned `years`. The pin steps aside
+# for them, as it does for a forced build in the data. A constraint that zero
+# new capacity satisfies, such as an upper limit, asks for nothing.
+#' @noRd
+.baseyear_pin_claimed <- function(scen, cns, var, dim, pool, years,
+                                  approxim = .constraint_approxim(scen)) {
+  uses <- function(o) vapply(o@lhs, function(s) identical(s@variable, var), NA)
+  cns <- Filter(function(o) any(uses(o)), cns)
+  if (!length(cns) || !length(pool)) return(character())
+  built <- unique(vapply(.baseyear_pin_vars(), `[[`, "", "var"))
+  prov <- approxim$variant
   out <- character()
-  for (i in seq_along(scen@model@data)) {
-    for (j in seq_along(scen@model@data[[i]]@data)) {
-      o <- scen@model@data[[i]]@data[[j]]
-      if (!methods::is(o, "constraint")) next
-      for (sn in methods::slotNames(o)) {
-        if (!grepl("^term", sn)) next
-        tm <- tryCatch(methods::slot(o, sn), error = function(e) NULL)
-        if (!methods::is(tm, "summand")) next
-        v <- tryCatch(as.character(tm@variable), error = function(e) "")
-        if (!identical(v, var)) next
-        for (sl in c("for.each", "for.sum")) {
-          d <- tryCatch(methods::slot(tm, sl), error = function(e) NULL)
-          if (is.list(d) && !is.null(d[[dim]])) {
-            out <- c(out, as.character(d[[dim]]))
-          } else if (is.data.frame(d) && dim %in% names(d)) {
-            out <- c(out, as.character(d[[dim]]))
-          }
-        }
+  for (o in cns) {
+    if (!is.null(o@rhs$year) && !anyNA(o@rhs$year)) {
+      o@rhs <- interpolate_slot(o@rhs, val = "rhs")
+    }
+    if (!is.null(o@for.each$year) && !anyNA(o@for.each$year)) {
+      o@for.each <- interpolate_slot(o@for.each, val = NULL)
+    }
+    # the rows of the pinned years
+    fe <- as.data.frame(o@for.each)
+    if ("year" %in% names(fe)) {
+      any_year <- fe[is.na(fe$year), names(fe) != "year", drop = FALSE]
+      fe <- fe[as.integer(fe$year) %in% years, , drop = FALSE]
+      if (nrow(any_year)) {
+        fe <- rbind(fe, merge(any_year, data.frame(year = years))[names(fe)])
       }
-      fe <- tryCatch(o@for.each, error = function(e) NULL)
-      if (is.data.frame(fe) && dim %in% names(fe)) {
-        out <- c(out, as.character(fe[[dim]]))
+      if (!nrow(fe)) next
+    } else if (!nrow(fe)) {
+      fe <- data.frame(row = 1L)
+    }
+    o@for.each <- fe
+    rhs <- .cns_row_rhs(o)
+    # a row matched to no value may have any of them
+    ask <- function(x) switch(as.character(o@eq),
+                              ">=" = x > 0, "<=" = x < 0, x != 0)
+    known <- as.numeric(o@rhs$rhs %||% numeric())
+    row <- ifelse(is.na(rhs), any(ask(c(known, o@defVal)), na.rm = TRUE),
+                  ask(rhs))
+    # with other variables in it, zero new capacity does not settle a row
+    only <- all(vapply(o@lhs, function(s) s@variable %in% built, NA))
+    if (only) fe <- fe[row %in% TRUE, , drop = FALSE]
+    if (!nrow(fe)) next
+    # a constraint the compiler dropped may name what the scenario does not have
+    o <- tryCatch(.resolve_summand_names(o, scen@modInp, approxim, stop),
+                  error = function(e) NULL)
+    if (is.null(o)) next
+    for (s in o@lhs[uses(o)]) {
+      if (!"year" %in% names(fe)) {
+        # a sum over years is settled here when it takes the pinned ones only
+        y <- s@for.sum$year
+        if (.for_sum_unrestricted(y) || !all(as.integer(y) %in% years)) next
       }
+      # new capacity has to help: by the sign of its multiplier
+      m <- if (NROW(s@mult)) as.numeric(s@mult$value) else as.numeric(s@defVal)
+      helps <- switch(as.character(o@eq), ">=" = any(m > 0, na.rm = TRUE),
+                      "<=" = any(m < 0, na.rm = TRUE), TRUE)
+      if (!helps) next
+      nm <- if (dim %in% names(s@for.sum)) s@for.sum[[dim]] else fe[[dim]]
+      if (.for_sum_unrestricted(nm) || anyNA(nm)) {
+        nm <- pool
+      } else {
+        nm <- .shared_names(nm, prov, var)
+        nm <- c(nm, as.character(prov$name[as.character(prov$base) %in% nm]))
+      }
+      out <- union(out, intersect(pool, nm))
     }
   }
-  unique(out[!is.na(out) & nzchar(out)])
+  out
+}
+
+# Whether a constraint added to a base asks for a build that its pin forbids.
+#' @noRd
+.baseyear_pin_blocks <- function(base, cns) {
+  pin <- base@misc$base_year$pin
+  if (!length(cns) || !length(pin$objects)) return(FALSE)
+  years <- as.integer(pin$years)
+  any(vapply(.baseyear_pin_vars(), function(v) {
+    length(.baseyear_pin_claimed(base, cns, v$var, v$dim, pin$objects,
+                                 years)) > 0
+  }, NA))
 }
 
 # Build and compile the pin. Runs AFTER `.interp_user_constraints()`, so every
@@ -621,6 +679,8 @@ NULL
   regions <- as.character(scen@settings@region)
   if (!length(regions)) return(scen)
 
+  cns <- .model_constraints(scen@model)
+  approxim <- .constraint_approxim(scen)
   terms <- list()
   pinned <- character(); forced <- character(); claimed <- character()
   for (v in .baseyear_pin_vars()) {
@@ -639,7 +699,7 @@ NULL
       }
     }
     if (!length(nms)) next
-    own <- .baseyear_pin_claimed(scen, v$var, v$dim)
+    own <- .baseyear_pin_claimed(scen, cns, v$var, v$dim, nms, years, approxim)
     if (length(own)) {
       claimed <- c(claimed, intersect(nms, own))
       nms <- setdiff(nms, own)
@@ -650,7 +710,12 @@ NULL
     terms[[length(terms) + 1L]] <- list(variable = v$var, for.sum = fs)
     pinned <- c(pinned, unique(nms))
   }
-  if (!length(terms)) return(scen)
+  if (!length(terms)) {
+    scen@misc$base_year$pin <- utils::modifyList(
+      pin, list(objects = character(), forced = sort(unique(forced)),
+                claimed = sort(unique(claimed))))
+    return(scen)
+  }
 
   args <- list(name = "byCapacityPin",
                desc = "base-year capacity pin: nothing is built in an observed year",
@@ -677,7 +742,7 @@ NULL
   # its first vintage later: the pin then has no term in any row, and there is
   # nothing left for it to forbid.
   pinned_scen <- tryCatch(
-    ob2mi(scen, cns, list(approxim = .constraint_approxim(scen))),
+    ob2mi(scen, cns, list(approxim = approxim)),
     error = function(e) {
       if (grepl("constrains nothing", conditionMessage(e), fixed = TRUE)) {
         return(NULL)

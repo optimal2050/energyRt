@@ -409,3 +409,28 @@ test_that("an equation of the user's own reads a group in Pyomo", {
   expect_equal(own, ps_obj(ps_interp(ps_model("psp"), "psp", cap)),
                tolerance = 1e-5)
 })
+
+test_that("an equation of the user's own reads a group in GAMS", {
+  skip_if_no_solver()
+  skip_if_no_gams()
+  m <- ps_model("psq")
+  sc <- ps_interp(m, "psq", group_sets = "type")
+  # `inc2` is read with the equations, before the model is assembled
+  for (k in c("gams_gdx_cplex", "gams_csv_cplex")) {
+    gms <- solver_options[[k]]
+    gms$inc2 <- c(gms$inc2, "equation eqMyWind(year);", paste0(
+      "eqMyWind(year)$mMidMilestone(year).. sum((tech, region)$(",
+      "mTechSpan(tech, region, year) and mProGroup('type_Wind', tech)), ",
+      "vTechCap(tech, region, year)) =l= 20;"))
+    own <- ps_obj(sc, gms)
+    expect_gt(own, ps_obj(sc) * (1 + 1e-6))
+    cap <- newConstraint("WCAP", eq = "<=", rhs = 20,
+                         for.each = list(year = c(2020, 2030)),
+                         w = list(variable = "vTechCap",
+                                  proframe = list(type = "Wind")))
+    expect_equal(own, ps_obj(ps_interp(m, "psq", cap)), tolerance = 1e-5)
+    # the sets left empty
+    no <- ps_interp(m, "psq0")
+    expect_equal(ps_obj(no, solver_options[[k]]), ps_obj(no), tolerance = 1e-5)
+  }
+})

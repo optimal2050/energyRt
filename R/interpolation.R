@@ -196,7 +196,9 @@
 #'   -- that is, when no `base_year_scenario` is given -- `"fixed"` (default)
 #'   pins its TOTAL capacity at the declared stock. The base year has already
 #'   happened: its fleet is data, and an LP left free to build or retire in it
-#'   is re-optimising the past. `"free"` lifts the pin. Ignored when a base
+#'   is re-optimising the past. `"free"` lifts the pin. A process that must be
+#'   built in a pinned year, by `ncap.lo` or `ncap.fx` or by a constraint on new
+#'   capacity, is left out of the pin. Ignored when a base
 #'   year is supplied, since that solve has already decided its own capacity.
 #' @param base_year_relax process names left free to invest despite
 #'   `base_year_capacity = "fixed"`. Where an observed fleet cannot serve an
@@ -1731,8 +1733,8 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   #============================================================================#
   # Base-year capacity pin ####
   #   AFTER the custom constraints, deliberately: the pin reads them, so an
-  #   object its author already governs through a new-capacity variable is
-  #   left to that constraint instead of being pinned twice. See
+  #   object that a constraint asks to be built in a pinned year is left to
+  #   that constraint. See
   #   `.baseyear_pin_capacity()` for why the pin is a constraint and not a bound.
   scen <- .baseyear_pin_capacity(scen, verbose)
 
@@ -5947,6 +5949,16 @@ setMethod("interpolate", signature(object = "scenario"),
        bad = unique(bad))
 }
 
+# Whether the pipeline has to run on the base's model again: for a new process
+# or commodity, a sample, or a constraint that the base-year pin has to give way
+# to.
+#' @noRd
+.base_rebuild <- function(base, add) {
+  length(add$build) > 0 || length(add$sample) > 0 ||
+    .baseyear_pin_blocks(base, Filter(function(o) inherits(o, "constraint"),
+                                      add$objects))
+}
+
 # NULL when `object` + `args` can be built on `base`, else the reason it cannot.
 .base_refusal <- function(object, base, args, given, fold, sparse, prune,
                           check_model = TRUE, name = NULL) {
@@ -5982,7 +5994,7 @@ setMethod("interpolate", signature(object = "scenario"),
   if (length(add$bad)) {
     return(paste0("an object of class ", add$bad[1], " is added"))
   }
-  rebuild <- length(add$build) || length(add$sample)
+  rebuild <- .base_rebuild(base, add)
   if (rebuild && is.null(base@misc$model_id)) {
     return("the base keeps no model as given (interpolated before it did)")
   }
@@ -6130,7 +6142,7 @@ setMethod("interpolate", signature(object = "scenario"),
   }
   .assert_object_name(name, what = "scenario")
   add <- .base_additions(args)
-  if (length(add$build) || length(add$sample)) {
+  if (.base_rebuild(base, add)) {
     return(.interpolate_on_base(base, name, args, validate, verbose,
                                 boundary_prices = boundary_prices))
   }
@@ -6648,8 +6660,8 @@ setMethod("interpolate", signature(object = "scenario"),
 .interpolate_on_base <- function(base, name, args, validate, verbose,
                                  boundary_prices = NULL) {
   st <- base@status
-  .step(verbose, paste0("base '", base@name, "': new objects or a ",
-                               "sample; reusing its per-object tables"))
+  .step(verbose, paste0("base '", base@name, "': interpolating again, ",
+                               "reusing its per-object tables"))
   # This re-enters interpolate_model(), where `base` is no longer in scope, so
   # `base_year_scenario` would default to NULL and the base year would be
   # solved WITH the projection -- a derived scenario silently treated

@@ -842,6 +842,152 @@ addSummand <- function(
   invisible()
 }
 
+# The terms of a constraint with every selection of objects turned into members
+# of `for.sum`: `<dim>_` keys, `process_` and its siblings, groups of the
+# scales, and declared names standing for their variants.
+#' @noRd
+.resolve_summand_names <- function(stm, prec, approxim, stop.constr) {
+  # `<dim>_` keys: a regular expression over that dimension, resolved here to
+  # explicit members so everything downstream sees an ordinary `for.sum`. Must
+  # run before the key filter further down, which drops any name that is not a
+  # dimension of the variable -- silently, which is how a `tech_` key written
+  # before this existed was ignored rather than refused.
+  for (i in seq_along(stm@lhs)) {
+    v <- stm@lhs[[i]]@variable
+    dims <- .summand_dims(v)
+    fs <- stm@lhs[[i]]@for.sum
+    rx_keys <- grep("_$", names(fs), value = TRUE)
+    rx_keys <- setdiff(rx_keys, c("lag.year", "lead.year"))
+    for (k in rx_keys) {
+      d <- sub("_$", "", k)
+      if (!(d %in% dims)) {
+        stop.constr(paste0(
+          'the `for.sum` key "', k, '" is a regular expression over "', d,
+          '", which variable "', v, '" is not indexed by.',
+          "
+  Available: ", paste(dims, collapse = ", ")))
+      }
+      pats <- as.character(fs[[k]])
+      pats <- pats[!is.na(pats) & nzchar(pats)]
+      fs[[k]] <- NULL
+      if (length(pats) == 0) next
+      dom <- .variable_domain_values(prec, v, d)
+      hit <- unique(dom[Reduce(`|`, lapply(pats, function(pt) grepl(pt, dom)))])
+      if (length(hit) == 0) {
+        .stop_target_filter(paste0('constraint "', stm@name, '", variable "', v, '"'),
+                            k, pats, dom)
+      }
+      fs[[d]] <- if (.for_sum_unrestricted(fs[[d]])) hit else {
+        intersect(as.character(fs[[d]]), hit)
+      }
+      if (length(fs[[d]]) == 0) {
+        stop.constr(paste0(
+          'the `for.sum` key "', k, '" and "', d,
+          '" together select nothing for variable "', v, '".'))
+      }
+    }
+    stm@lhs[[i]]@for.sum <- fs
+  }
+
+  # Summand targeting filters (`process_`, `classes`, `vintage`, `cluster`, ...)
+  # resolved by the SAME resolver the levy classes use (`.target_filter()` in
+  # R/levy.R), against the variable's own process dimension. Exact names stay in
+  # `for.sum`; these say what `for.sum` cannot.
+  for (i in seq_along(stm@lhs)) {
+    sm <- stm@lhs[[i]]
+    f <- stats::setNames(
+      lapply(.summand_target_slots, function(sl) .summand_slot(sm, sl)),
+      .summand_target_slots)
+    if (!any(vapply(f, function(x) length(x) > 0, logical(1)))) next
+    v <- sm@variable
+    pdim <- .summand_process_dim(v)
+    if (is.null(pdim)) {
+      stop.constr(paste0(
+        'process targeting (', paste0("`", names(f)[vapply(f, length, integer(1)) > 0],
+                                      "`", collapse = ", "),
+        ') is set on variable "', v, '", which has no process dimension.'))
+    }
+    label <- paste0('constraint "', stm@name, '", variable "', v, '"')
+    pool <- .variable_domain_values(prec, v, pdim)
+    cls <- f$classes
+    if (length(cls) > 0) {
+      keep <- .class_members(approxim, cls, label = label)
+      pool2 <- intersect(pool, keep)
+      if (length(pool2) == 0) .stop_target_filter(label, "classes", cls, pool)
+      pool <- pool2
+    }
+    f$classes <- NULL
+    got <- .shared_side(.target_filter(pool, approxim$variant, f, label),
+                        approxim$variant, v)
+    sm@for.sum[[pdim]] <- if (.for_sum_unrestricted(sm@for.sum[[pdim]])) got else {
+      both <- intersect(as.character(sm@for.sum[[pdim]]), got)
+      if (length(both) == 0) {
+        stop.constr(paste0(
+          'the targeting filters and `for.sum = list(', pdim,
+          ' = ...)` select nothing in common for variable "', v, '".'))
+      }
+      both
+    }
+    stm@lhs[[i]] <- sm
+  }
+
+  # Groups by frames of the process and commodity scales become names.
+  for (i in seq_along(stm@lhs)) {
+    stm@lhs[[i]] <- .resolve_summand_groups(stm@lhs[[i]], stm@name, prec,
+                                            approxim, stop.constr)
+  }
+
+  # Every remaining `for.sum` value must be a MEMBER OF ITS SET. Only region and
+  # timeslice were checked before, so a name in any other dimension contributed
+  # ZERO in silence -- `for.sum = list(tech = "ECOA")` against a vintaged
+  # ECOA_VIN2030 dropped the term and still solved. A declared (base) name
+  # expands to its variants, the same way a coarse region expands to its
+  # children.
+  #
+  # The SET, not the variable's domain, is the reference: a declared process
+  # that happens to have no rows in THIS variable is a legitimate thing to name.
+  # TOPIA's RES_SHARE sums `c("ESOL", "EWIN", "EHYD")` where EHYD is a real
+  # technology with no hydro resource in that layout -- it contributes nothing
+  # and should. What is refused is a name the model does not have at all.
+  for (i in seq_along(stm@lhs)) {
+    v <- stm@lhs[[i]]@variable
+    prov <- approxim$variant
+    dims <- .summand_dims(v)
+    sets <- .variable_set[[v]]
+    for (d in intersect(names(stm@lhs[[i]]@for.sum), dims)) {
+      if (d %in% c("region", "timeslice")) next   # handled above, with hierarchy
+      vals <- stm@lhs[[i]]@for.sum[[d]]
+      if (.for_sum_unrestricted(vals)) next
+      sn <- sets[match(d, dims)]
+      members <- as.character(prec@sets[[sn]])
+      if (length(members) == 0) next
+      # a process with variants that share an activity: the name stands
+      # for the processes that hold this variable
+      if (sn %in% c("tech", "trade", "stg")) vals <- .shared_names(vals, prov, v)
+      vals <- .expand_for_sum(
+        vals, members,
+        function(x) {
+          if (is.null(prov) || nrow(prov) == 0) return(character())
+          as.character(prov$name[as.character(prov$base) == x])
+        },
+        d, v, stop.constr)
+      # ... but a term in which NONE of the named members reaches the variable
+      # can only ever be zero, which is the failure this check exists to stop.
+      dom <- .variable_domain_values(prec, v, d)
+      if (!is.null(dom) && length(dom) > 0 &&
+          length(intersect(vals, dom)) == 0) {
+        stop.constr(paste0(
+          d, ' = "', paste(vals, collapse = '", "'),
+          '" names no member that variable "', v, '" is defined for, so the ',
+          'term would be zero for every row. It exists at: ',
+          paste(utils::head(sort(dom), 6), collapse = ", "), "."))
+      }
+      stm@lhs[[i]]@for.sum[[d]] <- vals
+    }
+  }
+  stm
+}
+
 .getSetEquation <- function(prec, stm, approxim) {
 
   # Weather years. A summand over a variable that carries `wyear` is written
@@ -1104,144 +1250,8 @@ addSummand <- function(
     }
   }
 
-  # `<dim>_` keys: a regular expression over that dimension, resolved here to
-  # explicit members so everything downstream sees an ordinary `for.sum`. Must
-  # run before the key filter further down, which drops any name that is not a
-  # dimension of the variable -- silently, which is how a `tech_` key written
-  # before this existed was ignored rather than refused.
-  for (i in seq_along(stm@lhs)) {
-    v <- stm@lhs[[i]]@variable
-    dims <- .summand_dims(v)
-    fs <- stm@lhs[[i]]@for.sum
-    rx_keys <- grep("_$", names(fs), value = TRUE)
-    rx_keys <- setdiff(rx_keys, c("lag.year", "lead.year"))
-    for (k in rx_keys) {
-      d <- sub("_$", "", k)
-      if (!(d %in% dims)) {
-        stop.constr(paste0(
-          'the `for.sum` key "', k, '" is a regular expression over "', d,
-          '", which variable "', v, '" is not indexed by.',
-          "
-  Available: ", paste(dims, collapse = ", ")))
-      }
-      pats <- as.character(fs[[k]])
-      pats <- pats[!is.na(pats) & nzchar(pats)]
-      fs[[k]] <- NULL
-      if (length(pats) == 0) next
-      dom <- .variable_domain_values(prec, v, d)
-      hit <- unique(dom[Reduce(`|`, lapply(pats, function(pt) grepl(pt, dom)))])
-      if (length(hit) == 0) {
-        .stop_target_filter(paste0('constraint "', stm@name, '", variable "', v, '"'),
-                            k, pats, dom)
-      }
-      fs[[d]] <- if (.for_sum_unrestricted(fs[[d]])) hit else {
-        intersect(as.character(fs[[d]]), hit)
-      }
-      if (length(fs[[d]]) == 0) {
-        stop.constr(paste0(
-          'the `for.sum` key "', k, '" and "', d,
-          '" together select nothing for variable "', v, '".'))
-      }
-    }
-    stm@lhs[[i]]@for.sum <- fs
-  }
-
-  # Summand targeting filters (`process_`, `classes`, `vintage`, `cluster`, ...)
-  # resolved by the SAME resolver the levy classes use (`.target_filter()` in
-  # R/levy.R), against the variable's own process dimension. Exact names stay in
-  # `for.sum`; these say what `for.sum` cannot.
-  for (i in seq_along(stm@lhs)) {
-    sm <- stm@lhs[[i]]
-    f <- stats::setNames(
-      lapply(.summand_target_slots, function(sl) .summand_slot(sm, sl)),
-      .summand_target_slots)
-    if (!any(vapply(f, function(x) length(x) > 0, logical(1)))) next
-    v <- sm@variable
-    pdim <- .summand_process_dim(v)
-    if (is.null(pdim)) {
-      stop.constr(paste0(
-        'process targeting (', paste0("`", names(f)[vapply(f, length, integer(1)) > 0],
-                                      "`", collapse = ", "),
-        ') is set on variable "', v, '", which has no process dimension.'))
-    }
-    label <- paste0('constraint "', stm@name, '", variable "', v, '"')
-    pool <- .variable_domain_values(prec, v, pdim)
-    cls <- f$classes
-    if (length(cls) > 0) {
-      keep <- .class_members(approxim, cls, label = label)
-      pool2 <- intersect(pool, keep)
-      if (length(pool2) == 0) .stop_target_filter(label, "classes", cls, pool)
-      pool <- pool2
-    }
-    f$classes <- NULL
-    got <- .shared_side(.target_filter(pool, approxim$variant, f, label),
-                        approxim$variant, v)
-    sm@for.sum[[pdim]] <- if (.for_sum_unrestricted(sm@for.sum[[pdim]])) got else {
-      both <- intersect(as.character(sm@for.sum[[pdim]]), got)
-      if (length(both) == 0) {
-        stop.constr(paste0(
-          'the targeting filters and `for.sum = list(', pdim,
-          ' = ...)` select nothing in common for variable "', v, '".'))
-      }
-      both
-    }
-    stm@lhs[[i]] <- sm
-  }
-
-  # Groups by frames of the process and commodity scales become names.
-  for (i in seq_along(stm@lhs)) {
-    stm@lhs[[i]] <- .resolve_summand_groups(stm@lhs[[i]], stm@name, prec,
-                                            approxim, stop.constr)
-  }
-
-  # Every remaining `for.sum` value must be a MEMBER OF ITS SET. Only region and
-  # timeslice were checked before, so a name in any other dimension contributed
-  # ZERO in silence -- `for.sum = list(tech = "ECOA")` against a vintaged
-  # ECOA_VIN2030 dropped the term and still solved. A declared (base) name
-  # expands to its variants, the same way a coarse region expands to its
-  # children.
-  #
-  # The SET, not the variable's domain, is the reference: a declared process
-  # that happens to have no rows in THIS variable is a legitimate thing to name.
-  # TOPIA's RES_SHARE sums `c("ESOL", "EWIN", "EHYD")` where EHYD is a real
-  # technology with no hydro resource in that layout -- it contributes nothing
-  # and should. What is refused is a name the model does not have at all.
-  for (i in seq_along(stm@lhs)) {
-    v <- stm@lhs[[i]]@variable
-    prov <- approxim$variant
-    dims <- .summand_dims(v)
-    sets <- .variable_set[[v]]
-    for (d in intersect(names(stm@lhs[[i]]@for.sum), dims)) {
-      if (d %in% c("region", "timeslice")) next   # handled above, with hierarchy
-      vals <- stm@lhs[[i]]@for.sum[[d]]
-      if (.for_sum_unrestricted(vals)) next
-      sn <- sets[match(d, dims)]
-      members <- as.character(prec@sets[[sn]])
-      if (length(members) == 0) next
-      # a process with variants that share an activity: the name stands
-      # for the processes that hold this variable
-      if (sn %in% c("tech", "trade", "stg")) vals <- .shared_names(vals, prov, v)
-      vals <- .expand_for_sum(
-        vals, members,
-        function(x) {
-          if (is.null(prov) || nrow(prov) == 0) return(character())
-          as.character(prov$name[as.character(prov$base) == x])
-        },
-        d, v, stop.constr)
-      # ... but a term in which NONE of the named members reaches the variable
-      # can only ever be zero, which is the failure this check exists to stop.
-      dom <- .variable_domain_values(prec, v, d)
-      if (!is.null(dom) && length(dom) > 0 &&
-          length(intersect(vals, dom)) == 0) {
-        stop.constr(paste0(
-          d, ' = "', paste(vals, collapse = '", "'),
-          '" names no member that variable "', v, '" is defined for, so the ',
-          'term would be zero for every row. It exists at: ',
-          paste(utils::head(sort(dom), 6), collapse = ", "), "."))
-      }
-      stm@lhs[[i]]@for.sum[[d]] <- vals
-    }
-  }
+  # regular expressions, targeting filters, groups and declared names
+  stm <- .resolve_summand_names(stm, prec, approxim, stop.constr)
 
   # lhs
   for (i in seq_along(stm@lhs)) {

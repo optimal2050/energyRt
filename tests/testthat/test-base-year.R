@@ -588,6 +588,81 @@ test_that("a forced build in an observed year is kept, not deleted", {
 })
 
 
+# The pin gives way to a constraint that asks for a build in a pinned year,
+# however the constraint names the object, and to no other.
+.baseyear_cns_model <- function() {
+  mod <- .baseyear_model(newHorizon(intervals = .baseyear_iv(),
+                                    base_year = 2025, name = "h25"))
+  d <- mod@data$byrepo@data$DEM@demand
+  d$demand[d$year <= 2025] <- 5   # the declared stock serves these years
+  mod@data$byrepo@data$DEM@demand <- d
+  mod
+}
+
+.baseyear_cns <- function(..., eq = ">=", rhs = 12,
+                          for.each = data.frame(year = 2025L), mult = 1,
+                          variable = "vTechNewCap") {
+  newConstraint("ASK", eq = eq, rhs = rhs, for.each = for.each,
+                x = list(variable = variable, mult = mult, ...))
+}
+
+test_that("a build that a constraint asks for in a pinned year is left to it", {
+  mod <- .baseyear_cns_model()
+  pin <- function(cn, ...) suppressMessages(interpolate_model(
+    mod, cn, ..., name = "BY_ask", verbose = FALSE))@misc$base_year$pin
+  new <- list(tech = "NEW")
+  asks <- list(
+    name = .baseyear_cns(for.sum = new),
+    regex = .baseyear_cns(process_ = "^NE"),
+    each = .baseyear_cns(for.each = data.frame(year = 2025L, tech = "NEW")),
+    minus = .baseyear_cns(for.sum = new, mult = -1, eq = "<=", rhs = -12),
+    sum = .baseyear_cns(for.sum = list(tech = "NEW", year = 2025L),
+                        for.each = data.frame(region = "R1")))
+  for (k in names(asks)) {
+    p <- pin(asks[[k]])
+    expect_identical(p$claimed, "NEW", info = k)
+    expect_identical(p$objects, "OLD", info = k)
+  }
+  p <- pin(.baseyear_cns(proframe = list(flow = "ElectricityPlants")))
+  expect_setequal(p$claimed, c("NEW", "OLD"))
+
+  # zero satisfies these, or they say nothing about the pinned years
+  quiet <- list(
+    cap = .baseyear_cns(for.sum = new, eq = "<=", rhs = 500),
+    later = .baseyear_cns(for.sum = new, for.each = data.frame(year = 2030L)),
+    all_years = .baseyear_cns(for.sum = new,
+                              for.each = data.frame(region = "R1")),
+    other = .baseyear_cns(variable = "vTechAct", eq = "<=", rhs = 500,
+                          for.each = data.frame(year = 2040L, tech = "NEW")))
+  for (k in names(quiet)) {
+    p <- pin(quiet[[k]])
+    expect_length(p$claimed, 0L)
+    expect_setequal(p$objects, c("NEW", "OLD"))
+  }
+})
+
+test_that("a scenario on a base gives way to the constraint too", {
+  skip_if_no_solver()
+  mod <- .baseyear_cns_model()
+  base <- suppressMessages(interpolate_model(mod, name = "BY_askb",
+                                             verbose = FALSE))
+  run <- function(...) suppressMessages(interpolate_model(
+    mod, ..., name = "BY_askd", verbose = FALSE))
+  ask <- .baseyear_cns(for.sum = list(tech = "NEW"))
+  on_base <- run(ask, base = base)
+  expect_identical(on_base@misc$base_year$pin$claimed, "NEW")
+  expect_identical(on_base@misc$base_year$mode, "together")
+  solve <- function(s) suppressWarnings(suppressMessages(solve_scenario(
+    s, solver = solver_options$glpk, verbose = FALSE)))
+  s <- solve(on_base)
+  expect_true(s@status$optimal)
+  d <- as.data.frame(getData(s, "vTechNewCap", merge = TRUE, year = 2025))
+  expect_equal(sum(d$value), 12)
+  expect_equal(getData(s, "vObjective", merge = TRUE)$value,
+               getData(solve(run(ask)), "vObjective", merge = TRUE)$value)
+})
+
+
 test_that("together mode freezes retirement as well as investment", {
   # total capacity, not investment alone: with retirement endogenous the LP
   # can shrink an observed fleet instead of growing it

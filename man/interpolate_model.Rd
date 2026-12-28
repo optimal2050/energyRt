@@ -92,7 +92,9 @@ starts from the model's declared \verb{@stock}; a message says so.}
 -- that is, when no \code{base_year_scenario} is given -- \code{"fixed"} (default)
 pins its TOTAL capacity at the declared stock. The base year has already
 happened: its fleet is data, and an LP left free to build or retire in it
-is re-optimising the past. \code{"free"} lifts the pin. Ignored when a base
+is re-optimising the past. \code{"free"} lifts the pin. A process that must be
+built in a pinned year, by \code{ncap.lo} or \code{ncap.fx} or by a constraint on new
+capacity, is left out of the pin. Ignored when a base
 year is supplied, since that solve has already decided its own capacity.}
 
 \item{base_year_relax}{process names left free to invest despite
