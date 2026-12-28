@@ -14,7 +14,7 @@ A data.frame of 8760 rows and three columns:
 }
 \source{
 Derived from the NASA MERRA-2 reanalysis with the \code{merra2ools}
-package. See \code{data-raw/vre_cf.R} for the generating script.
+package.
 }
 \usage{
 vre_cf

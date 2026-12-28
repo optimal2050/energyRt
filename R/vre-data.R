@@ -20,7 +20,7 @@
 #'   \item{wind}{wind capacity factor, 0-1.}
 #' }
 #' @source Derived from the NASA MERRA-2 reanalysis with the `merra2ools`
-#'   package. See `data-raw/vre_cf.R` for the generating script.
+#'   package.
 #' @seealso [en_calendars], [storage_duration()]
 #' @examples
 #' str(vre_cf)

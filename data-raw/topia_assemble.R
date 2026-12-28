@@ -68,10 +68,18 @@ topia$grades  <- .e$topia_grades
 topia$modules <- .e$topia_modules
 topia$modules$electricity <- .e$topia_model
 
+# Classes of packages installed from source carry source-file references with
+# the local path. They are dropped from a copy, so the loaded packages keep
+# theirs.
+.portable <- function(x) {
+  getFromNamespace(".sld_scrub_deep", "energyRt")(
+    unserialize(serialize(x, NULL)), root = "")
+}
+
 .fixture <- "tests/testthat/fixtures/topia_golden.rds"
 stopifnot(setequal(names(.golden), c("R1", "R3", "R7", "R12")))
 dir.create(dirname(.fixture), recursive = TRUE, showWarnings = FALSE)
-saveRDS(.golden, .fixture, compress = "xz")
+saveRDS(.portable(.golden), .fixture, compress = "xz")
 cat("golden kits written to", .fixture, "-",
     round(file.size(.fixture) / 1024), "KB (test-only, not shipped)
 ")
@@ -109,10 +117,11 @@ stopifnot(!any(c("map", "geo") %in% names(topia)),
 # size of usethis's bzip2 default and faster to write. `LazyData` is on,
 # so DESCRIPTION also sets `LazyDataCompression: xz` -- otherwise the
 # INSTALLED database is rebuilt with gzip and the saving is lost.
+topia <- .portable(topia)
 usethis::use_data(topia, overwrite = TRUE, compress = "xz")
 cat("topia.rda written:", paste(names(topia), collapse = ", "), "|",
     length(topia$geoscales), "layouts:",
     paste(names(topia$geoscales), collapse = ", "), "\n")
 
 options(energyRt.topia_data = NULL)   # the build seam, set by topia_data.R
-rm(.e, .f, .builders, .golden, .fixture)
+rm(.e, .f, .builders, .golden, .fixture, .portable)

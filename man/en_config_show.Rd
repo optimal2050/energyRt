@@ -17,7 +17,7 @@ came from -- an R option, an environment variable, a config file, or the
 package default. This is the first thing to run when a solver is not found.
 }
 \examples{
-en_config_show()
+if (interactive()) en_config_show()
 }
 \seealso{
 \code{\link[=en_config_write]{en_config_write()}} to persist the current settings.

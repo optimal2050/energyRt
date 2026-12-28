@@ -11,11 +11,11 @@
 
 REG_SIM <- sprintf("R%02d", 1:12)
 
-.sim_measured <- function(rds = "data-raw/topia_profiles_sample.rds") {
+.sim_measured <- function(rds = "dev-local/data-raw/topia_profiles_sample.rds") {
   if (!file.exists(rds)) {
     stop("missing ", rds, ": the simulated profiles are calibrated against ",
-         "the sample, so run data-raw/topia_profiles_sample.R with ",
-         "ENERGYRT_TOPIA_SAMPLE=refresh first.", call. = FALSE)
+         "the sample, which is kept by the maintainer, outside the ",
+         "repository.", call. = FALSE)
   }
   smp <- readRDS(rds)
   list(weather = as.data.frame(smp$weather),

@@ -305,7 +305,7 @@ en_config_write <- function(config = NULL, global = TRUE, backup = TRUE) {
 #' @rdname en_config_show
 #' @export
 #' @examples
-#' en_config_show()
+#' if (interactive()) en_config_show()
 en_config_show <- function() {
   nms <- sort(.en_option_names())
   applied <- .en_state$config_applied

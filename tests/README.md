@@ -107,7 +107,7 @@ environment:
 To schedule on Windows (daily 02:30, from the package root):
 
 ```powershell
-schtasks /Create /TN energyRt-nightly /SC DAILY /ST 02:30 /TR "pwsh -NoProfile -Command `"Set-Location 'C:\Users\admin\Documents\R\energyRt'; `$env:ENERGYRT_EXT_MODELS='C:\Users\admin\Documents\R\useR2026_ensys\data'; Rscript tools/test/run_full.R`""
+schtasks /Create /TN energyRt-nightly /SC DAILY /ST 02:30 /TR "pwsh -NoProfile -Command `"Set-Location '<package root>'; `$env:ENERGYRT_EXT_MODELS='<external models>'; Rscript tools/test/run_full.R`""
 ```
 
 ## GitHub Actions (sketch — not set up)

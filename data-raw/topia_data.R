@@ -8,12 +8,12 @@
 ##   topia_stock   - tech/gw
 ##
 ##   "sample"     a measured hourly set on d365_h24, read from
-##                topia_profiles_sample.rds. topia_profiles_sample.R writes
-##                that file from sources held by the maintainer. The dataset
-##                can be rebuilt anywhere, only REFRESHING the sample needs
-##                them. The table of the sampled calendar d365_h24_1dps (one
-##                day per season) holds the rows of the hourly table on that
-##                calendar's timeslices, so it carries the same grades.
+##                dev-local/data-raw/topia_profiles_sample.rds. The file and
+##                the script that writes it are kept by the maintainer, outside
+##                the repository, so this build runs only where they are. The
+##                table of the sampled calendar d365_h24_1dps (one day per
+##                season) holds the rows of the hourly table on that calendar's
+##                timeslices, so it carries the same grades.
 ##
 ## The shipped tables carry region codes and timeslice labels and nothing else:
 ## no coordinates, no country, no calendar year, no source path. The assertions
@@ -24,11 +24,10 @@
 if (!isNamespaceLoaded("energyRt")) library(energyRt)
 
 # ── 1. sample: the measured hourly set ───────────────────────────────────────
-.sample_rds <- "data-raw/topia_profiles_sample.rds"
+.sample_rds <- "dev-local/data-raw/topia_profiles_sample.rds"
 if (!file.exists(.sample_rds)) {
-  stop("missing ", .sample_rds, ": run data-raw/topia_profiles_sample.R with ",
-       "ENERGYRT_TOPIA_SAMPLE=refresh on a machine that holds the sources.",
-       call. = FALSE)
+  stop("missing ", .sample_rds, ": the measured sample is kept by the ",
+       "maintainer, outside the repository.", call. = FALSE)
 }
 topia_sample <- readRDS(.sample_rds)
 
@@ -38,9 +37,9 @@ topia_sample <- readRDS(.sample_rds)
 # The solar mountings carry the merra2ools array-type codes: `FL` a fixed
 # tilted array, `TH` a horizontal single-axis tracker (merra2ools writes them
 # lower case, `fl` / `th`; upper case here so they read like the wind grades
-# beside them). The committed sample was written with the older `FIX` / `TRK`,
-# so it is relabelled as it is read rather than regenerated -- refreshing it
-# needs sources only the maintainer holds, and the series are unchanged.
+# beside them). The sample was written with the older `FIX` / `TRK`,
+# so it is relabelled as it is read rather than regenerated: the series are
+# unchanged.
 .SOL_MOUNTING <- c(FIX = "FL", TRK = "TH")
 
 .keep_w <- c("dataset", "calendar", "resource", "region", "cluster",

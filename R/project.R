@@ -228,7 +228,7 @@
 #' @examples
 #' proj <- file.path(tempdir(), "project_demo")
 #' create_project(proj, verbose = FALSE)
-#' list_project_users(proj)
+#' if (interactive()) list_project_users(proj)
 #' close_project(verbose = FALSE)
 #' delete_project(proj, verbose = FALSE)
 close_project <- function(verbose = isVerbose()) {
