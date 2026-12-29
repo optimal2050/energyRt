@@ -287,7 +287,7 @@ p_time <- p_time + plot_layout(heights = time_heights)
 
 # Bricks: draw() lays out each process on a device; rendered separately and
 # placed as rasters so labels keep their size in the left stage of the figure.
-# draw() takes a square area in the middle of the device, which is a little
+# The device has the shape of the vertical drawing area of draw(), a little
 # wider than tall so the arrow labels have room; the empty rows above
 # and below each figure are cut off, and the bricks are stacked with heights
 # in proportion to what is left, so all four keep one scale and no row of the

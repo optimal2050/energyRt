@@ -680,18 +680,33 @@ utils::globalVariables(
 # Box geometry of each class's figure: what its draw method hands to
 # `draw_process()`, read again by the variant wrapper to place the ghost boxes,
 # the vintage stamps and the cluster deck. A technology takes `box_width` as an
-# argument (height `.draw_ratio` x width).
+# argument (height `.draw_ratio` x width); the shares become the shape of the
+# box through the drawing area, see `.draw_area()`.
 #' @noRd
 .draw_geom <- list(
   storage = c(w = 0.46, h = 0.56),
   trade = c(w = 0.46, h = 0.56),
   supply = c(w = 0.25, h = 0.56),
-  demand = c(w = 0.2, h = 0.56),
-  export = c(w = 0.2, h = 0.56),
-  import = c(w = 0.2, h = 0.56),
+  demand = c(w = 0.25, h = 0.56),
+  export = c(w = 0.25, h = 0.56),
+  import = c(w = 0.25, h = 0.56),
   commodity = c(w = 0.46, h = 0.56),
   weather = c(w = 0.46, h = 0.56)
 )
+
+# Default width of the box of one object. A supply or import with a weather
+# factor has labels on both sides, and three quarters of the width of a
+# technology.
+#' @noRd
+.draw_width <- function(object) {
+  cl <- class(object)[1]
+  # an object saved by an earlier version may lack the slot
+  if (cl %in% c("supply", "import") && methods::.hasSlot(object, "weather") &&
+      nrow(object@weather) > 0) {
+    return(0.75 * .draw_geom$trade[["w"]])
+  }
+  if (is.null(.draw_geom[[cl]])) 0.46 else .draw_geom[[cl]][["w"]]
+}
 
 # Combustion factors of a technology's inputs, named by commodity; NULL when
 # nothing burns. An input is marked when its `combustion` is declared and not 0
@@ -906,52 +921,79 @@ utils::globalVariables(
   grid::grid.text(label, x, y - 0.025, gp = grid::gpar(fontsize = 6, col = "grey35"))
 }
 
+# Width over height of the box of a technology, storage, trade or weather: in
+# a tall figure, and in one wider than `.draw_wide_from` times its height.
+#' @noRd
+.draw_ratios <- c(tall = 0.8, wide = 1.5)
+#' @noRd
+.draw_wide_from <- 1.25
+
+# The shape of the drawing area, as width over height, that gives the box its
+# `ratio`: the box takes the shares `box_width` and `box_height` of the area.
+# One number for a given `ratio`; for the default two, tall and wide, to
+# choose from by the shape of the figure; or "fill". A box narrower by default
+# (`width`, see `.draw_width()`) keeps its height next to the others; `width`
+# NULL is a circle.
+#' @noRd
+.draw_area <- function(area = "auto", ratio = NULL, box_width = 0.46,
+                       box_height = 0.56, width = 0.46) {
+  if (!is.character(area) || length(area) != 1L || !area %in% c("auto", "fill")) {
+    stop("`area` must be \"auto\" or \"fill\".", call. = FALSE)
+  }
+  if (!is.null(ratio)) {
+    if (!is.numeric(ratio) || length(ratio) != 1L || !is.finite(ratio) ||
+        ratio <= 0) {
+      stop("`ratio` must be a positive number, the width of the box over its ",
+           "height.", call. = FALSE)
+    }
+    if (identical(area, "fill")) {
+      stop("`ratio` sets the shape of the box, `area = \"fill\"` leaves it to ",
+           "the figure: give one of them.", call. = FALSE)
+    }
+  }
+  if (identical(area, "fill")) return("fill")
+  if (is.null(width)) {
+    ratio <- 1
+  } else if (is.null(ratio)) {
+    ratio <- .draw_ratios * width / 0.46
+  }
+  ratio * box_height / box_width
+}
+
 # The drawing area of one figure, centred in the current viewport: a
-# rectangle of the ratio `area` asks for (see `.draw_area_ratio()`), as large
-# as the viewport allows. The box is placed in shares of it. The size is given
-# in units relative to the viewport, not in inches: a figure recorded on one
-# device and replayed on another, or resized, is laid out for the new size.
+# rectangle of the shape `area` (see `.draw_area()`), as large as the viewport
+# allows. The box is placed in shares of it. The size is that of a grob
+# measured in the viewport it is drawn in: a figure recorded on one device and
+# replayed on another, or resized, is laid out for the new size.
 #' @noRd
-.draw_area_viewport <- function(area = "auto") {
-  .draw_area_ratio(area, 1)
-  full <- grid::unit(1, "npc")
-  short <- grid::unit(1, "snpc")
-  if (is.numeric(area)) {
-    whole <- grid::rectGrob()
-    return(grid::viewport(
-      width = min(full, area * grid::grobHeight(whole)),
-      height = min(full, (1 / area) * grid::grobWidth(whole))))
-  }
-  switch(area,
-    auto = grid::viewport(width = min(full, .draw_area_max * short),
-                          height = short),
-    square = grid::viewport(width = short, height = short),
-    fill = grid::viewport())
+.draw_area_viewport <- function(area) {
+  size <- grid::grob(area = area, cl = "draw_area")
+  grid::viewport(width = grid::grobWidth(size), height = grid::grobHeight(size))
 }
 
-# Width over height of the drawing area. "auto" follows the device from
-# square up to `.draw_area_max`; "square" is 1; "fill" takes the device as
-# it is; a number is that ratio.
+# Width and height of the drawing area in inches, in the current viewport.
 #' @noRd
-.draw_area_ratio <- function(area, device_ratio) {
-  if (is.numeric(area) && length(area) == 1L && is.finite(area) && area > 0) {
-    return(area)
+.draw_area_size <- function(area) {
+  w <- grid::convertWidth(grid::unit(1, "npc"), "inches", valueOnly = TRUE)
+  h <- grid::convertHeight(grid::unit(1, "npc"), "inches", valueOnly = TRUE)
+  if (identical(area, "fill")) return(c(w, h))
+  if (length(area) > 1L) {
+    area <- area[[if (w / h > .draw_wide_from) "wide" else "tall"]]
   }
-  if (!is.character(area) || length(area) != 1L ||
-      !area %in% c("auto", "square", "fill")) {
-    stop("`area` must be \"auto\", \"square\", \"fill\" or a positive number ",
-         "(the width over the height of the drawing area).", call. = FALSE)
-  }
-  switch(area,
-    auto = min(max(device_ratio, 1), .draw_area_max),
-    square = 1,
-    fill = device_ratio)
+  c(min(w, area * h), min(h, w / area))
 }
 
-# The widest drawing area "auto" takes, as width over height: wider, and the
-# labels inside the box no longer grow with it.
+#' @exportS3Method grid::widthDetails
 #' @noRd
-.draw_area_max <- 1.5
+widthDetails.draw_area <- function(x) {
+  grid::unit(.draw_area_size(x$area)[1], "inches")
+}
+
+#' @exportS3Method grid::heightDetails
+#' @noRd
+heightDetails.draw_area <- function(x) {
+  grid::unit(.draw_area_size(x$area)[2], "inches")
+}
 
 # What a capacity table says about the existing stock and its retirement, one
 # line each: the stock, the retirement bounds, and whether early retirement
@@ -1208,18 +1250,22 @@ ghost_options <- function(alpha = 0.45, alpha_min = 0.12, scale = 0.72,
 #'   `"auto"` (the default) writes `inp` and `use` when the technology has an
 #'   `@input`, `act` and `out` when it has an `@output`; `"all"` (or `TRUE`)
 #'   writes the four of them, `"none"` (or `FALSE`) nothing.
-#' @param area the drawing area of the figure, as width over height:
-#'   `"auto"` (the default) follows the shape of the device from square up
-#'   to 1.5, so the box widens in a wide figure and its labels keep their
-#'   room; `"square"` keeps the box the same shape on any device; `"fill"`
-#'   takes the whole device; a number is that ratio.
+#' @param ratio width of the box over its height. By default the box of a
+#'   technology, storage, trade or weather is 0.8, or 1.5 in a figure more than
+#'   1.25 times as wide as high. A supply, demand, import and export have the
+#'   same height and about half the width, or three quarters of it when a
+#'   weather factor enters a supply or import. A number sets the ratio in any
+#'   figure. A commodity is always a circle.
+#' @param area `"auto"` (the default) draws the box in its `ratio`, as large as
+#'   the figure allows; `"fill"` takes the whole figure, and the box the shape
+#'   that `box_width` and `box_height` give it.
 #' @param label_size size of the labels inside the box, in points, 6 by default
 #'   (8 for a commodity and a weather).
 #'   A larger one suits a figure printed small; the box may need a larger
 #'   `box_width` to hold them.
-#' @param box_width,box_height width and height of the process box, as shares
-#'   of the width and the height of the drawing area. The defaults depend on
-#'   the class. A commodity is the largest circle within the box.
+#' @param box_width,box_height the largest width and height of the process box,
+#'   as shares of the width and the height of the figure. The defaults depend
+#'   on the class. The shape of the box is set by `ratio`.
 draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
                             ghost = ghost_options(),
                             cluster_style = c("rail", "deck", "none"),
@@ -1279,7 +1325,7 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
                            vintage = NULL, cluster = NULL,
                            ghost = ghost_options(),
                            cluster_style = c("rail", "deck", "none"),
-                           max_facets = 24L, area = "auto",
+                           max_facets = 24L, area = "auto", ratio = NULL,
                            variant_name = FALSE,
                            box_width = 0.46, box_height = box_width * .draw_ratio) {
   if (!isTRUE(variant_name) && !isFALSE(variant_name)) {
@@ -1288,7 +1334,8 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
   gh <- .as_ghost_options(ghost)
   cluster_style <- match.arg(cluster_style)
   # checked here: an error inside the drawing is reported, not raised
-  .draw_area_ratio(area, 1)
+  area <- .draw_area(area, ratio, box_width, box_height,
+                     if (!methods::is(object, "commodity")) .draw_width(object))
   if (is.null(draw_ghost)) {
     draw_ghost <- function(o, ...) .draw_ghost_box(box_width, box_height)
   }
@@ -1298,7 +1345,14 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
   } else {
     .process_variants(object)
   }
-  if (is.null(v)) return(draw_one(object, ..., area = area))
+  if (is.null(v)) {
+    if (!is.null(ratio) && isFALSE(list(...)$newpage)) {
+      # in a viewport of the caller the box keeps the ratio asked for
+      grid::pushViewport(.draw_area_viewport(area))
+      on.exit(grid::popViewport(1), add = TRUE)
+    }
+    return(draw_one(object, ..., area = area))
+  }
   v$objects <- Map(function(o, vin, clu) {
     o@name <- if (variant_name) .variant_name(object@name, vin, clu) else object@name
     o
@@ -1569,7 +1623,7 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
 .draw_variants_facet <- function(v, draw_one, ..., facet_vintage = FALSE,
                                  facet_cluster = FALSE,
                                  vintage = NULL, cluster = NULL,
-                                 max_facets = 24L, area = "auto",
+                                 max_facets = 24L, area = .draw_area(),
                                  stamp_y = NULL) {
   cols <- if (facet_vintage || is.null(v$vintages)) v$vintages else
     v$vintages[.resolve_axis_pick(vintage, v$vintages, "vintage",
@@ -2063,7 +2117,7 @@ setMethod("draw", "storage", draw.storage)
 draw.supply <- function(object, ..., cluster = NULL,
                         cluster_style = c("rail", "deck", "none"),
                         max_facets = 24L,
-    box_width = .draw_geom$supply[["w"]],
+    box_width = .draw_width(object),
     box_height = .draw_geom$supply[["h"]]) {
   .draw_variants(object, function(o, ...) {
     .draw_supply_one(o, ..., box_width = box_width, box_height = box_height)
@@ -2510,7 +2564,7 @@ setMethod("draw", "export", draw.export)
 draw.import <- function(object, ..., cluster = NULL,
                         cluster_style = c("rail", "deck", "none"),
                         max_facets = 24L,
-    box_width = .draw_geom$import[["w"]],
+    box_width = .draw_width(object),
     box_height = .draw_geom$import[["h"]]) {
   .draw_variants(object, function(o, ...) {
     .draw_import_one(o, ..., box_width = box_width, box_height = box_height)
@@ -2924,7 +2978,7 @@ setMethod("draw", "trade", draw.trade)
 # Opens the drawing area of one figure, as `draw_process()` does; the caller
 # pops the viewport.
 #' @noRd
-.draw_open_area <- function(newpage = TRUE, area = "auto", background = "white") {
+.draw_open_area <- function(newpage = TRUE, area = .draw_area(), background = "white") {
   if (isTRUE(newpage)) {
     grid::grid.newpage()
     if (!is.null(background) && !is.na(background)) {
@@ -3026,7 +3080,7 @@ setMethod("draw", "trade", draw.trade)
     grid::grid.lines(c(at(r)[1], at(r + gap)[1]), c(at(r)[2], at(r + gap)[2]),
                      gp = grid::gpar(col = col, lwd = lwd))
     xy <- at(dist)
-    grid::grid.circle(xy[1], xy[2], grid::unit(size, "in"),
+    grid::grid.circle(xy[1], xy[2], grid::unit(size / min(w, h), "snpc"),
                       gp = grid::gpar(fill = fill, col = col, lwd = lwd))
     grid::grid.text(name[i], xy[1], xy[2], gp = grid::gpar(fontsize = fontsize))
     grid::grid.text(weight[i], xy[1] - (size + 0.04) / w, xy[2], just = "right",
@@ -3043,7 +3097,8 @@ setMethod("draw", "trade", draw.trade)
 # commodities it adds up as small circles on the left, its emissions leaving
 # on the right.
 #' @noRd
-.draw_commodity_one <- function(object, newpage = TRUE, area = "auto",
+.draw_commodity_one <- function(object, newpage = TRUE,
+                                area = .draw_area(width = NULL),
                                 box_width = .draw_geom$commodity[["w"]],
                                 box_height = .draw_geom$commodity[["h"]],
                                 arrow_length = 0.175,
@@ -3107,7 +3162,8 @@ setMethod("draw", "trade", draw.trade)
   emis <- .draw_comm_factors(object@emis, "emis", "left")
   arrows(emis, 1, arrow_emis_color, lty = "22", mark = .draw_flame_in / w)
 
-  grid::grid.circle(r = grid::unit(r, "in"),
+  # in shares of the area, as the arrows: a resized figure keeps them together
+  grid::grid.circle(r = grid::unit(r / min(w, h), "snpc"),
                     gp = grid::gpar(fill = col[["fill"]], col = col[["border"]],
                                     lwd = box_lwd))
   # `@emis` is emitted when the commodity is burnt: the combustion mark sits
@@ -3175,7 +3231,7 @@ setMethod("draw", "trade", draw.trade)
 # One weather (one tier of it): a rectangle pointed on the right, with its
 # parameters, and the regions, weather years and years its series cover.
 #' @noRd
-.draw_weather_one <- function(object, newpage = TRUE, area = "auto",
+.draw_weather_one <- function(object, newpage = TRUE, area = .draw_area(),
                               box_width = .draw_geom$weather[["w"]],
                               box_height = .draw_geom$weather[["h"]],
                               box_fill = "#EEF6EC", box_border = "darkgreen",
@@ -3470,6 +3526,20 @@ make_label <- function(
   line_h <- pt(5.5 * cex * 1.1)
   title_y <- max(0.02, pt(3.5 * cex + 2))
   lines_y <- max(0.04, pt(8 * cex + 3))
+  # one size for the three titles, and one for the lines, that fits the parts
+  fit <- function(txt, size, face = "plain") {
+    txt <- as.character(unlist(txt))
+    txt <- unlist(strsplit(txt[!is.na(txt) & nzchar(txt)], "\n", fixed = TRUE))
+    if (!length(txt)) return(size)
+    width <- max(vapply(txt, function(s) grid::convertWidth(
+      grid::grobWidth(grid::textGrob(s, gp = gpar(fontsize = size,
+                                                  fontface = face))),
+      "npc", valueOnly = TRUE), numeric(1)))
+    size * min(1, (w - 0.012) / width)
+  }
+  title_size <- fit(lapply(part_boxes, `[[`, "title"), 7 * cex, "bold")
+  line_size <- fit(lapply(part_boxes, `[[`, "lines"), 5.5 * cex)
+  stock_size <- fit(lapply(part_boxes, `[[`, "stock"), 5.5 * cex)
 
   for (k in seq_along(part_boxes)) {
     b <- part_boxes[[k]]
@@ -3483,7 +3553,7 @@ make_label <- function(
                 lty = if (undetermined) "dashed" else "solid",
                 lwd = 1))
     grid::grid.text(b$title, x = cx, y = y_mid + h / 2 - title_y,
-                    gp = gpar(fontsize = 7 * cex, fontface = "bold"))
+                    gp = gpar(fontsize = title_size, fontface = "bold"))
     if (!is.null(b$level)) {
       share <- if (is.na(b$level$share)) 0.25 else b$level$share
       inset <- 0.003
@@ -3516,7 +3586,7 @@ make_label <- function(
     if (length(b$stock)) {
       grid::grid.text(paste(b$stock, collapse = "\n"), x = cx,
                       y = y_mid - h / 2 - 0.006, just = c("centre", "top"),
-                      gp = gpar(fontsize = 5.5 * cex, lineheight = 1.1))
+                      gp = gpar(fontsize = stock_size, lineheight = 1.1))
     }
     lines <- b$lines
     if (undetermined) {
@@ -3526,7 +3596,7 @@ make_label <- function(
         gp = gpar(fontsize = 5.5 * cex, lineheight = 1.1, col = "red3"))
     }
     col <- rep("black", length(lines))
-    size <- rep(5.5 * cex, length(lines))
+    size <- rep(line_size, length(lines))
     if (NROW(b$flows)) {
       # with the name of the flow where it fits, in the color of its arrow
       width <- function(s) max(vapply(s, function(k) grid::convertWidth(
@@ -3547,7 +3617,11 @@ make_label <- function(
     if (length(lines)) {
       grid::grid.text(
         lines, x = cx - w / 2 + 0.006,
-        y = y_mid + h / 2 - lines_y - (k - 1) * line_h,
+        # in points below the edge: the lines keep their distance in a figure
+        # resized after drawing
+        y = grid::unit(y_mid + h / 2, "npc") -
+          max(grid::unit(0.04, "npc"), grid::unit(8 * cex + 3, "pt")) -
+          grid::unit((k - 1) * 5.5 * cex * 1.1, "pt"),
         just = c("left", "top"),
         gp = gpar(fontsize = size[k], col = col[k]))
     }
@@ -3580,6 +3654,27 @@ make_label <- function(
                     gp = gpar(fontsize = 5.5 * cex), just = "center")
   }
   invisible(TRUE)
+}
+
+# Breaks the lines of a label wider than `width` after a comma; `lab_w`
+# measures a text.
+#' @noRd
+.draw_wrap <- function(label, width, lab_w) {
+  rows <- strsplit(label, "\n", fixed = TRUE)[[1]]
+  rows <- lapply(rows, function(row) {
+    out <- character(0)
+    for (part in strsplit(row, ", ", fixed = TRUE)[[1]]) {
+      last <- length(out)
+      if (last && lab_w(paste0(out[last], ", ", part)) <= width) {
+        out[last] <- paste0(out[last], ", ", part)
+      } else {
+        if (last) out[last] <- paste0(out[last], ",")
+        out <- c(out, part)
+      }
+    }
+    if (length(out)) out else ""
+  })
+  paste(unlist(rows), collapse = "\n")
 }
 
 draw_process <- function(
@@ -3677,8 +3772,8 @@ draw_process <- function(
     # `vintage = "all"` facet layout. It also suppresses the background rect,
     # which would otherwise paint over anything already drawn.
     newpage = TRUE,
-    # the drawing area on a page of its own: see `.draw_area_ratio()`
-    area = "auto") {
+    # the drawing area on a page of its own: see `.draw_area()`
+    area = .draw_area(box_width = box_width, box_height = box_height)) {
   box_open <- match.arg(box_open)
   brackets <- match.arg(brackets)
   bracket_style <- match.arg(bracket_style)
@@ -3743,6 +3838,12 @@ draw_process <- function(
           grid::textGrob(s, gp = gpar(fontsize = fontsize))), "npc",
           valueOnly = TRUE), numeric(1)))
       }
+      # the labels inside the box start and end at these abscissae, clear of
+      # the border on a figure of any size
+      pad <- max(0.02 * box_width, grid::convertWidth(
+        grid::unit(box_lwd * 0.375 + 2.5, "pt"), "npc", valueOnly = TRUE))
+      lab_l <- 0.5 - box_width / 2 + pad
+      lab_r <- 0.5 + box_width / 2 - pad
       # headers and group letters follow the size of the labels
       head_size <- label_size * 8 / 6
       circle_r <- 0.07 * label_size / 6
@@ -3753,10 +3854,9 @@ draw_process <- function(
       inp_lab_x <- function(lab, ioname = NULL) {
         burns <- !is.null(combustion) && !is.null(ioname) &&
           ioname %in% names(combustion)
-        0.5 - box_width * 0.48 + (if (burns) flame_r * 0.8 else 0) +
-          lab_w(lab) + 0.006
+        lab_l + (if (burns) flame_r * 0.8 else 0) + lab_w(lab) + 0.006
       }
-      out_lab_x <- function(lab) 0.5 + box_width * 0.48 - lab_w(lab) - 0.006
+      out_lab_x <- function(lab) lab_r - lab_w(lab) - 0.006
       g_in <- grouped_com_inputs
       g_out <- grouped_com_outputs
       group_w <- function(d, skip) {
@@ -3770,17 +3870,17 @@ draw_process <- function(
       # leaving the middle of the box to the labels of `use` and `act`
       gin_x <- if (w_gin > 0) {
         min(max(0.5 - box_width * 0.23,
-                0.5 - box_width * 0.48 + shift_in + w_gin + 0.014),
+                lab_l + shift_in + w_gin + 0.014),
             0.5 - 0.07)
       } else {
-        0.5 - box_width * 0.48 + shift_in + 0.03
+        lab_l + shift_in + 0.03
       }
       gout_x <- if (w_gout > 0) {
         max(min(0.5 + box_width * 0.25,
-                0.5 + box_width * 0.48 - w_gout - 0.014),
+                lab_r - w_gout - 0.014),
             0.5 + 0.07)
       } else {
-        0.5 + box_width * 0.48 - 0.03
+        lab_r - 0.03
       }
       if (flow) {
         # room for the curves between the labels and the group nodes
@@ -3798,14 +3898,57 @@ draw_process <- function(
         lab_w(as.character(d$lab_par))
       w_sin <- single_w(single_com_inputs)
       w_sout <- single_w(single_com_outputs)
-      if (w_sin > 0) use_x <- max(use_x, 0.5 - box_width * 0.48 + shift_in + w_sin + 0.02)
-      if (w_sout > 0) act_x <- min(act_x, 0.5 + box_width * 0.48 - w_sout - 0.02)
-      if (act_x - use_x < 0.04) {
-        mid <- (use_x + act_x) / 2
-        use_x <- mid - 0.02
-        act_x <- mid + 0.02
-      }
+      if (w_sin > 0) use_x <- max(use_x, lab_l + shift_in + w_sin + 0.02)
+      if (w_sout > 0) act_x <- min(act_x, lab_r - w_sout - 0.02)
       if (flow || identical(headers, "none")) show_iuao_labels <- FALSE
+      # Labels of a box without inner columns and with a commodity on one side
+      # only: made smaller where the two sides would meet
+      side_size <- label_size
+      if (!show_iuao_labels && (n_cinp == 0L || n_cout == 0L)) {
+        w_left <- max(w_sin, single_w(aux_inputs), single_w(weather_factors))
+        w_right <- max(w_sout, single_w(aux_outputs))
+        gap <- if (w_left > 0 && w_right > 0) lab_w("n") else 0
+        side_size <- label_size *
+          min(1, (lab_r - lab_l) / max(w_left + w_right + gap, 1e-6))
+      }
+      # The headers in the order they stand, those of a side without a
+      # commodity left out. They keep a gap between them: `use` and `act` move
+      # apart, within what `inp` and `out` leave at the edges.
+      heads <- if (show_iuao_labels) {
+        c(if (n_cinp > 0L || identical(headers, "all")) c("inp", "use"),
+          if (n_cout > 0L || identical(headers, "all")) c("act", "out"))
+      }
+      head_w <- vapply(c(inp = "inp", use = "use", act = "act", out = "out"),
+                       function(h) if (h %in% heads) lab_w(h, head_size) else 0,
+                       numeric(1))
+      head_gap <- if (length(heads)) lab_w("n", head_size) else 0
+      shrink <- min(1, (lab_r - lab_l) /
+                      (sum(head_w) + max(0, length(heads) - 1) * head_gap))
+      header_size <- head_size * shrink
+      head_w <- head_w * shrink
+      head_gap <- head_gap * shrink
+      apart <- max(0.04 * shrink,
+                   if (all(c("use", "act") %in% heads))
+                     (head_w[["use"]] + head_w[["act"]]) / 2 + head_gap,
+                   # the names under the nodes of the flow lines
+                   if (flow) (lab_w("use", 6) + lab_w("act", 6)) / 2 + lab_w("n", 6))
+      if (act_x - use_x < apart) {
+        mid <- (use_x + act_x) / 2
+        use_x <- mid - apart / 2
+        act_x <- mid + apart / 2
+      }
+      if (length(heads)) {
+        use_min <- lab_l + head_w[["inp"]] + head_gap + head_w[["use"]] / 2
+        act_max <- lab_r - head_w[["out"]] - head_gap - head_w[["act"]] / 2
+        if (use_x < use_min) {
+          use_x <- use_min
+          act_x <- max(act_x, use_x + apart)
+        }
+        if (act_x > act_max) {
+          act_x <- act_max
+          use_x <- min(use_x, act_x - apart)
+        }
+      }
       # The row of inner part boxes is centred, with equal margins for the
       # values of the arrows whether or not there are any, so its place does
       # not depend on the flows. Where the margins do not fit, the row takes
@@ -3820,7 +3963,7 @@ draw_process <- function(
         # the row between margins of `room`, or NULL where parts of width `w`
         # do not fit
         row_between <- function(room, w) {
-          span <- 0.5 + c(-1, 1) * (box_width * 0.48 - room - 0.01)
+          span <- c(lab_l + room + 0.01, lab_r - room - 0.01)
           if (diff(span) >= 3 * w + 2 * .draw_part_gap) span
         }
         span <- row_between(
@@ -3859,6 +4002,38 @@ draw_process <- function(
       font_in_npc <- function(fontsize) {
         font_spacing
       }
+
+      # The label at the bottom of the box: its place, and the height the
+      # brackets stop at. A line wider than the box is broken after a comma.
+      bracket_min <- 0.5 - box_height / 2
+      in_npc <- function(pt) grid::convertHeight(grid::unit(pt, "pt"), "npc",
+                                                 valueOnly = TRUE)
+      if (!is.null(center_label)) {
+        center_label <- .draw_wrap(center_label, lab_r - lab_l, lab_w)
+        # a block of more than two lines (stock, retirement) stands on the
+        # bottom edge; a shorter one keeps its place above it
+        tall <- lengths(strsplit(center_label, "\n", fixed = TRUE)) > 2
+        center_h <- grid::convertHeight(grid::grobHeight(grid::textGrob(
+          center_label, gp = gpar(fontsize = label_size, lineheight = 1.1))),
+          "npc", valueOnly = TRUE)
+        # the text height leaves out the tails below the last line
+        center_gap <- in_npc(0.25 * label_size + 2.5)
+        center_just <- "center"
+        if (!is.null(part_boxes)) {
+          # the bottom belongs to the link brackets of the parts; the label
+          # moves just under the top edge of the main box
+          center_y <- 0.5 + box_height / 2 - max(0.03, center_h / 2 + center_gap)
+        } else if (tall) {
+          center_y <- 0.5 - box_height / 2 + center_gap
+          center_just <- c("centre", "bottom")
+          bracket_min <- center_y + center_h + in_npc(3)
+        } else {
+          center_y <- 0.5 - box_height / 2 + max(0.05, center_h / 2 + center_gap)
+          bracket_min <- center_y + center_h / 2 + in_npc(3)
+        }
+      }
+      # lower end of a bracket whose lowest flow is at `y`
+      bracket_end <- function(end, y) min(max(end, bracket_min), y - in_npc(3))
 
       spacing_bw_titles <- 0.2 * font_in_npc(
         max(process_name_fontsize, process_desc_fontsize)
@@ -3915,8 +4090,9 @@ draw_process <- function(
 
       # Process description subtitle
       if (!is_empty(process_desc) && process_desc != "") {
-        txt_x <- 0.5 + box_height / 2 + spacing_bw_titles +
-          font_in_npc(process_desc_fontsize) / 2
+        txt_x <- 0.5 + box_height / 2 +
+          max(spacing_bw_titles + font_in_npc(process_desc_fontsize) / 2,
+              in_npc(0.5 * process_desc_fontsize + 3))
         grid::grid.text(
           process_desc,
           x = 0.5,
@@ -3928,13 +4104,19 @@ draw_process <- function(
       }
 
       # Process label
+      name_y <- txt_x + spacing_bw_titles *
+        max(process_name_fontsize, process_desc_fontsize) /
+        min(process_name_fontsize, process_desc_fontsize) +
+        font_in_npc(process_desc_fontsize) / 2
+      # clear of the description, or of the box, on a small figure, as far as
+      # the top of the drawing area allows
+      clear_y <- txt_x + in_npc(
+        0.55 * process_name_fontsize +
+          if (txt_x > 0.5 + box_height / 2) 0.6 * process_desc_fontsize else 3)
       grid::grid.text(
         process_name,
         x = 0.5,
-        y = txt_x + spacing_bw_titles *
-          max(process_name_fontsize, process_desc_fontsize) /
-          min(process_name_fontsize, process_desc_fontsize) +
-          font_in_npc(process_desc_fontsize) / 2,
+        y = max(name_y, min(clear_y, 1 - in_npc(0.55 * process_name_fontsize))),
         gp = gpar(fontsize = process_name_fontsize)
       )
 
@@ -3946,15 +4128,15 @@ draw_process <- function(
       if (show_iuao_labels) {
         header <- function(label, x, just = c("centre", "bottom")) {
           grid::grid.text(label = label, x = x, y = y_inp_use_act, just = just,
-                          gp = gpar(fontsize = head_size))
+                          gp = gpar(fontsize = header_size))
         }
-        if (n_cinp > 0L || identical(headers, "all")) {
-          header("inp", 0.5 - box_width / 2 + 0.008, c("left", "bottom"))
+        if ("inp" %in% heads) {
+          header("inp", lab_l, c("left", "bottom"))
           header("use", use_x)
         }
-        if (n_cout > 0L || identical(headers, "all")) {
+        if ("out" %in% heads) {
           header("act", act_x)
-          header("out", 0.5 + box_width / 2 - 0.008, c("right", "bottom"))
+          header("out", lab_r, c("right", "bottom"))
         }
       }
 
@@ -4002,7 +4184,7 @@ draw_process <- function(
 
         if (is.null(inputs[["label_hjust"]])) inputs$label_hjust <- 0
         if (is.null(inputs[["label_vjust"]])) inputs$label_vjust <- 0
-        if (is.null(inputs[["label_font"]])) inputs$label_font <- label_size
+        if (is.null(inputs[["label_font"]])) inputs$label_font <- side_size
         if (is.null(inputs[["x"]])) inputs$x <- NA
         if (is.null(inputs[["y"]])) inputs$y <- NA
 
@@ -4056,7 +4238,7 @@ draw_process <- function(
             # Add label near the dot, inside the box
             grid::grid.text(
               inputs$lab_par[i],
-              x = 0.5 - box_width * 0.48 + inputs$label_hjust[i] +
+              x = lab_l + inputs$label_hjust[i] +
                 if (burns) flame_r * 0.8 else 0,
               y = y_pos + inputs$label_vjust[i] + .00,
               just = "left",
@@ -4082,7 +4264,8 @@ draw_process <- function(
 
               # at the box edge the bracket keeps to its own rows, as below
               reach <- if (w_gin > 0) 0.4 else 0.25
-              y1 <- min(ginp$y[ii]) - reach * inp_arrow_spacing
+              y1 <- bracket_end(min(ginp$y[ii]) - reach * inp_arrow_spacing,
+                                min(ginp$y[ii]))
               y2 <- max(ginp$y[ii]) + reach * inp_arrow_spacing
               bracket_x <- gin_x
 
@@ -4141,6 +4324,7 @@ draw_process <- function(
           cinp <- inputs |> filter(grepl("cinp", iotype))
           if (mark_use && nrow(cinp) > 0) {
             y_use <- range(cinp$y, na.rm = TRUE) + 0.4 * inp_arrow_spacing * c(-1, 1)
+            y_use[1] <- bracket_end(y_use[1], min(cinp$y, na.rm = TRUE))
 
             .draw_bracket(use_x, y_use[1], y_use[2], dir = 1,
                           style = bracket_style, col = arrow_comm_color)
@@ -4189,7 +4373,7 @@ draw_process <- function(
 
         if (is.null(outputs[["label_hjust"]])) outputs$label_hjust <- 0
         if (is.null(outputs[["label_vjust"]])) outputs$label_vjust <- 0
-        if (is.null(outputs[["label_font"]])) outputs$label_font <- label_size
+        if (is.null(outputs[["label_font"]])) outputs$label_font <- side_size
         if (is.null(outputs[["x"]])) outputs$x <- NA
         if (is.null(outputs[["y"]])) outputs$y <- NA
 
@@ -4263,7 +4447,7 @@ draw_process <- function(
             # Add label near the dot, inside the box
             grid::grid.text(
               out_pars$lab_par[i],
-              x = 0.5 + box_width * 0.48 + out_pars$label_hjust[i],
+              x = lab_r + out_pars$label_hjust[i],
               y = y_pos + out_pars$label_vjust[i] + .00,
               just = "right",
               gp = gpar(fontsize = out_pars$label_font[i])
@@ -4301,7 +4485,9 @@ draw_process <- function(
               # at the box edge the bracket shares the column with the labels
               # of the neighbouring outputs, so it keeps to its own rows
               reach <- if (w_gout > 0) 0.4 else 0.25
-              y1 <- min(gout$y[ii], na.rm = TRUE) - reach * out_arrow_spacing
+              y1 <- bracket_end(
+                min(gout$y[ii], na.rm = TRUE) - reach * out_arrow_spacing,
+                min(gout$y[ii], na.rm = TRUE))
               y2 <- max(gout$y[ii], na.rm = TRUE) + reach * out_arrow_spacing
               bracket_x <- gout_x
 
@@ -4342,6 +4528,7 @@ draw_process <- function(
             filter(grepl("cout", iotype))
           if (mark_act && nrow(cout) > 0) {
             y_act <- range(cout$y, na.rm = TRUE) + 0.42 * out_arrow_spacing * c(-1, 1)
+            y_act[1] <- bracket_end(y_act[1], min(cout$y, na.rm = TRUE))
             .draw_bracket(act_x, y_act[1], y_act[2], dir = -1,
                           style = bracket_style, col = arrow_comm_color)
             if (flow) {
@@ -4399,28 +4586,8 @@ draw_process <- function(
 
       # cap2act ####
       if (!is.null(center_label)) {
-        # a block of more than two lines (stock, retirement) stands on the
-        # bottom edge; a shorter one keeps its place above it
-        tall <- lengths(strsplit(center_label, "\n", fixed = TRUE)) > 2
-        center_h <- grid::convertHeight(grid::grobHeight(grid::textGrob(
-          center_label, gp = gpar(fontsize = label_size, lineheight = 1.1))), "npc",
-          valueOnly = TRUE)
-        # the text height leaves out the tails below the last line
-        center_gap <- grid::convertHeight(
-          grid::unit(0.25 * label_size + 2.5, "pt"), "npc", valueOnly = TRUE)
         grid::grid.text(
-          label = center_label,
-          x = 0.5,
-          # with part boxes the bottom belongs to the link brackets; the
-          # label moves just under the top edge of the main box
-          y = if (!is.null(part_boxes)) {
-            0.5 + box_height / 2 - 0.03
-          } else if (tall) {
-            0.5 - box_height / 2 + center_gap
-          } else {
-            0.5 - box_height / 2 + max(0.05, center_h / 2 + center_gap)
-          },
-          just = if (is.null(part_boxes) && tall) c("centre", "bottom") else "center",
+          label = center_label, x = 0.5, y = center_y, just = center_just,
           gp = gpar(fontsize = label_size, lineheight = 1.1)
         )
       } # end of cap2act

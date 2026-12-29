@@ -930,7 +930,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * `draw()` marks a burnt input with a flame, or with `icons = FALSE` a circle filled by the `combustion` factor; commodities given after the technology tell which inputs emit.
 * `draw()` of a technology: `brackets` (`"auto"`, `"all"`, `"none"`) marks by default only a side with several commodities, `bracket_style` is `"rounded"`, `"bars"` or `"flow"`, and `headers` sets the names `inp`, `use`, `act`, `out`.
 * `draw()` titles a vintage or a cluster with the name of its object; `variant_name = TRUE` writes the solver's name, `EGAS_VIN2035`.
-* `draw(area = )`: the figure follows the shape of the device from square to 1.5 times as wide (`"auto"`), keeps the box's shape on any device (`"square"`), or fills the device; `box_width` and `box_height` size the box for every class.
+* `draw(ratio = )` sets the width of the box over its height: by default 0.8, or 1.5 in a wide figure. `area = "fill"` lets the box follow the shape of the figure; `box_width` and `box_height` size it for every class.
+* `draw()`: labels keep off the border of the box, `use` and `act` keep apart, and a long line of units is wrapped.
 * `draw()`: a figure resized after drawing, or placed in a layout of several plots, keeps its title and is no longer cut off.
 * `draw()` shows a demand's `scale` and weather link, the reserve of an export and an import, the weather link and capacity links of a trade.
 * `draw()` on a storage always draws the reservoir, flags one that nothing sizes, and shows the start level and the level targets.

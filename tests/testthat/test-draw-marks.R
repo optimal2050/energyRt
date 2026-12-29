@@ -199,7 +199,7 @@ test_that("the headers follow the flows of the technology", {
   expect_error(draw(plant, headers = 1), "`headers` must be")
 })
 
-test_that("the drawing area follows the device, or keeps the box's shape", {
+test_that("the box keeps its ratio, tall or wide by the shape of the figure", {
   skip_if_not_installed("png")
   # the size of the box in pixels, read off the rendered fill
   box <- function(w, h, ..., recorded = NULL) {
@@ -225,26 +225,125 @@ test_that("the drawing area follows the device, or keeps the box's shape", {
       abs(img[, , 3] - 242 / 255) < 0.02
     c(diff(range(which(colSums(fill) > 0))), diff(range(which(rowSums(fill) > 0))))
   }
-  # "square": the same box on any device
-  wide_sq <- box(900, 400, area = "square")
-  tall <- box(400, 900)
-  expect_equal(wide_sq[1] / wide_sq[2], 0.46 / 0.56, tolerance = 0.03)
-  expect_equal(wide_sq, tall, tolerance = 0.02)
-  # "auto": a wide device widens the area up to 1.5, a tall one keeps it square
-  wide <- box(900, 400)
-  expect_equal(wide[1] / wide[2], 1.5 * 0.46 / 0.56, tolerance = 0.03)
-  expect_equal(wide[2], wide_sq[2], tolerance = 0.02)
-  expect_equal(box(500, 400)[1] / box(500, 400)[2], 1.25 * 0.46 / 0.56,
-               tolerance = 0.03)
-  sized <- box(600, 600, box_width = 0.5, box_height = 0.4)
-  expect_equal(sized[1] / sized[2], 0.5 / 0.4, tolerance = 0.03)
+  ratio <- function(b) b[1] / b[2]
+  expect_equal(ratio(box(600, 600)), 0.8, tolerance = 0.02)
+  expect_equal(ratio(box(400, 900)), 0.8, tolerance = 0.02)
+  expect_equal(ratio(box(800, 600)), 1.5, tolerance = 0.02)
+  expect_equal(ratio(box(900, 400)), 1.5, tolerance = 0.02)
+  # a given ratio does not depend on the figure, nor on the size of the box
+  for (size in list(c(900, 400), c(500, 700))) {
+    expect_equal(ratio(box(size[1], size[2], ratio = 1.2)), 1.2, tolerance = 0.02)
+    expect_equal(ratio(box(size[1], size[2], ratio = 0.8, box_width = 0.6,
+                           box_height = 0.8)), 0.8, tolerance = 0.02)
+  }
+  expect_equal(ratio(box(600, 600, area = "fill", box_width = 0.5,
+                         box_height = 0.4)), 0.5 / 0.4, tolerance = 0.03)
   expect_error(box(600, 600, area = "wide"), "`area` must be")
+  expect_error(box(600, 600, ratio = -1), "`ratio` must be")
+  expect_error(box(600, 600, ratio = 1, area = "fill"), "give one of them")
   # a figure replayed at another size is laid out for that size
-  for (area in list("auto", "square", "fill", 1.2, 0.8)) {
-    expect_equal(box(900, 400, area = area, recorded = c(5, 5)),
-                 box(900, 400, area = area), tolerance = 0.01)
-    expect_equal(box(400, 600, area = area, recorded = c(9, 4)),
-                 box(400, 600, area = area), tolerance = 0.01)
+  for (arg in list(list(), list(area = "fill"), list(ratio = 1.2))) {
+    now <- function(...) do.call(box, c(list(...), arg))
+    expect_equal(now(900, 400, recorded = c(5, 5)), now(900, 400), tolerance = 0.01)
+    expect_equal(now(400, 600, recorded = c(9, 4)), now(400, 600), tolerance = 0.01)
+  }
+})
+
+test_that("the labels of a small figure stay inside the box and apart", {
+  tec <- newTechnology("T", input = data.frame(comm = "A"),
+    output = data.frame(comm = "X"), cap2act = 8760,
+    ceff = data.frame(comm = c("A", "X"), cinp2use = c(0.4, NA),
+                      cact2cout = c(NA, 0.55)),
+    units = list(capacity = "GW", activity = "GWh", currency = "MUSD"))
+  # left and right end of a text, in inches
+  spans <- function(w, h) {
+    grDevices::pdf(NULL, width = w, height = h)
+    on.exit(grDevices::dev.off(), add = TRUE)
+    draw(tec)
+    grid::grid.force()
+    found <- grid::grid.ls(viewports = TRUE, fullNames = TRUE, print = FALSE)
+    size <- .draw_area_size(.draw_area())
+    texts <- Filter(function(g) inherits(g, "text"),
+                    lapply(unique(found$name[found$type == "grobListing"]),
+                           function(n) grid::grid.get(sub("^.*\\[(.*)\\]$", "\\1", n))))
+    grid::pushViewport(.draw_area_viewport(.draw_area()))
+    out <- lapply(texts, function(g) {
+      x <- grid::convertX(g$x, "inches", valueOnly = TRUE)[1]
+      width <- grid::convertWidth(grid::grobWidth(g), "inches", valueOnly = TRUE)
+      left <- x - width * grid::resolveHJust(g$just, g$hjust)
+      c(left, left + width)
+    })
+    names(out) <- vapply(texts, function(g) paste(g$label, collapse = "\n"),
+                         character(1))
+    list(text = out, box = size[1] * (0.5 + c(-1, 1) * 0.46 / 2))
+  }
+  for (size in list(c(3, 3), c(2.4, 2.4), c(4.5, 3))) {
+    s <- spans(size[1], size[2])
+    inside <- s$text[grepl("inp|use|act|out|MUSD", names(s$text))]
+    expect_gte(length(inside), 7L)
+    for (k in names(inside)) {
+      expect_gt(inside[[k]][1], s$box[1] + 0.03)
+      expect_lt(inside[[k]][2], s$box[2] - 0.03)
+    }
+    expect_gt(s$text$act[1] - s$text$use[2], 0.03)
+    expect_gt(s$text$use[1] - s$text$inp[2], 0.03)
+    expect_gt(s$text$out[1] - s$text$act[2], 0.03)
+  }
+})
+
+test_that("a commodity and a storage resized after drawing keep their layout", {
+  skip_if_not_installed("png")
+  picture <- function(object, recorded = NULL) {
+    file <- tempfile(fileext = ".png")
+    on.exit(unlink(file), add = TRUE)
+    if (!is.null(recorded)) {
+      grDevices::pdf(NULL, recorded[1], recorded[2])
+      grDevices::dev.control("enable")
+      draw(object)
+      plot <- grDevices::recordPlot()
+      grDevices::dev.off()
+    }
+    grDevices::png(file, width = 700, height = 432, res = 96)
+    if (is.null(recorded)) draw(object) else grDevices::replayPlot(plot)
+    grDevices::dev.off()
+    png::readPNG(file)[, , 1:3]
+  }
+  coal <- newCommodity("COA", emis = data.frame(comm = "CO2", emis = 94.6))
+  bat <- newStorage("BAT", commodity = "ELC", duration = 4,
+    seff = data.frame(stg.eff = 0.9), invcost = data.frame(stg.invcost = 120),
+    fixom = data.frame(stg.fixom = 5))
+  differs <- abs(picture(coal) - picture(coal, recorded = c(12, 9))) > 0.2
+  expect_lt(mean(differs), 0.002)
+  # the lines of a storage part are as far apart in a figure half the size
+  grDevices::pdf(NULL, 7, 4.5)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  draw(bat)
+  found <- grid::grid.ls(print = FALSE)$name
+  lines <- Filter(function(g) inherits(g, "text") && "stg.eff: 0.9" %in% g$label,
+                  lapply(unique(found), grid::grid.get))[[1]]
+  step <- function() -diff(grid::convertY(lines$y, "pt", valueOnly = TRUE))
+  full <- step()
+  grid::pushViewport(grid::viewport(width = 0.5, height = 0.5))
+  expect_length(full, 2L)
+  expect_equal(step(), full)
+})
+
+test_that("a supply with a weather factor is three quarters of a technology", {
+  sup <- newSupply("S", commodity = "A", supply = data.frame(ava.up = 1))
+  wet <- update(sup, weather = data.frame(weather = "W", wava.up = 1))
+  imp <- newImport("I", commodity = "A", imp = data.frame(imp.up = 1),
+                   weather = data.frame(weather = "W", wimp.up = 1))
+  dem <- newDemand("D", commodity = "A", demand = data.frame(demand = 1),
+                   weather = data.frame(weather = "W", wdem = 1))
+  expect_equal(.draw_width(sup), 0.25)
+  expect_equal(.draw_width(wet), 0.75 * 0.46)
+  expect_equal(.draw_width(imp), 0.75 * 0.46)
+  expect_equal(.draw_width(dem), 0.25)
+  # the box keeps the height of a technology
+  high <- .draw_area(width = 0.46, box_width = 0.46)
+  for (o in list(sup, wet)) {
+    w <- .draw_width(o)
+    expect_equal(.draw_area(width = w, box_width = w), high)
   }
 })
 

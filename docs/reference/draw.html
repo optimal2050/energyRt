@@ -9,7 +9,7 @@ processes-type classes, commodities and weather factors."><meta property="og:ima
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9035</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9036</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -117,7 +117,7 @@ processes-type classes, commodities and weather factors.</p>
 <span>  cluster <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cluster_style <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rail"</span>, <span class="st">"deck"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  max_facets <span class="op">=</span> <span class="fl">24L</span>,</span>
-<span>  box_width <span class="op">=</span> <span class="va">.draw_geom</span><span class="op">$</span><span class="va">supply</span><span class="op">[[</span><span class="st">"w"</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>  box_width <span class="op">=</span> <span class="fu">.draw_width</span><span class="op">(</span><span class="va">object</span><span class="op">)</span>,</span>
 <span>  box_height <span class="op">=</span> <span class="va">.draw_geom</span><span class="op">$</span><span class="va">supply</span><span class="op">[[</span><span class="st">"h"</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -142,7 +142,7 @@ processes-type classes, commodities and weather factors.</p>
 <span>  cluster <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cluster_style <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rail"</span>, <span class="st">"deck"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  max_facets <span class="op">=</span> <span class="fl">24L</span>,</span>
-<span>  box_width <span class="op">=</span> <span class="va">.draw_geom</span><span class="op">$</span><span class="va">import</span><span class="op">[[</span><span class="st">"w"</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>  box_width <span class="op">=</span> <span class="fu">.draw_width</span><span class="op">(</span><span class="va">object</span><span class="op">)</span>,</span>
 <span>  box_height <span class="op">=</span> <span class="va">.draw_geom</span><span class="op">$</span><span class="va">import</span><span class="op">[[</span><span class="st">"h"</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -251,9 +251,9 @@ writes the four of them, <code>"none"</code> (or <code>FALSE</code>) nothing.</p
 
 
 <dt id="arg-box-width-box-height">box_width, box_height<a class="anchor" aria-label="anchor" href="#arg-box-width-box-height"></a></dt>
-<dd><p>width and height of the process box, as shares
-of the width and the height of the drawing area. The defaults depend on
-the class. A commodity is the largest circle within the box.</p></dd>
+<dd><p>the largest width and height of the process box,
+as shares of the width and the height of the figure. The defaults depend
+on the class. The shape of the box is set by <code>ratio</code>.</p></dd>
 
 
 <dt id="arg-max-facets">max_facets<a class="anchor" aria-label="anchor" href="#arg-max-facets"></a></dt>
@@ -289,12 +289,19 @@ and unmarks it when it has none. For a commodity: the same mark where
 its emissions (<code>@emis</code>) leave, which arise when it is burnt.</p></dd>
 
 
+<dt id="arg-ratio">ratio<a class="anchor" aria-label="anchor" href="#arg-ratio"></a></dt>
+<dd><p>width of the box over its height. By default the box of a
+technology, storage, trade or weather is 0.8, or 1.5 in a figure more than
+1.25 times as wide as high. A supply, demand, import and export have the
+same height and about half the width, or three quarters of it when a
+weather factor enters a supply or import. A number sets the ratio in any
+figure. A commodity is always a circle.</p></dd>
+
+
 <dt id="arg-area">area<a class="anchor" aria-label="anchor" href="#arg-area"></a></dt>
-<dd><p>the drawing area of the figure, as width over height:
-<code>"auto"</code> (the default) follows the shape of the device from square up
-to 1.5, so the box widens in a wide figure and its labels keep their
-room; <code>"square"</code> keeps the box the same shape on any device; <code>"fill"</code>
-takes the whole device; a number is that ratio.</p></dd>
+<dd><p><code>"auto"</code> (the default) draws the box in its <code>ratio</code>, as large as
+the figure allows; <code>"fill"</code> takes the whole figure, and the box the shape
+that <code>box_width</code> and <code>box_height</code> give it.</p></dd>
 
 
 <dt id="arg-label-size">label_size<a class="anchor" aria-label="anchor" href="#arg-label-size"></a></dt>

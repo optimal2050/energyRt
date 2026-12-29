@@ -52,7 +52,7 @@ draw.technology(
   cluster = NULL,
   cluster_style = c("rail", "deck", "none"),
   max_facets = 24L,
-  box_width = .draw_geom$supply[["w"]],
+  box_width = .draw_width(object),
   box_height = .draw_geom$supply[["h"]]
 )
 
@@ -74,7 +74,7 @@ draw.technology(
   cluster = NULL,
   cluster_style = c("rail", "deck", "none"),
   max_facets = 24L,
-  box_width = .draw_geom$import[["w"]],
+  box_width = .draw_width(object),
   box_height = .draw_geom$import[["h"]]
 )
 
@@ -157,9 +157,9 @@ its group to \code{use}, on to \code{act} and out to each output.}
 \verb{@input}, \code{act} and \code{out} when it has an \verb{@output}; \code{"all"} (or \code{TRUE})
 writes the four of them, \code{"none"} (or \code{FALSE}) nothing.}
 
-\item{box_width, box_height}{width and height of the process box, as shares
-of the width and the height of the drawing area. The defaults depend on
-the class. A commodity is the largest circle within the box.}
+\item{box_width, box_height}{the largest width and height of the process box,
+as shares of the width and the height of the figure. The defaults depend
+on the class. The shape of the box is set by \code{ratio}.}
 
 \item{max_facets}{refuse to lay out more than this many panels for
 \code{vintage = "all"} / \code{cluster = "all"}. A full 11 x 4 grid is unreadable, and
@@ -186,11 +186,16 @@ factor of 0 is not marked. A commodity given after the technology,
 and unmarks it when it has none. For a commodity: the same mark where
 its emissions (\verb{@emis}) leave, which arise when it is burnt.}
 
-\item{area}{the drawing area of the figure, as width over height:
-\code{"auto"} (the default) follows the shape of the device from square up
-to 1.5, so the box widens in a wide figure and its labels keep their
-room; \code{"square"} keeps the box the same shape on any device; \code{"fill"}
-takes the whole device; a number is that ratio.}
+\item{ratio}{width of the box over its height. By default the box of a
+technology, storage, trade or weather is 0.8, or 1.5 in a figure more than
+1.25 times as wide as high. A supply, demand, import and export have the
+same height and about half the width, or three quarters of it when a
+weather factor enters a supply or import. A number sets the ratio in any
+figure. A commodity is always a circle.}
+
+\item{area}{\code{"auto"} (the default) draws the box in its \code{ratio}, as large as
+the figure allows; \code{"fill"} takes the whole figure, and the box the shape
+that \code{box_width} and \code{box_height} give it.}
 
 \item{label_size}{size of the labels inside the box, in points, 6 by default
 (8 for a commodity and a weather).
