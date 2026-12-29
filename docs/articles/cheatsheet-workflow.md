@@ -5,7 +5,7 @@ what changed between two models, and sequences of solves
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-workflow.pdf)
-· energyRt 0.91.5.9034 (dev) · 2026-12-27
+· energyRt 0.91.5.9035 (dev) · 2026-12-28
 
 From a model to results
 

@@ -50,8 +50,9 @@ bands:
               - ['**trade** -- routes between cells of one level: congestion, cost and loss need it']
             columns: '(1fr,)'
           - code: |
-              ELC <- newCommodity("ELC")      # per province
-              STL <- newCommodity("STL",
+              ELC <- newCommodity("ELC",
+                unit = "GWh")                # per province
+              STL <- newCommodity("STL", unit = "kt",
                 geoframe = "nation")         # per nation
 
 panels:
@@ -101,7 +102,7 @@ panels:
   - title: Aggregation
     items:
       - code: |
-          ELC <- newCommodity("ELC")
+          ELC <- newCommodity("ELC", unit = "GWh")
           mini <- newModel("MINI",
             region = c("R02", "R03"),
             calendar = en_calendars$annual,

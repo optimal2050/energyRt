@@ -36,7 +36,7 @@ class has an aggregation path.
 repo <- newRepository(
   "mini",
   newCommodity("ELC", unit = "MWh"),
-  newDemand("DEM", commodity = "ELC",
+  newDemand("DEM", commodity = "ELC", unit = "MWh",
             demand = data.frame(region = "R1", year = 2020, demand = 10))
 )
 mod <- newModel("MINI", data = repo, calendar = en_calendars$annual,

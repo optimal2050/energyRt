@@ -47,22 +47,32 @@ so the three packages read alike.
 ## Examples
 
 ``` r
-tech <- newTechnology("ECOAL", input = data.frame(comm = "COA"),
-                      output = data.frame(comm = "ELC"))
+tech <- newTechnology("ECOAL",
+                      input = data.frame(comm = "COA", unit = "PJ"),
+                      output = data.frame(comm = "ELC", unit = "GWh"),
+                      units = data.frame(capacity = "GW", activity = "GWh"),
+                      ceff = data.frame(comm = "COA", cinp2use = 0.4 * 277.8),
+                      cap2act = 8760)
 object_tree(tech)
 #> <technology> ECOAL
 #> ├─ name               chr [1]                ECOAL
 #> ├─ desc               chr [1]                
 #> ├─ input              data.frame [1 x 4]     
-#> │  └─ comm dim   COA
+#> │  ├─ comm     dim   COA
+#> │  └─ unit     dim   PJ
 #> ├─ output             data.frame [1 x 3]     
-#> │  └─ comm dim   ELC
+#> │  ├─ comm     dim   ELC
+#> │  └─ unit     dim   GWh
 #> ├─ aux                data.frame [0 x 2]     empty: acomm, unit
-#> ├─ units              data.frame [0 x 4]     empty: capacity, use, activity, currency
+#> ├─ units              data.frame [1 x 4]     
+#> │  ├─ capacity val   GW
+#> │  └─ activity val   GWh
 #> ├─ group              data.frame [0 x 3]     empty: group, desc, unit
-#> ├─ cap2act            num [1]                1
+#> ├─ cap2act            num [1]                8760
 #> ├─ geff               data.frame [0 x 7]     empty: vintage, cluster, region, year, timeslice, …
-#> ├─ ceff               data.frame [0 x 16]    empty: vintage, cluster, region, year, timeslice, …
+#> ├─ ceff               data.frame [1 x 16]    
+#> │  ├─ comm     dim   COA
+#> │  └─ cinp2use val   111.1
 #> ├─ aeff               data.frame [0 x 21]    empty: vintage, cluster, acomm, comm, region, …
 #> ├─ af                 data.frame [0 x 10]    empty: vintage, cluster, region, year, timeslice, …
 #> ├─ afs                data.frame [0 x 8]     empty: vintage, cluster, region, year, timeslice, …
@@ -86,10 +96,18 @@ object_tree(tech, empty = FALSE)
 #> ├─ name               chr [1]                ECOAL
 #> ├─ desc               chr [1]                
 #> ├─ input              data.frame [1 x 4]     
-#> │  └─ comm dim   COA
+#> │  ├─ comm     dim   COA
+#> │  └─ unit     dim   PJ
 #> ├─ output             data.frame [1 x 3]     
-#> │  └─ comm dim   ELC
-#> ├─ cap2act            num [1]                1
+#> │  ├─ comm     dim   ELC
+#> │  └─ unit     dim   GWh
+#> ├─ units              data.frame [1 x 4]     
+#> │  ├─ capacity val   GW
+#> │  └─ activity val   GWh
+#> ├─ cap2act            num [1]                8760
+#> ├─ ceff               data.frame [1 x 16]    
+#> │  ├─ comm     dim   COA
+#> │  └─ cinp2use val   111.1
 #> ├─ optimizeRetirement lgl [1]                FALSE
 #> └─ fullYear           lgl [1]                TRUE
 ```

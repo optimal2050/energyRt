@@ -13,10 +13,10 @@ base: 8.4
 names_only: true
 setup: |
   create_project(file.path(getwd(), "cs_projects"))
-  ELC <- newCommodity(name = "ELC", timeframe = "ANNUAL")
-  SUP_ELC <- newSupply(name = "SUP_ELC", commodity = "ELC",
+  ELC <- newCommodity(name = "ELC", unit = "PJ", timeframe = "ANNUAL")
+  SUP_ELC <- newSupply(name = "SUP_ELC", commodity = "ELC", unit = "PJ",
     supply = data.frame(cost = 1))
-  DEM_ELC <- newDemand(name = "DEM_ELC", commodity = "ELC",
+  DEM_ELC <- newDemand(name = "DEM_ELC", commodity = "ELC", unit = "PJ",
     demand = data.frame(demand = 10))
   TOY_REPOSITORY <- newRepository(name = "TOY_REPOSITORY",
     ELC, SUP_ELC, DEM_ELC)
@@ -26,7 +26,9 @@ setup: |
       intervals = c(1, 10)), discount = 0.05)
   BASE <- solve_model(TOY, name = "BASE", solver = solver_options$glpk)
   EGAS <- newTechnology(name = "EGAS", desc = "Gas power plant",
-    input = list(comm = "GAS"), output = list(comm = "ELC"),
+    input = list(comm = "GAS", unit = "PJ"),
+    output = list(comm = "ELC", unit = "PJ"),
+    units = list(capacity = "GW", activity = "PJ", currency = "MEUR"),
     ceff = data.frame(comm = "GAS", cinp2use = 0.55),
     invcost = data.frame(invcost = 900), cap2act = 31.536, olife = 25L)
   WIND_CF <- data.frame(region = "R1", timeslice = "ANNUAL", wval = 0.35)

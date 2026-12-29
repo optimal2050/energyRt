@@ -33,8 +33,12 @@ The layout follows \code{timescales::calendar_tree()} and
 \code{geoscales::geoscale_tree()}, so the three packages read alike.
 }
 \examples{
-tech <- newTechnology("ECOAL", input = data.frame(comm = "COA"),
-                      output = data.frame(comm = "ELC"))
+tech <- newTechnology("ECOAL",
+                      input = data.frame(comm = "COA", unit = "PJ"),
+                      output = data.frame(comm = "ELC", unit = "GWh"),
+                      units = data.frame(capacity = "GW", activity = "GWh"),
+                      ceff = data.frame(comm = "COA", cinp2use = 0.4 * 277.8),
+                      cap2act = 8760)
 object_tree(tech)
 object_tree(tech, empty = FALSE)
 }

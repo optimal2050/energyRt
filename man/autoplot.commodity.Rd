@@ -25,7 +25,7 @@ no emission factors produce a message and return \code{NULL} invisibly.
 }
 \examples{
 \dontrun{
-coa <- newCommodity("COA", emis = data.frame(comm = "CO2", unit = "kt/GWh", emis = 0.33))
+coa <- newCommodity("COA", unit = "GWh", emis = data.frame(comm = "CO2", unit = "kt/GWh", emis = 0.33))
 autoplot(coa)
 }
 }

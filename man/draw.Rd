@@ -24,6 +24,9 @@ draw.technology(
   cluster = NULL,
   ghost = ghost_options(),
   cluster_style = c("rail", "deck", "none"),
+  brackets = "auto",
+  bracket_style = c("rounded", "bars", "flow"),
+  headers = "auto",
   box_width = 0.46,
   box_height = box_width * .draw_ratio,
   max_facets = 24L
@@ -139,6 +142,21 @@ strip of ticks with the selection filled, \code{"deck"} slivers at the box edge
 suggesting a stack of cards (not for a commodity or a
 weather), or \code{"none"}.}
 
+\item{brackets}{for a technology: when to draw the marks tying the flows
+inside the box, around the grouped inputs, all inputs (\code{use}), all outputs
+(\code{act}) and the grouped outputs. \code{"auto"} (the default) marks a side with
+more than one commodity in \verb{@input} or \verb{@output}, \code{"all"} (or \code{TRUE}) one
+commodity too, \code{"none"} (or \code{FALSE}) nothing.}
+
+\item{bracket_style}{for a technology: \code{"rounded"} (the default) draws
+brackets, \code{"bars"} translucent bars, \code{"flow"} lines from each input through
+its group to \code{use}, on to \code{act} and out to each output.}
+
+\item{headers}{for a technology: the names of the columns inside the box.
+\code{"auto"} (the default) writes \code{inp} and \code{use} when the technology has an
+\verb{@input}, \code{act} and \code{out} when it has an \verb{@output}; \code{"all"} (or \code{TRUE})
+writes the four of them, \code{"none"} (or \code{FALSE}) nothing.}
+
 \item{box_width, box_height}{width and height of the process box, as shares
 of the width and the height of the drawing area. The defaults depend on
 the class. A commodity is the largest circle within the box.}
@@ -146,6 +164,11 @@ the class. A commodity is the largest circle within the box.}
 \item{max_facets}{refuse to lay out more than this many panels for
 \code{vintage = "all"} / \code{cluster = "all"}. A full 11 x 4 grid is unreadable, and
 silently drawing it is worse than saying so.}
+
+\item{variant_name}{whether the title carries the vintage and the cluster
+drawn, the name the solver uses (\code{EGAS_VIN2035}). \code{FALSE} (the default)
+writes the name of the object; the vintage and the cluster are marked
+under the box.}
 
 \item{route, node}{for a trade, the view to draw (passed in \code{...}). The
 default is one route, with both of its ends: \code{route} is an index into
@@ -162,13 +185,6 @@ factor of 0 is not marked. A commodity given after the technology,
 \code{draw(tech, COA)}, marks its input when it carries emission factors
 and unmarks it when it has none. For a commodity: the same mark where
 its emissions (\verb{@emis}) leave, which arise when it is burnt.}
-
-\item{brackets}{for a technology (passed in \code{...}): the marks tying the
-flows inside the box. \code{"rounded"} (the default) draws brackets around the
-grouped inputs, all inputs (\code{use}), all outputs (\code{act}) and the grouped
-outputs; \code{"bars"} draws them as translucent bars; \code{"flow"} draws lines
-from each input through its group to \code{use}, on to \code{act} and out to each
-output.}
 
 \item{area}{the drawing area of the figure, as width over height:
 \code{"auto"} (the default) follows the shape of the device from square up
@@ -217,6 +233,7 @@ TECH01 <- newTechnology(
     group = c("3", NA, "3"),
     unit = c("unit3", "unit4", "unit6")
   ),
+  units = data.frame(capacity = "GW", activity = "GWh", currency = "MUSD"),
   group = data.frame(
     group = c("1", "2", "3"),
     desc = c("Group1", "Group2", "Group3"),
@@ -248,6 +265,7 @@ TECH01 <- newTechnology(
     cap2aout = c(NA, NA, 3, NA),
     cout2aout = c(NA, NA, NA, 4)
   ),
+  af = data.frame(af.up = 1),
   weather = data.frame(
     weather = "WEATHER_CF1",
     waf.up = .99
@@ -258,6 +276,7 @@ STG_ELC <- newStorage(
   name = "STG_ELC", # used in sets
   desc = "Electricity storage (battery)", # for own reference
   commodity = "ELECTRICITY", # must match the commodity name in the model
+  units = list(capacity = "GW", activity = "GWh", currency = "MUSD"),
   aux = data.frame(
     acomm = "LITHIUM", # auxiliary commodity for battery production
     unit = "ton" # unit of the auxiliary commodity
@@ -372,6 +391,7 @@ PIPELINE2 <- newTrade(
   name = "PIPELINE2",
   desc = "Some transport pipeline",
   commodity = "OIL",
+  units = list(capacity = "Mt/year", activity = "Mt", currency = "MUSD"),
   routes = data.frame(
     src = c("R1", "R1", "R2", "R3"),
     dst = c("R2", "R3", "R3", "R2")

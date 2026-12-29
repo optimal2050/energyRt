@@ -22,7 +22,7 @@ The examples keep their scenarios and runs in a throwaway project.
 storage_project <- file.path(tempdir(), "storage")
 delete_project(storage_project)
 create_project(storage_project)
-#> energyRt project created: ~/AppData/Local/Temp/RtmpSkXJYT/storage
+#> energyRt project created: ~/AppData/Local/Temp/RtmpGiB3Em/storage
 #> energyRt project: storage (0 registered scenarios, ondisk = auto)
 ```
 
@@ -62,6 +62,7 @@ STG_BTR <- newStorage(
   name      = "STG_BTR",
   desc      = "Lithium-ion battery (6-hour)",
   commodity = "ELC",
+  units     = list(capacity = "MW", activity = "MWh", currency = "EUR"),
   output    = list(comm = "ELC", unit = "MWh"),
   storage   = list(comm = "ELC", unit = "MWh"),
   invcost   = list(
@@ -88,8 +89,9 @@ that role only.
 `unit` is descriptive: it is the unit of the **commodity** on that side,
 carried for reporting and
 [`convert()`](https://energyRt.org/reference/convert.md), and never
-reaches the solver. Capacity units are not declared — they follow from
-`cap2act`, which is why the storing side has none.
+reaches the solver. `units` names the units of capacity, activity and
+cost in the same way; the reservoir is measured in the unit of activity,
+since it holds energy.
 
 ## The three commodities need not be the same
 
@@ -111,6 +113,7 @@ STG_H2 <- newStorage(
   name      = "STG_H2",
   desc      = "Salt-cavern hydrogen store with electrolyser and fuel cell",
   commodity = "H2",                       # what it HOLDS
+  units     = list(capacity = "MW", activity = "MWh", currency = "EUR"),
   input     = list(comm = "ELC", unit = "MWh"),   # electrolyser
   output    = list(comm = "ELC", unit = "MWh"),   # fuel cell
   storage   = list(comm = "H2",  unit = "MWh"),   # the cavern
@@ -230,6 +233,7 @@ SUP_COA <- newSupply(
   name      = "SUP_COA",
   desc      = "Coal supply",
   commodity = "COA",
+  unit      = "MWh",
   supply    = data.frame(cost = 1)
 )
 
@@ -238,6 +242,7 @@ ECOA <- newTechnology(
   desc    = "Cheap coal plant, unavailable on the second day",
   input   = list(comm = "COA", unit = "MWh"),
   output  = list(comm = "ELC", unit = "MWh"),
+  units   = list(capacity = "MWh/year", activity = "MWh", currency = "EUR"),
   invcost = data.frame(invcost = 10),
   af      = data.frame(timeslice = feb, af.up = 0),   # off on the second day
   vintage = data.frame(olife = 30L),
@@ -249,6 +254,7 @@ EPEAK <- newTechnology(
   desc    = "Expensive peaking plant, always available",
   input   = list(comm = "COA", unit = "MWh"),
   output  = list(comm = "ELC", unit = "MWh"),
+  units   = list(capacity = "MWh/year", activity = "MWh", currency = "EUR"),
   invcost = data.frame(invcost = 5000),
   vintage = data.frame(olife = 30L),
   cap2act = 1
@@ -258,6 +264,7 @@ STG_YEAR <- newStorage(
   name      = "STG_YEAR",
   desc      = "Electricity store, one cycle over the whole year",
   commodity = "ELC",
+  units     = list(capacity = "MW", activity = "MWh", currency = "EUR"),
   invcost   = list(out.invcost = 1),
   duration  = 1,                              # the reservoir: one hour of discharge
   vintage   = data.frame(olife = 30L),
@@ -268,6 +275,7 @@ STG_DAY <- newStorage(
   name      = "STG_DAY",
   desc      = "The same store, but cycling once per day",
   commodity = "ELC",
+  units     = list(capacity = "MW", activity = "MWh", currency = "EUR"),
   invcost   = list(out.invcost = 1),
   duration  = 1,                              # the reservoir: one hour of discharge
   vintage   = data.frame(olife = 30L),
@@ -278,6 +286,7 @@ DEM_ELC <- newDemand(
   name      = "DEM_ELC",
   desc      = "Electricity demand, second day only",
   commodity = "ELC",
+  unit      = "MWh",
   demand    = data.frame(timeslice = feb, demand = 10)
 )
 ```
@@ -322,7 +331,7 @@ scen_year <- solve_model(mod_year, name = "fy_year")
 #> == interpolate_model: fy_year ========================================
 #> project:   storage
 #> model:     fy_year (in memory)
-#> storage:   in memory, auto-switch to disk at 15.4 GB
+#> storage:   in memory, auto-switch to disk at 18.6 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -362,7 +371,7 @@ scen_year <- solve_model(mod_year, name = "fy_year")
 #>   param rows : 320
 #>   estimate   : ~801 variables, ~887 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'fy_year' interpolated  (in memory, 5.6 Mb, 2.7s)
+#> Scenario 'fy_year' interpolated  (in memory, 5.6 Mb, 3.3s)
 #> 
 #> == write_model: fy_year ==============================================
 #> project:   storage
@@ -373,7 +382,7 @@ scen_year <- solve_model(mod_year, name = "fy_year")
 #> logs:      output/log.csv, solver.log
 #> ----------------------------------------------------------------------
 #> writing GLPK files
-#> Model files written to runs/glpk  (8 files, 329.8 Kb, 0.3s)
+#> Model files written to runs/glpk  (8 files, 329.8 Kb, 0.4s)
 #> solving with GLPK
 #> reading the solution
 #> Duals: 25 constraint(s) in 740 row(s), reduced costs of 2 variable(s).
@@ -383,7 +392,7 @@ scen_day <- solve_model(mod_day, name = "fy_day")
 #> == interpolate_model: fy_day =========================================
 #> project:   storage
 #> model:     fy_day (in memory)
-#> storage:   in memory, auto-switch to disk at 15.0 GB
+#> storage:   in memory, auto-switch to disk at 18.5 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -423,7 +432,7 @@ scen_day <- solve_model(mod_day, name = "fy_day")
 #>   param rows : 320
 #>   estimate   : ~801 variables, ~887 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'fy_day' interpolated  (in memory, 5.6 Mb, 2.5s)
+#> Scenario 'fy_day' interpolated  (in memory, 5.6 Mb, 2.7s)
 #> 
 #> == write_model: fy_day ===============================================
 #> project:   storage
@@ -467,6 +476,7 @@ STG_HYD <- newStorage(
   name       = "STG_HYD",
   desc       = "Reservoir hydro with an inherited initial filling",
   commodity  = "ELC",
+  units      = list(capacity = "MW", activity = "MWh", currency = "EUR"),
   capacity   = data.frame(stg.stock = 1000),  # the reservoir, MWh
   startLevel = data.frame(
     region     = "R1",
@@ -500,6 +510,7 @@ STG_FLEX <- newStorage(
   name      = "STG_FLEX",
   desc      = "Battery whose energy-to-power ratio the model chooses",
   commodity = "ELC",
+  units     = list(capacity = "MW", activity = "MWh", currency = "kEUR"),
   output    = list(comm = "ELC", unit = "MWh"),
   storage   = list(comm = "ELC", unit = "MWh"),
   invcost   = list(out.invcost = 12, stg.invcost = 8),
@@ -700,6 +711,7 @@ STG_BTR_LOSS <- newStorage(
   name      = "STG_BTR_LOSS",
   desc      = "Battery with round-trip and self-discharge losses",
   commodity = "ELC",
+  units     = list(capacity = "MW", activity = "MWh", currency = "EUR"),
   duration  = 6,
   seff      = data.frame(
     inp.eff = 0.95,
@@ -738,6 +750,7 @@ STG_RES <- newStorage(
   name      = "STG_RES",
   desc      = "Reservoir with a minimum head and a charging curfew",
   commodity = "ELC",
+  units     = list(capacity = "MW", activity = "MWh", currency = "EUR"),
   storage   = list(comm = "ELC", unit = "MWh"),
   invcost   = list(stg.invcost = 40),
   af        = data.frame(
@@ -790,6 +803,7 @@ STG_FLEET <- newStorage(
   name      = "STG_FLEET",
   desc      = "Existing battery fleet with a build limit",
   commodity = "ELC",
+  units     = list(capacity = "MW", activity = "MWh", currency = "EUR"),
   capacity  = data.frame(
     region  = "R1",
     year    = 2020L,
@@ -851,8 +865,9 @@ STG_PRICED <- newStorage(
   name      = "STG_PRICED",
   desc      = "Battery priced on capacity and on every unit moved",
   commodity = "ELC",
+  units     = list(capacity = "MW", activity = "MWh", currency = "EUR"),
   duration  = 6,
-  invcost   = data.frame(out.invcost = 8081), # EUR/MWh on new capacity
+  invcost   = data.frame(out.invcost = 8081), # EUR/MW on new capacity
   fixom     = data.frame(out.fixom = 5),      # EUR/MW/yr on the whole store
   varom     = data.frame(
     inp.varom = 0.5,
@@ -902,21 +917,22 @@ is dropped with a warning.
 MAT <- newCommodity(
   name = "MAT",
   desc = "Battery-grade lithium",
-  unit = "kt"
+  unit = "t"
 )
 
 STG_MAT <- newStorage(
   name      = "STG_MAT",
   desc      = "Battery that consumes lithium when it is built",
   commodity = "ELC",
+  units     = list(capacity = "MW", activity = "MWh", currency = "kEUR"),
   duration  = 6,
   aux       = data.frame(
     acomm = "MAT",
-    unit  = "kt"
+    unit  = "t"
   ),
   aeff      = data.frame(
     acomm         = "MAT",
-    stg.ncap2ainp = 0.25       # kt of lithium per GWh of reservoir built
+    stg.ncap2ainp = 0.25       # t of lithium per MWh of reservoir built
   ),
   invcost   = data.frame(stg.invcost = 8),  # materialises the storing part
   vintage   = data.frame(olife = 15L)
@@ -939,6 +955,7 @@ STG_HYD_W <- newStorage(
   name      = "STG_HYD_W",
   desc      = "Reservoir hydro driven by an inflow series",
   commodity = "ELC",
+  units     = list(capacity = "MW", activity = "MWh", currency = "EUR"),
   weather   = data.frame(
     weather  = "WHYD",                    # a newWeather() object in the repo
     inp.waf.fx = 1                          # inflow drives charging
@@ -975,6 +992,7 @@ STG_VINT <- newStorage(
   name      = "STG_VINT",
   desc      = "Battery with two build vintages",
   commodity = "ELC",
+  units     = list(capacity = "MW", activity = "MWh", currency = "EUR"),
   region    = "R1",
   vintage   = data.frame(
     vintage = c("v2020", "v2050"),
@@ -1018,6 +1036,14 @@ are nested, so successive differences partition the level with no
 overlap and no remainder: **the bands sum back to `vStorageLevel`
 exactly.**
 
+A solution has no rows for zero values, so the hours in which a store is
+empty are missing from `vStorageLevel`.
+[`storage_duration()`](https://energyRt.org/reference/storage_duration.md)
+returns them with zeros: energy on the two sides of an empty hour is not
+held across it. In a scenario with several weather years each year is
+split on its own, and the column `wyear` names it; it is `"0"` when the
+scenario names none.
+
 A solar-plus-battery system on the same bundled calendar gives it
 something to decompose: generation only in the middle of the day, demand
 in the evening.
@@ -1037,6 +1063,7 @@ SUP_SOL <- newSupply(
   name      = "SUP_SOL",
   desc      = "Solar resource, daylight hours only",
   commodity = "SOL",
+  unit      = "MWh",
   supply    = data.frame(
     timeslice = slices,
     cost      = 0,
@@ -1049,6 +1076,7 @@ ESOL <- newTechnology(
   desc    = "Solar PV",
   input   = list(comm = "SOL", unit = "MWh"),
   output  = list(comm = "ELC", unit = "MWh"),
+  units   = list(capacity = "MW", activity = "MWh", currency = "EUR"),
   invcost = data.frame(invcost = 10),
   vintage = data.frame(olife = 30L),
   cap2act = 8760
@@ -1058,6 +1086,7 @@ DEM_EVE <- newDemand(
   name      = "DEM_EVE",
   desc      = "Evening-peaked electricity demand",
   commodity = "ELC",
+  unit      = "MWh",
   demand    = data.frame(
     timeslice = slices,
     demand    = ifelse(hr >= 17 & hr <= 22, 10, 1)
@@ -1068,6 +1097,7 @@ STG_BTR_SOL <- newStorage(
   name      = "STG_BTR_SOL",
   desc      = "Battery paired with the solar plant",
   commodity = "ELC",
+  units     = list(capacity = "MW", activity = "MWh", currency = "EUR"),
   invcost   = list(out.invcost = 1),
   duration  = 1,                              # the reservoir: one hour of discharge
   vintage   = data.frame(olife = 30L),
@@ -1094,7 +1124,7 @@ scen <- solve_model(sol_mod, name = "solar_battery")
 #> == interpolate_model: solar_battery ==================================
 #> project:   storage
 #> model:     solar_battery (in memory)
-#> storage:   in memory, auto-switch to disk at 15.0 GB
+#> storage:   in memory, auto-switch to disk at 18.6 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -1134,7 +1164,7 @@ scen <- solve_model(sol_mod, name = "solar_battery")
 #>   param rows : 2,088
 #>   estimate   : ~6,415 variables, ~7,269 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'solar_battery' interpolated  (in memory, 7.1 Mb, 2.7s)
+#> Scenario 'solar_battery' interpolated  (in memory, 7.1 Mb, 3.0s)
 #> 
 #> == write_model: solar_battery ========================================
 #> project:   storage
@@ -1145,7 +1175,7 @@ scen <- solve_model(sol_mod, name = "solar_battery")
 #> logs:      output/log.csv, solver.log
 #> ----------------------------------------------------------------------
 #> writing GLPK files
-#> Model files written to runs/glpk  (8 files, 716.7 Kb, 0.5s)
+#> Model files written to runs/glpk  (8 files, 716.7 Kb, 0.6s)
 #> solving with GLPK
 #> reading the solution
 #> Duals: 26 constraint(s) in 2,257 row(s), reduced costs of 3 variable(s).
@@ -1215,6 +1245,7 @@ ESOL <- newTechnology(
   name    = "ESOL",
   desc    = "Solar PV",
   output  = list(comm = "ELC", unit = "MWh"),
+  units   = list(capacity = "MW", activity = "MWh", currency = "kEUR"),
   af      = data.frame(timeslice = vre_cf$slice, af.up = vre_cf$solar),
   invcost = data.frame(invcost = 700),
   vintage = data.frame(olife = 25L),
@@ -1225,6 +1256,7 @@ EWIN <- newTechnology(
   name    = "EWIN",
   desc    = "Wind turbine",
   output  = list(comm = "ELC", unit = "MWh"),
+  units   = list(capacity = "MW", activity = "MWh", currency = "kEUR"),
   af      = data.frame(timeslice = vre_cf$slice, af.up = vre_cf$wind),
   invcost = data.frame(invcost = 1300),
   vintage = data.frame(olife = 25L),
@@ -1239,9 +1271,10 @@ STG_BTR_VRE <- newStorage(
   name      = "STG_BTR_VRE",
   desc      = "Cheap store, energy and power sized separately",
   commodity = "ELC",
+  units     = list(capacity = "MW", activity = "MWh", currency = "kEUR"),
   output    = list(comm = "ELC", unit = "MWh"),
   storage   = list(comm = "ELC", unit = "MWh"),
-  # power priced per MW on the discharger, energy per MWh on the reservoir
+  # power in kEUR/MW on the discharger, energy in kEUR/MWh on the reservoir
   invcost   = list(out.invcost = 20, stg.invcost = 1),
   seff      = data.frame(inp.eff = 0.95, out.eff = 0.95),
   vintage   = data.frame(olife = 15L),
@@ -1252,6 +1285,7 @@ DEM_VRE <- newDemand(
   name      = "DEM_VRE",
   desc      = "Constant electricity demand",
   commodity = "ELC",
+  unit      = "MWh",
   demand    = data.frame(timeslice = vre_cf$slice, demand = 1)
 )
 
@@ -1304,10 +1338,27 @@ than the cycle you care about, would return near-zero — not because the
 storage is short-duration, but because the model was never able to say
 otherwise.
 
-Change the bands with `width` (in hours) and name them with `labels`. A
-store that cycles within its parent timeframe cannot hold energy longer
-than that cycle, so its long bands come out near zero — a property of
-the model, not a failure of the split.
+The default bands separate the day, the week and the month. `width` (in
+hours) sets other limits and `labels` names the bands. The figure of the
+package README, for example, splits both stores of TOPIA into nine:
+
+``` r
+
+d <- storage_duration(
+  scen,
+  width = c(6, 12, 24, 72, 168, 336, 720, 2160),
+  labels = c("< 6 h", "6-12 h", "12-24 h", "1-3 days", "3-7 days",
+             "7-14 days", "14-30 days", "30-90 days", "> 90 days")
+)
+ggplot(d, aes(datetime, value, fill = duration)) +
+  geom_area() +
+  facet_grid(stg ~ wyear, scales = "free_y") +    # one column per weather year
+  scale_fill_viridis_d(direction = -1, name = "Time held")
+```
+
+A store that cycles within its parent timeframe cannot hold energy
+longer than that cycle, so its long bands come out near zero — a
+property of the model, not a failure of the split.
 
 Despite its name in the original IDEEA script, this is not a moving
 average. An average would blur the bands into each other and would not

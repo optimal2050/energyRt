@@ -5,7 +5,7 @@ are free, and how the costs add up to the objective
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-variables.pdf)
-· energyRt 0.91.5.9034 (dev) · 2026-12-27
+· energyRt 0.91.5.9035 (dev) · 2026-12-28
 
 Variables are the solution
 

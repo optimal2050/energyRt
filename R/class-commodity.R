@@ -605,7 +605,7 @@ commodity_property <- function(x, property = NULL,
 #' @export
 #'
 #' @examples
-#' COA <- newCommodity("COA", image = "https://example.org/coal.png")
+#' COA <- newCommodity("COA", unit = "PJ", image = "https://example.org/coal.png")
 #' object_image(COA)
 object_image <- function(object, which = c("image", "icon")) {
   which <- match.arg(which)

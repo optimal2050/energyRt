@@ -11,7 +11,7 @@ function (e.g. newTechnology(), newCommodity(), etc.)."><meta property="og:image
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9035</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -120,6 +120,7 @@ result to in the generated script. Defaults to <code>x@name</code>.</p></dd>
 <span class="r-in"><span>  desc    <span class="op">=</span> <span class="st">"Coal power plant"</span>,</span></span>
 <span class="r-in"><span>  input   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"COAL"</span>, unit <span class="op">=</span> <span class="st">"MMBtu"</span>, combustion <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  output  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>,  unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  units   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"USD"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  cap2act <span class="op">=</span> <span class="fl">8760</span>,</span></span>
 <span class="r-in"><span>  ceff    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"COAL"</span>, cinp2use <span class="op">=</span> <span class="fl">1</span><span class="op">/</span><span class="fl">10</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  olife   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>olife <span class="op">=</span> <span class="fl">30L</span><span class="op">)</span>,</span></span>
@@ -137,6 +138,11 @@ result to in the generated script. Defaults to <code>x@name</code>.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   output = data.frame(</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     comm = "ELC",</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     unit = "MWh"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ),</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   units = data.frame(</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     capacity = "MW",</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     activity = "MWh",</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     currency = "USD"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ),</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ceff = data.frame(</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     comm = "COAL",</span>

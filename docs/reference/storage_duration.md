@@ -58,11 +58,13 @@ storage_duration(
 
 ## Value
 
-A data frame with one row per storage, commodity, region, year,
-timeslice and band: columns `stg`, `comm`, `region`, `year`,
-`timeslice`, `datetime`, `duration` (an ordered factor, shortest first)
-and `value`. Zero rows if the scenario has no storage level to
-decompose.
+A data frame with one row per storage, commodity, region, year, weather
+year, timeslice and band: columns `stg`, `comm`, `region`, `year`,
+`wyear`, `timeslice`, `datetime`, `duration` (an ordered factor,
+shortest first) and `value`. Each weather year is split on its own;
+`wyear` is `"0"` in a scenario that names none. Timeslices in which the
+store is empty are included, with zeros. Zero rows if the scenario has
+no storage level to decompose.
 
 ## Reading the result
 

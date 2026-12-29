@@ -6,7 +6,7 @@ share them
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-projects.pdf)
-· energyRt 0.91.5.9034 (dev) · 2026-12-27
+· energyRt 0.91.5.9035 (dev) · 2026-12-28
 
 The project folder
 
@@ -127,7 +127,7 @@ list_versions()[,
 # A tibble: 2 × 3
   name    version  status 
   <chr>   <chr>    <chr>  
-1 TOY     91bba8e3 current
+1 TOY     6fb2f46a current
 2 wind_cf 431baaca current
 ```
 

@@ -485,7 +485,7 @@ plot_commodity <- function(object, ..., palette = "D") {
 #' @exportS3Method ggplot2::autoplot
 #' @examples
 #' \dontrun{
-#' coa <- newCommodity("COA", emis = data.frame(comm = "CO2", unit = "kt/GWh", emis = 0.33))
+#' coa <- newCommodity("COA", unit = "GWh", emis = data.frame(comm = "CO2", unit = "kt/GWh", emis = 0.33))
 #' autoplot(coa)
 #' }
 autoplot.commodity <- function(object, ...) {
@@ -2904,6 +2904,7 @@ autoplot.weather <- function(object, style = c("heatmap", "line", "area"),
 #' @examples
 #' \dontrun{
 #' TRD <- newTrade("TRD_ELC", commodity = "ELC",
+#'   units = data.frame(capacity = "GW", activity = "GWh"), cap2act = 8760,
 #'   routes = data.frame(src = c("W1", "W2", "C1"), dst = c("W2", "C5", "C5")))
 #' autoplot(TRD, map = topia$geoscales$honeycomb)
 #'

@@ -81,6 +81,7 @@ cal <- newCalendar(
 
 TECH <- newTechnology(
   "TECH", output = data.frame(comm = "ELC", unit = "GWh"), cap2act = 1,
+  units = data.frame(capacity = "GWh/year", activity = "GWh"),
   capacity = data.frame(region = "R1", year = 2020:2022,
                         stock = c(100, 100, 100)),
   fixom = data.frame(fixom = 1),
@@ -90,9 +91,11 @@ mod <- newModel(
   name = "SM", region = "R1", discount = 0, calendar = cal,
   horizon = newHorizon(2020:2022, intervals = c(1, 1, 1)),
   repo = newRepository(
-    "smr", newCommodity("ELC", timeframe = "PART"), TECH,
-    newSupply("BACK", commodity = "ELC", supply = data.frame(cost = 1000)),
-    newDemand("DEM", commodity = "ELC", demand = data.frame(demand = 1))))
+    "smr", newCommodity("ELC", unit = "GWh", timeframe = "PART"), TECH,
+    newSupply("BACK", commodity = "ELC", unit = "GWh",
+              supply = data.frame(cost = 1000)),
+    newDemand("DEM", commodity = "ELC", unit = "GWh",
+              demand = data.frame(demand = 1))))
 ```
 
 ## The assembly path
@@ -345,7 +348,7 @@ list_versions("SM", type = "model")
 #> # A tibble: 1 × 7
 #>   status  name  type  version  sealed_at            refs size_mb
 #>   <chr>   <chr> <chr> <chr>    <dttm>              <int>   <dbl>
-#> 1 current SM    model 2f092d25 2026-12-27 23:15:12     0       0
+#> 1 current SM    model 22a0dce7 2026-12-29 01:36:36     0       0
 ```
 
 **Only sealed versions are referenced.** A scenario records the model it
@@ -367,7 +370,7 @@ list_dependents("SM", type = "model")[, c("type", "name", "version")]
 #> # A tibble: 1 × 3
 #>   type     name  version 
 #>   <chr>    <chr> <chr>   
-#> 1 scenario REF   2f092d25
+#> 1 scenario REF   22a0dce7
 ```
 
 A model that is not sealed is copied into the scenario folder

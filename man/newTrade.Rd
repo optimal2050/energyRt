@@ -316,6 +316,7 @@ PIPELINE1 <- newTrade(
   name = "PIPELINE1",
   desc = "Some transport pipeline",
   commodity = "OIL",
+  units = list(capacity = "Mt/year", activity = "Mt", currency = "MUSD"),
   routes = data.frame(
     src = c("R1", "R2"),
     dst = c("R2", "R3")
@@ -333,6 +334,7 @@ PIPELINE2 <- newTrade(
   name = "PIPELINE2",
   desc = "Some transport pipeline",
   commodity = "OIL",
+  units = list(capacity = "Mt/year", activity = "Mt", currency = "MUSD"),
   routes = data.frame(
     src = c("R1", "R1", "R2", "R3"),
     dst = c("R2", "R3", "R3", "R2")

@@ -34,7 +34,7 @@ A `ggplot` object, or `NULL` (invisibly) if there is nothing to plot.
 
 ``` r
 if (FALSE) { # \dontrun{
-coa <- newCommodity("COA", emis = data.frame(comm = "CO2", unit = "kt/GWh", emis = 0.33))
+coa <- newCommodity("COA", unit = "GWh", emis = data.frame(comm = "CO2", unit = "kt/GWh", emis = 0.33))
 autoplot(coa)
 } # }
 ```

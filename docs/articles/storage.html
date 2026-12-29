@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9035</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -123,7 +123,7 @@ project.</p>
 <code class="sourceCode R"><span><span class="va">storage_project</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"storage"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/project.html">delete_project</a></span><span class="op">(</span><span class="va">storage_project</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/accessors.html">create_project</a></span><span class="op">(</span><span class="va">storage_project</span><span class="op">)</span></span>
-<span><span class="co">#&gt; energyRt project created: ~/AppData/Local/Temp/RtmpSkXJYT/storage</span></span>
+<span><span class="co">#&gt; energyRt project created: ~/AppData/Local/Temp/RtmpGiB3Em/storage</span></span>
 <span><span class="co">#&gt; energyRt project: storage (0 registered scenarios, ondisk = auto)</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="what-a-storage-is">What a storage is<a class="anchor" aria-label="anchor" href="#what-a-storage-is"></a>
@@ -180,6 +180,7 @@ separately, and the interesting modelling questions are about the
 <span>  name      <span class="op">=</span> <span class="st">"STG_BTR"</span>,</span>
 <span>  desc      <span class="op">=</span> <span class="st">"Lithium-ion battery (6-hour)"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>  units     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"EUR"</span><span class="op">)</span>,</span>
 <span>  output    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,</span>
 <span>  storage   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,</span>
 <span>  invcost   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -200,9 +201,10 @@ as <code>@output</code> and <code>@storage</code> are named above,
 overrides the shorthand for that role only.</p>
 <p><code>unit</code> is descriptive: it is the unit of the
 <strong>commodity</strong> on that side, carried for reporting and
-<code><a href="../reference/convert.html">convert()</a></code>, and never reaches the solver. Capacity units are
-not declared — they follow from <code>cap2act</code>, which is why the
-storing side has none.</p>
+<code><a href="../reference/convert.html">convert()</a></code>, and never reaches the solver. <code>units</code>
+names the units of capacity, activity and cost in the same way; the
+reservoir is measured in the unit of activity, since it holds
+energy.</p>
 </div>
 <div class="section level2">
 <h2 id="the-three-commodities-need-not-be-the-same">The three commodities need not be the same<a class="anchor" aria-label="anchor" href="#the-three-commodities-need-not-be-the-same"></a>
@@ -224,6 +226,7 @@ they do not:</p>
 <span>  name      <span class="op">=</span> <span class="st">"STG_H2"</span>,</span>
 <span>  desc      <span class="op">=</span> <span class="st">"Salt-cavern hydrogen store with electrolyser and fuel cell"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"H2"</span>,                       <span class="co"># what it HOLDS</span></span>
+<span>  units     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"EUR"</span><span class="op">)</span>,</span>
 <span>  input     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,   <span class="co"># electrolyser</span></span>
 <span>  output    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,   <span class="co"># fuel cell</span></span>
 <span>  storage   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"H2"</span>,  unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,   <span class="co"># the cavern</span></span>
@@ -430,6 +433,7 @@ it.</p>
 <span>  name      <span class="op">=</span> <span class="st">"SUP_COA"</span>,</span>
 <span>  desc      <span class="op">=</span> <span class="st">"Coal supply"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"COA"</span>,</span>
+<span>  unit      <span class="op">=</span> <span class="st">"MWh"</span>,</span>
 <span>  supply    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -438,6 +442,7 @@ it.</p>
 <span>  desc    <span class="op">=</span> <span class="st">"Cheap coal plant, unavailable on the second day"</span>,</span>
 <span>  input   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"COA"</span>, unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,</span>
 <span>  output  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,</span>
+<span>  units   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MWh/year"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"EUR"</span><span class="op">)</span>,</span>
 <span>  invcost <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>invcost <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>,</span>
 <span>  af      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="va">feb</span>, af.up <span class="op">=</span> <span class="fl">0</span><span class="op">)</span>,   <span class="co"># off on the second day</span></span>
 <span>  vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>olife <span class="op">=</span> <span class="fl">30L</span><span class="op">)</span>,</span>
@@ -449,6 +454,7 @@ it.</p>
 <span>  desc    <span class="op">=</span> <span class="st">"Expensive peaking plant, always available"</span>,</span>
 <span>  input   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"COA"</span>, unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,</span>
 <span>  output  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,</span>
+<span>  units   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MWh/year"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"EUR"</span><span class="op">)</span>,</span>
 <span>  invcost <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>invcost <span class="op">=</span> <span class="fl">5000</span><span class="op">)</span>,</span>
 <span>  vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>olife <span class="op">=</span> <span class="fl">30L</span><span class="op">)</span>,</span>
 <span>  cap2act <span class="op">=</span> <span class="fl">1</span></span>
@@ -458,6 +464,7 @@ it.</p>
 <span>  name      <span class="op">=</span> <span class="st">"STG_YEAR"</span>,</span>
 <span>  desc      <span class="op">=</span> <span class="st">"Electricity store, one cycle over the whole year"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>  units     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"EUR"</span><span class="op">)</span>,</span>
 <span>  invcost   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>out.invcost <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  duration  <span class="op">=</span> <span class="fl">1</span>,                              <span class="co"># the reservoir: one hour of discharge</span></span>
 <span>  vintage   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>olife <span class="op">=</span> <span class="fl">30L</span><span class="op">)</span>,</span>
@@ -468,6 +475,7 @@ it.</p>
 <span>  name      <span class="op">=</span> <span class="st">"STG_DAY"</span>,</span>
 <span>  desc      <span class="op">=</span> <span class="st">"The same store, but cycling once per day"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>  units     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"EUR"</span><span class="op">)</span>,</span>
 <span>  invcost   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>out.invcost <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  duration  <span class="op">=</span> <span class="fl">1</span>,                              <span class="co"># the reservoir: one hour of discharge</span></span>
 <span>  vintage   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>olife <span class="op">=</span> <span class="fl">30L</span><span class="op">)</span>,</span>
@@ -478,6 +486,7 @@ it.</p>
 <span>  name      <span class="op">=</span> <span class="st">"DEM_ELC"</span>,</span>
 <span>  desc      <span class="op">=</span> <span class="st">"Electricity demand, second day only"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>  unit      <span class="op">=</span> <span class="st">"MWh"</span>,</span>
 <span>  demand    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="va">feb</span>, demand <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p>The two stores are identical apart from <code>@cycle</code>, so each
@@ -518,7 +527,7 @@ gets its own repository and model:</p>
 <span><span class="co">#&gt; == interpolate_model: fy_year ========================================</span></span>
 <span><span class="co">#&gt; project:   storage</span></span>
 <span><span class="co">#&gt; model:     fy_year (in memory)</span></span>
-<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 15.4 GB</span></span>
+<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 18.6 GB</span></span>
 <span><span class="co">#&gt; sparse:    TRUE</span></span>
 <span><span class="co">#&gt; prune:     TRUE</span></span>
 <span><span class="co">#&gt; fold:      none</span></span>
@@ -558,7 +567,7 @@ gets its own repository and model:</p>
 <span><span class="co">#&gt;   param rows : 320</span></span>
 <span><span class="co">#&gt;   estimate   : ~801 variables, ~887 constraints (from gating maps)</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
-<span><span class="co">#&gt; Scenario 'fy_year' interpolated  (in memory, 5.6 Mb, 2.7s)</span></span>
+<span><span class="co">#&gt; Scenario 'fy_year' interpolated  (in memory, 5.6 Mb, 3.3s)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; == write_model: fy_year ==============================================</span></span>
 <span><span class="co">#&gt; project:   storage</span></span>
@@ -569,7 +578,7 @@ gets its own repository and model:</p>
 <span><span class="co">#&gt; logs:      output/log.csv, solver.log</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
 <span><span class="co">#&gt; writing GLPK files</span></span>
-<span><span class="co">#&gt; Model files written to runs/glpk  (8 files, 329.8 Kb, 0.3s)</span></span>
+<span><span class="co">#&gt; Model files written to runs/glpk  (8 files, 329.8 Kb, 0.4s)</span></span>
 <span><span class="co">#&gt; solving with GLPK</span></span>
 <span><span class="co">#&gt; reading the solution</span></span>
 <span><span class="co">#&gt; Duals: 25 constraint(s) in 740 row(s), reduced costs of 2 variable(s).</span></span>
@@ -579,7 +588,7 @@ gets its own repository and model:</p>
 <span><span class="co">#&gt; == interpolate_model: fy_day =========================================</span></span>
 <span><span class="co">#&gt; project:   storage</span></span>
 <span><span class="co">#&gt; model:     fy_day (in memory)</span></span>
-<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 15.0 GB</span></span>
+<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 18.5 GB</span></span>
 <span><span class="co">#&gt; sparse:    TRUE</span></span>
 <span><span class="co">#&gt; prune:     TRUE</span></span>
 <span><span class="co">#&gt; fold:      none</span></span>
@@ -619,7 +628,7 @@ gets its own repository and model:</p>
 <span><span class="co">#&gt;   param rows : 320</span></span>
 <span><span class="co">#&gt;   estimate   : ~801 variables, ~887 constraints (from gating maps)</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
-<span><span class="co">#&gt; Scenario 'fy_day' interpolated  (in memory, 5.6 Mb, 2.5s)</span></span>
+<span><span class="co">#&gt; Scenario 'fy_day' interpolated  (in memory, 5.6 Mb, 2.7s)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; == write_model: fy_day ===============================================</span></span>
 <span><span class="co">#&gt; project:   storage</span></span>
@@ -664,6 +673,7 @@ receives its share, not the whole thing 365 times over.</p>
 <span>  name       <span class="op">=</span> <span class="st">"STG_HYD"</span>,</span>
 <span>  desc       <span class="op">=</span> <span class="st">"Reservoir hydro with an inherited initial filling"</span>,</span>
 <span>  commodity  <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>  units      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"EUR"</span><span class="op">)</span>,</span>
 <span>  capacity   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>stg.stock <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span>,  <span class="co"># the reservoir, MWh</span></span>
 <span>  startLevel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    region     <span class="op">=</span> <span class="st">"R1"</span>,</span>
@@ -694,6 +704,7 @@ lets the model choose:</p>
 <span>  name      <span class="op">=</span> <span class="st">"STG_FLEX"</span>,</span>
 <span>  desc      <span class="op">=</span> <span class="st">"Battery whose energy-to-power ratio the model chooses"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>  units     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"kEUR"</span><span class="op">)</span>,</span>
 <span>  output    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,</span>
 <span>  storage   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,</span>
 <span>  invcost   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>out.invcost <span class="op">=</span> <span class="fl">12</span>, stg.invcost <span class="op">=</span> <span class="fl">8</span><span class="op">)</span>,</span>
@@ -980,6 +991,7 @@ is refined.</p>
 <span>  name      <span class="op">=</span> <span class="st">"STG_BTR_LOSS"</span>,</span>
 <span>  desc      <span class="op">=</span> <span class="st">"Battery with round-trip and self-discharge losses"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>  units     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"EUR"</span><span class="op">)</span>,</span>
 <span>  duration  <span class="op">=</span> <span class="fl">6</span>,</span>
 <span>  seff      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    inp.eff <span class="op">=</span> <span class="fl">0.95</span>,</span>
@@ -1045,6 +1057,7 @@ charge during the evening peak:</p>
 <span>  name      <span class="op">=</span> <span class="st">"STG_RES"</span>,</span>
 <span>  desc      <span class="op">=</span> <span class="st">"Reservoir with a minimum head and a charging curfew"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>  units     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"EUR"</span><span class="op">)</span>,</span>
 <span>  storage   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,</span>
 <span>  invcost   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>stg.invcost <span class="op">=</span> <span class="fl">40</span><span class="op">)</span>,</span>
 <span>  af        <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -1115,6 +1128,7 @@ that names the column to use instead.</p>
 <span>  name      <span class="op">=</span> <span class="st">"STG_FLEET"</span>,</span>
 <span>  desc      <span class="op">=</span> <span class="st">"Existing battery fleet with a build limit"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>  units     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"EUR"</span><span class="op">)</span>,</span>
 <span>  capacity  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    region  <span class="op">=</span> <span class="st">"R1"</span>,</span>
 <span>    year    <span class="op">=</span> <span class="fl">2020L</span>,</span>
@@ -1204,8 +1218,9 @@ clusters</a>.</p>
 <span>  name      <span class="op">=</span> <span class="st">"STG_PRICED"</span>,</span>
 <span>  desc      <span class="op">=</span> <span class="st">"Battery priced on capacity and on every unit moved"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>  units     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"EUR"</span><span class="op">)</span>,</span>
 <span>  duration  <span class="op">=</span> <span class="fl">6</span>,</span>
-<span>  invcost   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>out.invcost <span class="op">=</span> <span class="fl">8081</span><span class="op">)</span>, <span class="co"># EUR/MWh on new capacity</span></span>
+<span>  invcost   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>out.invcost <span class="op">=</span> <span class="fl">8081</span><span class="op">)</span>, <span class="co"># EUR/MW on new capacity</span></span>
 <span>  fixom     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>out.fixom <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,      <span class="co"># EUR/MW/yr on the whole store</span></span>
 <span>  varom     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    inp.varom <span class="op">=</span> <span class="fl">0.5</span>,</span>
@@ -1294,21 +1309,22 @@ part with no capacity variable is dropped with a warning.</p>
 <code class="sourceCode R"><span><span class="va">MAT</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newCommodity.html">newCommodity</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"MAT"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Battery-grade lithium"</span>,</span>
-<span>  unit <span class="op">=</span> <span class="st">"kt"</span></span>
+<span>  unit <span class="op">=</span> <span class="st">"t"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">STG_MAT</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/storage.html">newStorage</a></span><span class="op">(</span></span>
 <span>  name      <span class="op">=</span> <span class="st">"STG_MAT"</span>,</span>
 <span>  desc      <span class="op">=</span> <span class="st">"Battery that consumes lithium when it is built"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>  units     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"kEUR"</span><span class="op">)</span>,</span>
 <span>  duration  <span class="op">=</span> <span class="fl">6</span>,</span>
 <span>  aux       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    acomm <span class="op">=</span> <span class="st">"MAT"</span>,</span>
-<span>    unit  <span class="op">=</span> <span class="st">"kt"</span></span>
+<span>    unit  <span class="op">=</span> <span class="st">"t"</span></span>
 <span>  <span class="op">)</span>,</span>
 <span>  aeff      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    acomm         <span class="op">=</span> <span class="st">"MAT"</span>,</span>
-<span>    stg.ncap2ainp <span class="op">=</span> <span class="fl">0.25</span>       <span class="co"># kt of lithium per GWh of reservoir built</span></span>
+<span>    stg.ncap2ainp <span class="op">=</span> <span class="fl">0.25</span>       <span class="co"># t of lithium per MWh of reservoir built</span></span>
 <span>  <span class="op">)</span>,</span>
 <span>  invcost   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>stg.invcost <span class="op">=</span> <span class="fl">8</span><span class="op">)</span>,  <span class="co"># materialises the storing part</span></span>
 <span>  vintage   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>olife <span class="op">=</span> <span class="fl">15L</span><span class="op">)</span></span>
@@ -1330,6 +1346,7 @@ ambient-temperature derating drives the bounds. The coefficients mirror
 <span>  name      <span class="op">=</span> <span class="st">"STG_HYD_W"</span>,</span>
 <span>  desc      <span class="op">=</span> <span class="st">"Reservoir hydro driven by an inflow series"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>  units     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"EUR"</span><span class="op">)</span>,</span>
 <span>  weather   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    weather  <span class="op">=</span> <span class="st">"WHYD"</span>,                    <span class="co"># a newWeather() object in the repo</span></span>
 <span>    inp.waf.fx <span class="op">=</span> <span class="fl">1</span>                          <span class="co"># inflow drives charging</span></span>
@@ -1364,6 +1381,7 @@ can differ in cost without becoming two objects.</p>
 <span>  name      <span class="op">=</span> <span class="st">"STG_VINT"</span>,</span>
 <span>  desc      <span class="op">=</span> <span class="st">"Battery with two build vintages"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>  units     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"EUR"</span><span class="op">)</span>,</span>
 <span>  region    <span class="op">=</span> <span class="st">"R1"</span>,</span>
 <span>  vintage   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"v2020"</span>, <span class="st">"v2050"</span><span class="op">)</span>,</span>
@@ -1404,6 +1422,13 @@ the floor is the energy that never leaves the store across some
 Floors are nested, so successive differences partition the level with no
 overlap and no remainder: <strong>the bands sum back to
 <code>vStorageLevel</code> exactly.</strong></p>
+<p>A solution has no rows for zero values, so the hours in which a store
+is empty are missing from <code>vStorageLevel</code>.
+<code><a href="../reference/storage_duration.html">storage_duration()</a></code> returns them with zeros: energy on the
+two sides of an empty hour is not held across it. In a scenario with
+several weather years each year is split on its own, and the column
+<code>wyear</code> names it; it is <code>"0"</code> when the scenario
+names none.</p>
 <p>A solar-plus-battery system on the same bundled calendar gives it
 something to decompose: generation only in the middle of the day, demand
 in the evening.</p>
@@ -1421,6 +1446,7 @@ in the evening.</p>
 <span>  name      <span class="op">=</span> <span class="st">"SUP_SOL"</span>,</span>
 <span>  desc      <span class="op">=</span> <span class="st">"Solar resource, daylight hours only"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"SOL"</span>,</span>
+<span>  unit      <span class="op">=</span> <span class="st">"MWh"</span>,</span>
 <span>  supply    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    timeslice <span class="op">=</span> <span class="va">slices</span>,</span>
 <span>    cost      <span class="op">=</span> <span class="fl">0</span>,</span>
@@ -1433,6 +1459,7 @@ in the evening.</p>
 <span>  desc    <span class="op">=</span> <span class="st">"Solar PV"</span>,</span>
 <span>  input   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"SOL"</span>, unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,</span>
 <span>  output  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,</span>
+<span>  units   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"EUR"</span><span class="op">)</span>,</span>
 <span>  invcost <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>invcost <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>,</span>
 <span>  vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>olife <span class="op">=</span> <span class="fl">30L</span><span class="op">)</span>,</span>
 <span>  cap2act <span class="op">=</span> <span class="fl">8760</span></span>
@@ -1442,6 +1469,7 @@ in the evening.</p>
 <span>  name      <span class="op">=</span> <span class="st">"DEM_EVE"</span>,</span>
 <span>  desc      <span class="op">=</span> <span class="st">"Evening-peaked electricity demand"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>  unit      <span class="op">=</span> <span class="st">"MWh"</span>,</span>
 <span>  demand    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    timeslice <span class="op">=</span> <span class="va">slices</span>,</span>
 <span>    demand    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">hr</span> <span class="op">&gt;=</span> <span class="fl">17</span> <span class="op">&amp;</span> <span class="va">hr</span> <span class="op">&lt;=</span> <span class="fl">22</span>, <span class="fl">10</span>, <span class="fl">1</span><span class="op">)</span></span>
@@ -1452,6 +1480,7 @@ in the evening.</p>
 <span>  name      <span class="op">=</span> <span class="st">"STG_BTR_SOL"</span>,</span>
 <span>  desc      <span class="op">=</span> <span class="st">"Battery paired with the solar plant"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>  units     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"EUR"</span><span class="op">)</span>,</span>
 <span>  invcost   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>out.invcost <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  duration  <span class="op">=</span> <span class="fl">1</span>,                              <span class="co"># the reservoir: one hour of discharge</span></span>
 <span>  vintage   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>olife <span class="op">=</span> <span class="fl">30L</span><span class="op">)</span>,</span>
@@ -1478,7 +1507,7 @@ in the evening.</p>
 <span><span class="co">#&gt; == interpolate_model: solar_battery ==================================</span></span>
 <span><span class="co">#&gt; project:   storage</span></span>
 <span><span class="co">#&gt; model:     solar_battery (in memory)</span></span>
-<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 15.0 GB</span></span>
+<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 18.6 GB</span></span>
 <span><span class="co">#&gt; sparse:    TRUE</span></span>
 <span><span class="co">#&gt; prune:     TRUE</span></span>
 <span><span class="co">#&gt; fold:      none</span></span>
@@ -1518,7 +1547,7 @@ in the evening.</p>
 <span><span class="co">#&gt;   param rows : 2,088</span></span>
 <span><span class="co">#&gt;   estimate   : ~6,415 variables, ~7,269 constraints (from gating maps)</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
-<span><span class="co">#&gt; Scenario 'solar_battery' interpolated  (in memory, 7.1 Mb, 2.7s)</span></span>
+<span><span class="co">#&gt; Scenario 'solar_battery' interpolated  (in memory, 7.1 Mb, 3.0s)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; == write_model: solar_battery ========================================</span></span>
 <span><span class="co">#&gt; project:   storage</span></span>
@@ -1529,7 +1558,7 @@ in the evening.</p>
 <span><span class="co">#&gt; logs:      output/log.csv, solver.log</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
 <span><span class="co">#&gt; writing GLPK files</span></span>
-<span><span class="co">#&gt; Model files written to runs/glpk  (8 files, 716.7 Kb, 0.5s)</span></span>
+<span><span class="co">#&gt; Model files written to runs/glpk  (8 files, 716.7 Kb, 0.6s)</span></span>
 <span><span class="co">#&gt; solving with GLPK</span></span>
 <span><span class="co">#&gt; reading the solution</span></span>
 <span><span class="co">#&gt; Duals: 26 constraint(s) in 2,257 row(s), reduced costs of 3 variable(s).</span></span>
@@ -1542,12 +1571,12 @@ in the evening.</p>
 <span><span class="co"># in the model.</span></span>
 <span><span class="va">d</span><span class="op">$</span><span class="va">day</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">datetime</span>, <span class="st">"%b"</span><span class="op">)</span></span>
 <span><span class="va">d</span><span class="op">$</span><span class="va">hour</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">datetime</span>, <span class="st">"%H"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu">ggplot</span><span class="op">(</span><span class="va">d</span>, <span class="fu">aes</span><span class="op">(</span><span class="va">hour</span>, <span class="va">value</span>, fill <span class="op">=</span> <span class="va">duration</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">geom_area</span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">facet_wrap</span><span class="op">(</span><span class="op">~</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">day</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">day</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">scale_fill_viridis_d</span><span class="op">(</span>direction <span class="op">=</span> <span class="op">-</span><span class="fl">1</span>, name <span class="op">=</span> <span class="st">"Duration"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">labs</span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Hour of the representative day"</span>, y <span class="op">=</span> <span class="st">"Storage level"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">theme_bw</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">d</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">hour</span>, <span class="va">value</span>, fill <span class="op">=</span> <span class="va">duration</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_ribbon.html" class="external-link">geom_area</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">day</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">day</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_d</a></span><span class="op">(</span>direction <span class="op">=</span> <span class="op">-</span><span class="fl">1</span>, name <span class="op">=</span> <span class="st">"Duration"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Hour of the representative day"</span>, y <span class="op">=</span> <span class="st">"Storage level"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="storage_files/figure-html/representative-day-storage-duration-1.png" class="r-plt" alt="Faceted area charts for twelve representative days showing storage levels split into twelve-hour, one-day, one-week, and thirty-day duration bands."></p>
 <p>Every band here is short: a day-per-month calendar has no way to
 represent energy held from spring to autumn, so the long bands can only
@@ -1584,6 +1613,7 @@ than by the load.</p>
 <span>  name    <span class="op">=</span> <span class="st">"ESOL"</span>,</span>
 <span>  desc    <span class="op">=</span> <span class="st">"Solar PV"</span>,</span>
 <span>  output  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,</span>
+<span>  units   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"kEUR"</span><span class="op">)</span>,</span>
 <span>  af      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="va">vre_cf</span><span class="op">$</span><span class="va">slice</span>, af.up <span class="op">=</span> <span class="va">vre_cf</span><span class="op">$</span><span class="va">solar</span><span class="op">)</span>,</span>
 <span>  invcost <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>invcost <span class="op">=</span> <span class="fl">700</span><span class="op">)</span>,</span>
 <span>  vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>olife <span class="op">=</span> <span class="fl">25L</span><span class="op">)</span>,</span>
@@ -1594,6 +1624,7 @@ than by the load.</p>
 <span>  name    <span class="op">=</span> <span class="st">"EWIN"</span>,</span>
 <span>  desc    <span class="op">=</span> <span class="st">"Wind turbine"</span>,</span>
 <span>  output  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,</span>
+<span>  units   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"kEUR"</span><span class="op">)</span>,</span>
 <span>  af      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="va">vre_cf</span><span class="op">$</span><span class="va">slice</span>, af.up <span class="op">=</span> <span class="va">vre_cf</span><span class="op">$</span><span class="va">wind</span><span class="op">)</span>,</span>
 <span>  invcost <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>invcost <span class="op">=</span> <span class="fl">1300</span><span class="op">)</span>,</span>
 <span>  vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>olife <span class="op">=</span> <span class="fl">25L</span><span class="op">)</span>,</span>
@@ -1608,9 +1639,10 @@ than by the load.</p>
 <span>  name      <span class="op">=</span> <span class="st">"STG_BTR_VRE"</span>,</span>
 <span>  desc      <span class="op">=</span> <span class="st">"Cheap store, energy and power sized separately"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>  units     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"kEUR"</span><span class="op">)</span>,</span>
 <span>  output    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,</span>
 <span>  storage   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,</span>
-<span>  <span class="co"># power priced per MW on the discharger, energy per MWh on the reservoir</span></span>
+<span>  <span class="co"># power in kEUR/MW on the discharger, energy in kEUR/MWh on the reservoir</span></span>
 <span>  invcost   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>out.invcost <span class="op">=</span> <span class="fl">20</span>, stg.invcost <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  seff      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>inp.eff <span class="op">=</span> <span class="fl">0.95</span>, out.eff <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span>,</span>
 <span>  vintage   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>olife <span class="op">=</span> <span class="fl">15L</span><span class="op">)</span>,</span>
@@ -1621,6 +1653,7 @@ than by the load.</p>
 <span>  name      <span class="op">=</span> <span class="st">"DEM_VRE"</span>,</span>
 <span>  desc      <span class="op">=</span> <span class="st">"Constant electricity demand"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>  unit      <span class="op">=</span> <span class="st">"MWh"</span>,</span>
 <span>  demand    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="va">vre_cf</span><span class="op">$</span><span class="va">slice</span>, demand <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -1639,11 +1672,11 @@ timeslices the difference is minutes, which is why the result is
 precomputed and shipped as <code>vre_storage_duration</code> rather than
 solved while this page builds.</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">ggplot</span><span class="op">(</span><span class="va">vre_storage_duration</span>, <span class="fu">aes</span><span class="op">(</span><span class="va">datetime</span>, <span class="va">value</span>, fill <span class="op">=</span> <span class="va">duration</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">geom_area</span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">scale_fill_viridis_d</span><span class="op">(</span>direction <span class="op">=</span> <span class="op">-</span><span class="fl">1</span>, name <span class="op">=</span> <span class="st">"Duration"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">labs</span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Storage level"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">theme_bw</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">vre_storage_duration</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">datetime</span>, <span class="va">value</span>, fill <span class="op">=</span> <span class="va">duration</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_ribbon.html" class="external-link">geom_area</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_d</a></span><span class="op">(</span>direction <span class="op">=</span> <span class="op">-</span><span class="fl">1</span>, name <span class="op">=</span> <span class="st">"Duration"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Storage level"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="storage_files/figure-html/full-year-storage-duration-1.png" class="r-plt" alt="Full-year stacked area chart showing storage energy split by cycling duration, including a large band held for more than thirty days."></p>
 <p>Now the split is worth reading. The store is not one thing doing one
 job: a thin band cycles within the day, while most of the energy is
@@ -1658,11 +1691,24 @@ Reading them off a model with <code>@cycle = "timeframe"</code>, or with
 timeslices longer than the cycle you care about, would return near-zero
 — not because the storage is short-duration, but because the model was
 never able to say otherwise.</p>
-<p>Change the bands with <code>width</code> (in hours) and name them
-with <code>labels</code>. A store that cycles within its parent
-timeframe cannot hold energy longer than that cycle, so its long bands
-come out near zero — a property of the model, not a failure of the
-split.</p>
+<p>The default bands separate the day, the week and the month.
+<code>width</code> (in hours) sets other limits and <code>labels</code>
+names the bands. The figure of the package README, for example, splits
+both stores of TOPIA into nine:</p>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/storage_duration.html">storage_duration</a></span><span class="op">(</span></span>
+<span>  <span class="va">scen</span>,</span>
+<span>  width <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">12</span>, <span class="fl">24</span>, <span class="fl">72</span>, <span class="fl">168</span>, <span class="fl">336</span>, <span class="fl">720</span>, <span class="fl">2160</span><span class="op">)</span>,</span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"&lt; 6 h"</span>, <span class="st">"6-12 h"</span>, <span class="st">"12-24 h"</span>, <span class="st">"1-3 days"</span>, <span class="st">"3-7 days"</span>,</span>
+<span>             <span class="st">"7-14 days"</span>, <span class="st">"14-30 days"</span>, <span class="st">"30-90 days"</span>, <span class="st">"&gt; 90 days"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">d</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">datetime</span>, <span class="va">value</span>, fill <span class="op">=</span> <span class="va">duration</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_ribbon.html" class="external-link">geom_area</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_grid.html" class="external-link">facet_grid</a></span><span class="op">(</span><span class="va">stg</span> <span class="op">~</span> <span class="va">wyear</span>, scales <span class="op">=</span> <span class="st">"free_y"</span><span class="op">)</span> <span class="op">+</span>    <span class="co"># one column per weather year</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_d</a></span><span class="op">(</span>direction <span class="op">=</span> <span class="op">-</span><span class="fl">1</span>, name <span class="op">=</span> <span class="st">"Time held"</span><span class="op">)</span></span></code></pre></div>
+<p>A store that cycles within its parent timeframe cannot hold energy
+longer than that cycle, so its long bands come out near zero — a
+property of the model, not a failure of the split.</p>
 <div class="callout-note">
 <p>Despite its name in the original IDEEA script, this is not a moving
 average. An average would blur the bands into each other and would not

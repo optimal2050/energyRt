@@ -73,24 +73,25 @@ has <- function(txt, pattern) any(grepl(pattern, txt, fixed = TRUE))
 
 test_that("storage: each vintage is drawn with its own values", {
   newest <- df_text(draw(df_storage()))
-  expect_true(has(newest, "BAT_VIN2035"))
+  expect_true("BAT" %in% newest)
+  expect_true("VIN2035" %in% newest)
   expect_true(has(newest, "0.95"))
   expect_false(has(newest, "0.92"))        # not merged with the 2025 member
   expect_true(has(newest, "VIN2025"))      # the older vintage, as a ghost
 
   older <- df_text(draw(df_storage(), vintage = "2025"))
-  expect_true(has(older, "BAT_VIN2025"))
+  expect_true("VIN2025" %in% older)
   expect_true(has(older, "0.92"))
   expect_false(has(older, "0.95"))
 })
 
 test_that("trade: each loss tranche is drawn with its own teff", {
   t2 <- df_text(draw(df_trade(), cluster = "T2", node = "R1"))
-  expect_true(has(t2, "AC12_CLT2, node: R1"))
+  expect_true("AC12, node: R1" %in% t2)
   expect_true(has(t2, "CLT2  (2 of 3)"))   # the rail caption
   expect_true(has(t2, "teff: 0.97"))
   expect_false(has(t2, "teff: ["))         # no merged range of all tranches
-  t3 <- df_text(draw(df_trade(), cluster = 3, node = "R2"))
+  t3 <- df_text(draw(df_trade(), cluster = 3, node = "R2", variant_name = TRUE))
   expect_true(has(t3, "AC12_CLT3, node: R2"))
 })
 
@@ -150,20 +151,20 @@ test_that("trade: availability, weather, costs and capacity bounds are drawn", {
 
 test_that("supply, demand, import, export: one cluster, its own values", {
   sup <- df_text(draw(df_supply(), cluster = "02"))
-  expect_true(has(sup, "RES_LAND_CL02"))
+  expect_true(all(c("RES_LAND", "CL02  (2 of 3)") %in% sup))
   expect_true(has(sup, "2.00"))
   expect_false(has(sup, "3.00"))
 
   dem <- df_text(draw(df_demand(), cluster = "B"))
-  expect_true(has(dem, "DEM_CLB"))
+  expect_true("DEM" %in% dem)
   expect_true(has(dem, "7"))
 
   imp <- df_text(draw(df_import()))        # default: the first cluster
-  expect_true(has(imp, "IMP_CL01"))
+  expect_true("IMP" %in% imp)
   expect_true(has(imp, "5.00"))
 
   exp <- df_text(draw(df_export(), cluster = "02"))
-  expect_true(has(exp, "EXP_CL02"))
+  expect_true("EXP" %in% exp)
   expect_true(has(exp, "40"))
 })
 
@@ -202,10 +203,25 @@ test_that("an unknown member is refused by name, listing the real ones", {
 })
 
 test_that("`\"all\"` lays out one panel per member", {
-  one <- df_text(draw(df_supply(), cluster = "01"))
-  all <- df_text(draw(df_supply(), cluster = "all"))
-  expect_true(all(c("RES_LAND_CL01", "RES_LAND_CL02", "RES_LAND_CL03") %in% all))
-  expect_false(any(c("RES_LAND_CL02", "RES_LAND_CL03") %in% one))
+  members <- paste0("RES_LAND_CL0", 1:3)
+  one <- df_text(draw(df_supply(), cluster = "01", variant_name = TRUE))
+  all <- df_text(draw(df_supply(), cluster = "all", variant_name = TRUE))
+  expect_true(all(members %in% all))
+  expect_equal(members %in% one, c(TRUE, FALSE, FALSE))
+  # under its own name each panel says which member it is
+  own <- df_text(draw(df_supply(), cluster = "all"))
+  expect_equal(sum(own == "RES_LAND"), 3L)
+  expect_true(all(c("CL01", "CL02", "CL03") %in% own))
+})
+
+test_that("`variant_name` puts the member into the title", {
+  title <- function(...) df_text(draw(...))
+  expect_false(has(title(df_storage()), "BAT_VIN2035"))
+  expect_true(has(title(df_storage(), variant_name = TRUE), "BAT_VIN2035"))
+  land <- newCommodity("LAND", cluster = data.frame(cluster = c("01", "02")))
+  expect_false(has(title(land), "LAND_CL01"))
+  expect_true(has(title(land, variant_name = TRUE), "LAND_CL01"))
+  expect_error(title(df_storage(), variant_name = NA), "TRUE or FALSE")
 })
 
 test_that("an object without variants draws exactly as its one-member path", {

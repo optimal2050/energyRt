@@ -462,7 +462,7 @@ scen <- interpolate_model(mod, name = "REF")
 #> == interpolate_model: REF ============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 16.5 GB
+#> storage:   in memory, auto-switch to disk at 19.0 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -515,7 +515,7 @@ scen <- interpolate_model(mod, name = "REF")
 #>   param rows : 162,225
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'REF' interpolated  (in memory, 45.8 Mb, 6.3s)
+#> Scenario 'REF' interpolated  (in memory, 45.8 Mb, 10.3s)
 scen
 #> Name:  REF 
 #> Model:
@@ -528,7 +528,7 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> == interpolate_model: FOLDED =========================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 16.4 GB
+#> storage:   in memory, auto-switch to disk at 18.9 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      region, timeslice, year
@@ -583,7 +583,7 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #>   folded dims: region=33  timeslice=20  year=23
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'FOLDED' interpolated  (in memory, 39.5 Mb, 6.9s)
+#> Scenario 'FOLDED' interpolated  (in memory, 39.5 Mb, 10.8s)
 #> size: scenario 'FOLDED'
 #>   memory     : 39.5 Mb
 #>   dimensions : 226 parameters, 392 maps, 19 sets

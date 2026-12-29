@@ -17,7 +17,7 @@ tables."><meta property="og:image" content="https://energyRt.org/logo.png"><scri
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9035</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -335,8 +335,9 @@ replace a package default, which the object alone does not show.</p>
 <span class="r-in"><span><span class="va">tech</span> <span class="op">&lt;-</span> <span class="fu"><a href="technology.html">newTechnology</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="st">"ECOAL"</span>,</span></span>
 <span class="r-in"><span>  desc    <span class="op">=</span> <span class="st">"Coal power plant"</span>,</span></span>
-<span class="r-in"><span>  input   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"COA"</span>, unit <span class="op">=</span> <span class="st">"MMBtu"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  input   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"COA"</span>, unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  output  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"MWh"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  units   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"kUSD"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  ceff    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"COA"</span>, cinp2use <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  invcost <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>invcost <span class="op">=</span> <span class="fl">2000</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  olife   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>olife <span class="op">=</span> <span class="fl">30</span><span class="op">)</span>,</span></span>
@@ -345,17 +346,22 @@ replace a package default, which the object alone does not show.</p>
 <span class="r-in"><span><span class="fu">print</span><span class="op">(</span><span class="va">tech</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;technology&gt; ECOAL</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coal power plant</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> cap2act 8760</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> MW / MWh / kUSD | cap2act 8760</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">input  [1 x 4]</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    comm  unit</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1:  COA MMBtu</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    comm unit</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:  COA  MWh</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> unused: group, combustion</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">output  [1 x 3]</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    comm unit</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1:  ELC  MWh</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> unused: group</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">units  [1 x 4]</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    capacity activity currency</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:       MW      MWh     kUSD</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> unused: use</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">ceff  [1 x 16]</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    comm cinp2use</span>
@@ -379,10 +385,14 @@ replace a package default, which the object alone does not show.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─desc<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"Coal power plant"</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─input<span style="color: #555555;">&lt;table [1 x 4]&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> │ ├─comm<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"COA"</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> │ └─unit<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"MMBtu"</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │ └─unit<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"MWh"</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─output<span style="color: #555555;">&lt;table [1 x 3]&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> │ ├─comm<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"ELC"</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> │ └─unit<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"MWh"</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ├─units<span style="color: #555555;">&lt;table [1 x 4]&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │ ├─capacity<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"MW"</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │ ├─activity<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"MWh"</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │ └─currency<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"kUSD"</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─cap2act<span style="color: #555555;">&lt;num&gt;</span>: <span style="color: #0000BB;">8760</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ceff<span style="color: #555555;">&lt;table [1 x 16]&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> │ ├─comm<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"COA"</span></span>
@@ -394,11 +404,11 @@ replace a package default, which the object alone does not show.</p>
 <span class="r-in"><span><span class="fu">print</span><span class="op">(</span><span class="va">tech</span>, format <span class="op">=</span> <span class="st">"summary"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;technology&gt; ECOAL</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coal power plant</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> cap2act 8760</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> MW / MWh / kUSD | cap2act 8760</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> slot     rows  applies to  values</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -------  ----  ----------  ------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> input       1  COA         unit MMBtu</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> input       1  COA         unit MWh</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> output      1  ELC         unit MWh</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ceff        1  COA         cinp2use 0.4</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> invcost     1              invcost 2000</span>
@@ -411,10 +421,14 @@ replace a package default, which the object alone does not show.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─desc<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"Coal power plant"</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─input<span style="color: #555555;">&lt;table [1 x 4]&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> │ ├─comm<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"COA"</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> │ └─unit<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"MMBtu"</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │ └─unit<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"MWh"</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─output<span style="color: #555555;">&lt;table [1 x 3]&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> │ ├─comm<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"ELC"</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> │ └─unit<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"MWh"</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ├─units<span style="color: #555555;">&lt;table [1 x 4]&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │ ├─capacity<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"MW"</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │ ├─activity<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"MWh"</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │ └─currency<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"kUSD"</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─cap2act<span style="color: #555555;">&lt;num&gt;</span>: <span style="color: #0000BB;">8760</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ceff<span style="color: #555555;">&lt;table [1 x 16]&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> │ ├─comm<span style="color: #555555;">&lt;chr&gt;</span>: <span style="color: #0000BB;">"COA"</span></span>
@@ -429,7 +443,7 @@ replace a package default, which the object alone does not show.</p>
 <span class="r-in"><span><span class="fu">print</span><span class="op">(</span><span class="va">tech</span>, full <span class="op">=</span> <span class="cn">TRUE</span>, show_defaults <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;technology&gt; ECOAL</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coal power plant</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> cap2act 8760</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> MW / MWh / kUSD | cap2act 8760</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> name: ECOAL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> desc: Coal power plant</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> cap2act: 8760 (default: 1)</span>
@@ -441,8 +455,8 @@ replace a package default, which the object alone does not show.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> misc: (empty)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">input  [1 x 4]</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    comm  unit group combustion</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1:  COA MMBtu  &lt;NA&gt;         NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    comm unit group combustion</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:  COA  MWh  &lt;NA&gt;         NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> defaults: combustion 0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">output  [1 x 3]</span></span>
@@ -452,8 +466,9 @@ replace a package default, which the object alone does not show.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">aux  [0 x 2]</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> unused: acomm, unit</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">units  [0 x 4]</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> unused: capacity, use, activity, currency</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">units  [1 x 4]</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    capacity  use activity currency</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:       MW &lt;NA&gt;      MWh     kUSD</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">group  [0 x 3]</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> unused: group, desc, unit</span>

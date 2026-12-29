@@ -193,7 +193,7 @@ NULL
 #'                      units = data.frame(currency = "MUSD2015"),
 #'                      supply = data.frame(cost = 8))
 #' mod <- newModel("demo", currency = "MUSD2020",
-#'                 data = add(newRepository("r"), newCommodity("GAS"), PV,
+#'                 data = add(newRepository("r"), newCommodity("GAS", unit = "PJ"), PV,
 #'                            GAS_SUP))
 #'
 #' mod <- normalize_model_currency(mod)

@@ -455,6 +455,7 @@ panels:
             name = "DEM_HEA",
             desc = "Heat demand",
             commodity = "HEA",
+            unit = "GWh",
             region = "R1",
             demand = list(demand = 50),
             cluster = list(

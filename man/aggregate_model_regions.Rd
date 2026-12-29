@@ -155,13 +155,16 @@ two groupings compose, \code{GOOD} in \code{W1} becoming \code{GOOD_W1}.
 \examples{
 repo <- newRepository(
   "mini",
-  newCommodity("COA", unit = "MMBtu"),
+  newCommodity("COA", unit = "MWh"),
   newCommodity("ELC", unit = "MWh", timeframe = "ANNUAL"),
-  newSupply("SUP_COA", commodity = "COA", supply = data.frame(cost = 1)),
-  newTechnology("ECOA", input = list(comm = "COA"), output = list(comm = "ELC"),
-                cap2act = 1, invcost = list(invcost = 100),
+  newSupply("SUP_COA", commodity = "COA", unit = "MWh",
+            supply = data.frame(cost = 1)),
+  newTechnology("ECOA", input = list(comm = "COA", unit = "MWh"),
+                output = list(comm = "ELC", unit = "MWh"),
+                units = list(capacity = "MW", activity = "MWh"),
+                cap2act = 8760, invcost = list(invcost = 100),
                 olife = list(olife = 30)),
-  newDemand("DEM", commodity = "ELC",
+  newDemand("DEM", commodity = "ELC", unit = "MWh",
             demand = data.frame(region = c("W1", "W2"), year = 2020, demand = 10))
 )
 mod <- newModel("MINI", data = repo, calendar = en_calendars$annual,

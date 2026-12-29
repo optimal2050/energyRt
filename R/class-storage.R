@@ -1267,6 +1267,7 @@ setMethod("initialize", "storage", function(.Object, ...) {
 #'   name = "STG1",
 #'   desc = "Storage description",
 #'   commodity = "electricity",
+#'   units = list(capacity = "GW", activity = "GWh", currency = "MUSD"),
 #'   region = "R1",
 #'   start = data.frame(region = "R1", start = 0),
 #'   end = data.frame(region = "R1", end = 1),

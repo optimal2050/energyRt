@@ -22,16 +22,19 @@ setup: |
   )
   ELC <- newCommodity(
     name = "ELC",
+    unit = "PJ",
     timeframe = "ANNUAL"
   )
   SUP_ELC <- newSupply(
     name = "SUP_ELC",
     commodity = "ELC",
+    unit = "PJ",
     supply = data.frame(cost = 1)
   )
   DEM_ELC <- newDemand(
     name = "DEM_ELC",
     commodity = "ELC",
+    unit = "PJ",
     demand = data.frame(demand = 10)
   )
   TOY_REPOSITORY <- newRepository(

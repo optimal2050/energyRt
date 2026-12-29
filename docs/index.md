@@ -5,237 +5,72 @@ maturing](https://img.shields.io/badge/lifecycle-maturing-blue.svg)](https://lif
 [![License: Apache
 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
-Documentation: <https://energyRt.org>
+> **An R framework for building, solving and analyzing energy system
+> optimization models.**
 
-> **A comprehensive, modular energy system modeling framework with an R
-> interface.**
+**energyRt** (*energy* system modeling *R-t*oolbox, /ˈɛnərdʒi ɑrt/) is
+an R package for capacity expansion and dispatch modeling of energy
+systems. The modeler describes a system as a set of objects:
+commodities, technologies, storage, trade, supply, demand and policies.
+energyRt generates a least-cost linear optimization problem from them,
+passes it to a solver and returns the solution as tables. The package is
+a framework and not a model of a particular system; a teaching model,
+TOPIA, is included.
 
-**energyRt** (*energy* system modeling *R-t*oolbox, /ˈɛnərdʒi ɑrt/)
-provides a modular framework and macro-language for defining,
-generating, solving, and analyzing energy system optimization models
-through R. Instead of writing mathematical equations for each
-application, modelers describe a system using reusable components:
-commodities, technologies, supply, demand, storage, and trade. energyRt
-translates these descriptions into optimization models and returns
-results ready for analysis in R.
+Documentation: [energyRt.org](https://energyrt.org) · [Get
+started](https://energyrt.org/articles/energyRt.html) · [Cheat
+sheets](https://energyrt.org/articles/cheatsheets.html) · [Function
+reference](https://energyrt.org/reference/index.html)
 
-**Build models from reusable components, from simple examples to
-large-scale applications.** Define the system once; adapt the analysis
-to the question. Temporal resolution, geographical detail, solution
-strategy, and solver backend can change without rebuilding the
-conceptual model. Start with a compact teaching example, extend it into
-a detailed sectoral or national model, or explore alternative spatial
-and temporal representations of the same system.
+## Design principles
 
-### Why energyRt?
+- **Component-based formulation.** A system is described by objects with
+  tabular data. The sets, mappings, equations and solver files are
+  generated from them.
+- **Reusable components.** Objects are kept in repositories and shared
+  between models. A scenario adds objects or settings to a model and
+  leaves the model itself unchanged.
+- **Resolution as a setting.** The calendar, the regional hierarchy and
+  the planning horizon are declared separately from the processes.
+  Commodities of one model can balance at different temporal and spatial
+  levels, and a model can be solved on a sample of the year or a part of
+  its regions.
+- **Choice of solver.** The same model can be solved through GLPK, JuMP,
+  Pyomo or GAMS, or as a matrix, with open-source or commercial solvers,
+  locally or remotely.
+- **Reproducible studies.** Models, scenarios and solver runs are saved
+  in a project. Solutions can be verified, compared and reported from
+  the same R session.
 
-- **Model the system, not the implementation.** Express energy
-  technologies and their relationships as inspectable R objects; let
-  energyRt generate the sets, mappings, equations, and solver-specific
-  code.
-- **Build incrementally and reuse components.** Assemble complex systems
-  from smaller, understandable bricks; update components and derive
-  model variants without duplicating entire formulations.
-- **Choose the right scale for each question.** Combine multiple
-  balancing timeframes and nested geographical levels, and experiment
-  with aggregation or sampling without redefining the underlying system.
-- **Avoid solver lock-in.** Use MathProg, JuMP, Pyomo, GAMS, or an
-  experimental direct LP-matrix route, depending on the computational
-  environment and problem size.
-- **Go beyond a single solve.** Manage scenarios, inspect generated
-  models, validate solutions, visualize results, and build reproducible
-  analyses.
+## Model structure
 
-energyRt provides **modeling machinery rather than a fixed model,
-dataset, or scenario**. It is intended for analysts, researchers,
-educators, and model developers who need both flexibility and
-transparency — from introductory exercises to large-scale energy-system
-studies.
+![Three columns: process diagrams of a solar plant, a gas plant, a
+battery and a transmission line; nested regions as stacked map planes
+with the calendar and planning horizon; and the solved daily dispatch,
+storage levels and generation mix](reference/figures/readme-model.png)
 
-## How it works: bricks and axes
+Three columns: process diagrams of a solar plant, a gas plant, a battery
+and a transmission line; nested regions as stacked map planes with the
+calendar and planning horizon; and the solved daily dispatch, storage
+levels and generation mix
 
-![A TOPIA model: nested regions as stacked map planes, the calendar and
-planning horizon, four process diagrams, and the solved daily dispatch
-and generation mix](reference/figures/readme-model.png)
+*The teaching model TOPIA: (1) components as declared; (2) regions,
+calendar and planning horizon; (3) solution of the reference scenario.*
 
-A TOPIA model: nested regions as stacked map planes, the calendar and
-planning horizon, four process diagrams, and the solved daily dispatch
-and generation mix
-
-*The teaching model TOPIA, drawn by energyRt: the nested regions, the
-calendar and horizon, four bricks as declared, and the solved dispatch
-and generation mix.*
-
-- **Bricks.** Commodities, supply, demand, technologies, storage, trade,
-  weather, taxes, subsidies and custom constraints are plain R objects.
-  energyRt generates the sets, mappings, equations, solver files and
-  result tables; [`update()`](https://energyRt.org/reference/update.md)
-  derives a variant from an existing object.
-- **Time.** A nested
-  [timescales](https://github.com/optimal2050/timescales) calendar —
-  annual, seasonal, hourly, representative or sampled — with different
-  commodities balancing at different timeframes in one model. No fixed
-  8,760-slice ceiling.
-- **Space.** A [geoscales](https://github.com/optimal2050/geoscales)
-  hierarchy lets national, zonal and nodal balances coexist, with each
-  process and commodity at the level where its data is.
-- **Solver.** The same model writes MathProg, JuMP, Pyomo or GAMS, or
-  goes straight to an LP matrix, locally or remotely.
-
-These are independent structural axes: a model is declared once at full
-resolution, and a coarser or sampled calendar, a sub-territory, or a
-different solver is passed at solve time.
-
-## Quickstart
-
-A model with one fuel, one power plant and one demand. GLPK is bundled
-in the `glpsol` package, so no further solver is required.
-
-``` r
-
-library(energyRt)
-
-GAS <- newCommodity(
-  name = "GAS",
-  timeframe = "ANNUAL"
-)
-ELC <- newCommodity(
-  name = "ELC",
-  timeframe = "ANNUAL"
-)
-
-SUP_GAS <- newSupply(
-  name = "SUP_GAS",
-  commodity = "GAS",
-  supply = data.frame(cost = 6.0)         # MEUR/PJ
-)
-
-EGAS <- newTechnology(
-  name = "EGAS",
-  input = list(comm = "GAS"),
-  output = list(comm = "ELC"),
-  ceff = data.frame(
-    comm = "GAS",
-    cinp2use = 0.55
-  ),
-  invcost = list(invcost = 900),          # MEUR/GW
-  fixom = 25,
-  cap2act = 31.536,
-  olife = 25L
-)
-
-DEM_ELC <- newDemand(
-  name = "DEM_ELC",
-  commodity = "ELC",
-  demand = data.frame(demand = 50)        # PJ/year
-)
-
-mod <- newModel(
-  name = "HELLO",
-  data = newRepository("parts", GAS, ELC, SUP_GAS, EGAS, DEM_ELC),
-  region = "R1",
-  discount = 0.05,
-  horizon = newHorizon(
-    period = 2025:2040,
-    intervals = c(1, 5, 10),
-    mid_is_end = TRUE
-  )
-)
-
-scen <- solve_model(
-  mod,
-  name = "REF",
-  solver = solver_options$glpk
-)
-
-getData(scen, "vObjective", merge = TRUE)   # discounted system cost
-getData(scen, "vTechCap", merge = TRUE)     # installed capacity
-```
-
-Changing an axis is one argument on the same objects — here the solver:
-
-``` r
-
-scen_highs <- solve_model(
-  mod,
-  name = "BASE_highs",
-  solver = solver_options$julia_highs
-)
-```
-
-[`solve_model()`](https://energyRt.org/reference/solve_model.md)
-interpolates and solves in one call. To inspect or modify the
-interpolated scenario, use the composable stages:
-
-``` r
-
-scen <- mod |>
-  interpolate(name = "REF") |>
-  solve()
-```
-
-The [Get started](https://energyrt.org/articles/energyRt.html) vignette
-explains the model and workflow step by step.
-
-## Modeling and analysis capabilities
-
-- **Bricks** — commodities, processes, user constraints and the
-  containers that hold them, each drawable and inspectable. [Model
-  bricks](https://energyrt.org/articles/model-bricks.html)
-- **Nested time** — user-defined calendars, mixed balancing timeframes,
-  sampled calendars for iteration. [Time
-  resolution](https://energyrt.org/articles/resolution.html)
-- **Nested space** — multi-level balances, coarse processes over fine
-  commodities, region aggregation and sub-territory solves. [Space
-  resolution](https://energyrt.org/articles/resolution.html)
-- **Vintages, clusters and graded resources** — one object expands into
-  a family of processes; tiered commodities and weather so the best
-  sites run out before the next grade starts. [Vintages &
-  clusters](https://energyrt.org/articles/variants.html)
-- **Four languages, a direct matrix, GPU and cloud** — MathProg, JuMP,
-  Pyomo or GAMS from one model; an LP/MPS matrix through multimod; NEOS
-  and cloud execution. [Solver
-  backends](https://energyrt.org/articles/backends.html)
-- **Solve strategies** — perfect foresight, myopic, sampled, region by
-  region, or guided toward a target, each recorded as a run.
-  [Workflow](https://energyrt.org/articles/workflow.html)
-- **Data and scenario management** — a project registry addressing
-  thousands of solved runs by name; Arrow-backed results larger than
-  memory. [Scenario
-  management](https://energyrt.org/articles/scenario-management.html)
-- **Validation and reproducibility** — structural checks that refuse a
-  meaningless model,
-  [`verify_solution()`](https://energyRt.org/reference/verify_solution.md)
-  re-deriving the model’s own identities, content hashes for every
-  object. [Workflow](https://energyrt.org/articles/workflow.html)
-- **Reporting and visualisation** —
-  [`draw()`](https://energyRt.org/reference/draw.md) diagrams,
-  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html),
-  maps, levelized costs without a solver, and HTML/PDF/Word reports for
-  any object. [Reports](https://energyrt.org/articles/reports.html),
-  [autoplot()](https://energyrt.org/articles/autoplot.html)
-
-The full inventory is in
-[Features](https://energyrt.org/articles/features.html).
-
-## Modeling languages and solve routes
-
-Four modelling languages, one direct-matrix route, and remote execution.
-The model definition does not change between them.
-
-| Route | What it does | Good fit |
-|----|----|----|
-| [GLPK / MathProg](https://www.gnu.org/software/glpk/) | Writes MathProg and solves with `glpsol` | First models, teaching, transparent local runs |
-| [Julia / JuMP](https://jump.dev/) | Writes JuMP for HiGHS, CBC, GLPK, CPLEX or cuOpt | Larger local models and a choice of algorithms |
-| [Python / Pyomo](https://www.pyomo.org/) | Writes Pyomo for HiGHS, CBC, GLPK or CPLEX | Python-based solver environments |
-| [GAMS](https://www.gams.com/) | Writes GAMS for solvers such as CPLEX or CBC | Existing institutional GAMS workflows |
-| [multimod](https://github.com/optimal2050/multimod) | Assembles the LP matrix directly, writes MPS, solves with HiGHS or cuOpt, or renders the formulation as LaTeX | Large linear problems, documentation, inspection |
-
-[NEOS](https://neos-server.org/) runs supported solver jobs remotely
-without a local licence. GPU first-order solving uses NVIDIA cuOpt
-through JuMP (Linux, or WSL on Windows), or cloud hardware through the
-experimental mmcloud route. Setup, presets and limits are in [Solver
-backends](https://energyrt.org/articles/backends.html).
+1.  **Components.** Commodities, and the processes that supply, convert,
+    store, trade and consume them, are R objects (“bricks” in the
+    documentation). Each can be drawn and inspected before the model is
+    solved.
+2.  **Space and time.** Regions form a hierarchy
+    ([geoscales](https://github.com/optimal2050/geoscales)) and the year
+    is divided by a nested calendar
+    ([timescales](https://github.com/optimal2050/timescales)). Each
+    commodity balances at a chosen level of both: in TOPIA, coal and gas
+    by zone, electricity by province and hour.
+3.  **Solution.** The model is interpolated over the planning horizon,
+    written for the selected solver and solved. Capacities, flows,
+    storage levels, costs and prices are returned at the resolution of
+    the model.
 
 ## Installation
 
@@ -244,57 +79,94 @@ backends](https://energyrt.org/articles/backends.html).
 pak::pkg_install(c("optimal2050/energyRt", "glpsol"))
 ```
 
-`pak` installs energyRt’s R dependencies, including the optimal2050
-packages listed in `DESCRIPTION`. The `glpsol` package bundles the GLPK
-binary on every platform, and energyRt uses it first; Julia/JuMP,
-Python/Pyomo or GAMS are configured separately. Then check the setup:
+The `glpsol` package contains the GLPK solver, which is sufficient for
+small models. Other solvers are described in the [installation
+guide](https://energyrt.org/articles/install.html);
+[`en_check_dependencies()`](https://energyRt.org/reference/en_check.md)
+lists those found.
+
+## Example
+
+The smallest version of TOPIA has one province with a gas plant, a solar
+plant and a battery, and four representative days of 24 hours. GLPK
+solves it in seconds.
 
 ``` r
 
 library(energyRt)
-en_setup()
-en_check_dependencies()
+
+TOPIA_TINY <- build_topia(
+  preset = "tiny",
+  as = "model",
+  name = "TOPIA_TINY"
+)
+
+REF <- solve_model(
+  TOPIA_TINY,
+  name = "REF",
+  solver = solver_options$glpk
+)
+
+getData(REF, name = "vTechCap", merge = TRUE)   # installed capacity
+autoplot(REF, type = "generation")              # generation by year
 ```
 
-The [installation guide](https://energyrt.org/articles/install.html) has
-the platform-specific steps.
+[Get started](https://energyrt.org/articles/energyRt.html) builds a
+first model object by object. [TOPIA
+I](https://energyrt.org/articles/topia-build.html) and [TOPIA
+II](https://energyrt.org/articles/topia-use.html) build the full
+teaching model and solve it under several scenarios.
+
+## Features
+
+- [**Processes**](https://energyrt.org/articles/model-bricks.html) with
+  several inputs and outputs, auxiliary flows and emissions
+- [**Storage**](https://energyrt.org/articles/storage.html) with
+  separately sized charger, reservoir and discharger
+- [**Time**](https://energyrt.org/articles/resolution.html#time-calendars-and-horizons):
+  nested calendars up to hourly, representative periods, several weather
+  years
+- [**Space**](https://energyrt.org/articles/resolution.html#space-regions-and-geoscales):
+  multi-level regions, regional subsets and aggregation
+- [**Vintages and
+  clusters**](https://energyrt.org/articles/variants.html): build years
+  and resource grades within one object
+- [**Policies**](https://energyrt.org/articles/model-bricks.html#policies-and-custom-constraints):
+  taxes, subsidies and user-defined constraints
+- [**Solution methods**](https://energyrt.org/articles/model-size.html):
+  perfect foresight, recursive, by sample, by region
+- [**Solvers**](https://energyrt.org/articles/workflow.html#choosing-a-backend):
+  GLPK, HiGHS, CBC, CPLEX and cuOpt (GPU); local, on NEOS or in the
+  cloud
+- [**Projects**](https://energyrt.org/articles/scenario-management.html):
+  saved models, scenarios and runs; results on disk in Arrow format
+- [**Validation**](https://energyrt.org/articles/debugging.html): checks
+  of the inputs, the matrix and the solution
+- [**Analysis**](https://energyrt.org/articles/reports.html): energy
+  balances, dual prices, levelized costs, scenario comparison, plots,
+  maps and reports
 
 ## Documentation
 
-- [Features](https://energyrt.org/articles/features.html) — the full
-  inventory of capabilities, organised by axis and workflow stage.
-- [Get started](https://energyrt.org/articles/energyRt.html) — the core
-  idea and first model.
-- [Model bricks](https://energyrt.org/articles/model-bricks.html) — the
-  objects used to describe a system.
-- [Model dimensions](https://energyrt.org/articles/resolution.html) and
-  [timescales](https://github.com/optimal2050/timescales) — user-defined
-  nested calendars and regional hierarchies.
-- [Storage](https://energyrt.org/articles/storage.html) and [Vintages &
-  clusters](https://energyrt.org/articles/variants.html) — the two
-  classes with the most structure, worked through end to end.
-- [Units](https://energyrt.org/articles/units.html) — stating units, and
-  the capacity-to-activity conversion.
-- [TOPIA I](https://energyrt.org/articles/topia-build.html),
-  [II](https://energyrt.org/articles/topia-use.html) and
-  [III](https://energyrt.org/articles/resolution.html) — building a
-  complete teaching model, running scenarios on it, and aggregating its
-  regions.
-- [Workflow](https://energyrt.org/articles/workflow.html), [scenario
-  management](https://energyrt.org/articles/scenario-management.html)
-  and [reports](https://energyrt.org/articles/reports.html) — from a
-  model to a reproducible study.
-- [reneuro](https://github.com/optimal2050/reneuro/) — the same
-  machinery applied to Europe + Neighbors power system at production
-  scale.
+- **First steps:**
+  [Installation](https://energyrt.org/articles/install.html), [Get
+  started](https://energyrt.org/articles/energyRt.html)
+- **Cheat sheets:** [one or two pages per
+  topic](https://energyrt.org/articles/cheatsheets.html), as web pages
+  and PDF
+- **TOPIA:** [the model](https://energyrt.org/articles/topia.html),
+  [building it](https://energyrt.org/articles/topia-build.html),
+  [running scenarios](https://energyrt.org/articles/topia-use.html)
+- **Articles:** the pages linked under Features, and [Units, conversions
+  and currencies](https://energyrt.org/articles/units.html)
+- **Application:** [reneuro](https://github.com/optimal2050/reneuro/), a
+  power system model of Europe and neighboring countries built with
+  energyRt
 
-## Status
+## Status and citation
 
-Version 0.90 is the pre-release for v1.0 and the first release since
-`v0.50-beta`; what remains before v1.0 is testing, debugging and
-visualisation rather than new structure. The [release
-notes](https://energyrt.org/news/) list what changed.
-
-Bug reports and proposed improvements go to the [issue
-tracker](https://github.com/optimal2050/energyRt/issues). The package
-website is <https://energyrt.org>.
+The package is in active development towards version 1.0; the [release
+notes](https://energyrt.org/news/) list the changes. Questions and bug
+reports go to the [issue
+tracker](https://github.com/optimal2050/energyRt/issues). To cite
+energyRt, see `citation("energyRt")`.

@@ -139,8 +139,9 @@ gas_investment <- data.frame(
 EGAS <- newTechnology(
   name = "EGAS",
   desc = "Combined-cycle gas power plant",
-  input = list(comm = "GAS"),
-  output = list(comm = "ELC"),
+  input = list(comm = "GAS", unit = "PJ"),
+  output = list(comm = "ELC", unit = "PJ"),
+  units = list(capacity = "GW", activity = "PJ", currency = "MEUR"),
   ceff = gas_efficiency,
   invcost = gas_investment,
   fixom = 25,

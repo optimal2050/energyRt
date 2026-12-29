@@ -6,13 +6,16 @@ derived values work
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-parameters.pdf)
-· energyRt 0.91.5.9034 (dev) · 2026-12-27
+· energyRt 0.91.5.9035 (dev) · 2026-12-28
 
 From a slot to a parameter
 
 ``` r
 EWIN <- newTechnology("EWIN",
-  output = list(comm = "ELC"), cap2act = 8760,
+  output = list(comm = "ELC", unit = "GWh"),
+  units = list(capacity = "GW",
+    activity = "GWh", currency = "MEUR"),
+  cap2act = 8760,
   af = data.frame(year = c(2030, 2050),
                   af.fx = c(0.30, 0.40)),
   invcost = list(invcost = 1300), olife = 25)
@@ -517,7 +520,9 @@ A fixed bound, a stock
 
 ``` r
 EFIX <- newTechnology("EFIX",
-  output = list(comm = "ELC"),
+  output = list(comm = "ELC", unit = "GWh"),
+  units = list(capacity = "GW",
+    activity = "GWh", currency = "MEUR"),
   cap2act = 8760, af = list(af.fx = 0.5),
   capacity = data.frame(year = 2030,
                         stock = 1),

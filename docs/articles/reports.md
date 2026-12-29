@@ -120,13 +120,14 @@ A technology to price and report on:
 
 PP <- newTechnology(
   "PP", desc = "Gas power plant",
-  input  = list(comm = "GAS", unit = "GWh"),
-  output = list(comm = "ELC", unit = "GWh"),
+  input  = list(comm = "GAS", unit = "TWh"),
+  output = list(comm = "ELC", unit = "TWh"),
+  units  = list(capacity = "GW", activity = "TWh", currency = "MUSD"),
   ceff   = data.frame(comm = "GAS", cinp2use = 0.55),
   invcost = data.frame(invcost = 800),
   fixom = data.frame(fixom = 20), varom = data.frame(varom = 2),
   af = data.frame(af.up = 0.85),
-  vintage = data.frame(olife = 25L), cap2act = 8.76)
+  vintage = data.frame(olife = 25L), cap2act = 8.76)  # TWh per GW-year
 ```
 
 ## Levelized costs, cached
@@ -158,9 +159,9 @@ identical question returns instantly from disk:
 
 lc2 <- levcost(PP, price = c(GAS = 25), discount = 0.06,
                base_year = 2025)
-#> levcost: cached result is current: ~/AppData/Local/Temp/Rtmpu892Mn/rep-demo/levcosts/PP@0e5fa636.rds (force = TRUE to recompute)
+#> levcost: cached result is current: ~/AppData/Local/Temp/Rtmp88wVOM/rep-demo/levcosts/PP@a8a98183.rds (force = TRUE to recompute)
 list.files(get_levcost_cache_path())
-#> [1] "PP@0e5fa636.rds" "PP@0e5fa636.yml"
+#> [1] "PP@a8a98183.rds" "PP@a8a98183.yml"
 ```
 
 Anything that changes the answer — the technology’s data, `discount`,
@@ -196,7 +197,7 @@ nothing:
 ``` r
 
 f <- report(PP, levcost = lc, format = "html", open = FALSE)
-#> Report up to date: ~\AppData\Local\Temp\Rtmpu892Mn\rep-demo\reports\report_PP.html (force = TRUE to re-render)
+#> Report up to date: ~\AppData\Local\Temp\Rtmp88wVOM\rep-demo\reports\report_PP.html (force = TRUE to re-render)
 ```
 
 Editing the technology, the template, or any argument invalidates the

@@ -35,11 +35,13 @@ bands:
                 timetable = make_timetable(
                   struct = list(ANNUAL = "ANNUAL")))
               ELC <- newCommodity("ELC",
-                timeframe = "ANNUAL")
+                unit = "PJ", timeframe = "ANNUAL")
               SUP_ELC <- newSupply("SUP_ELC", commodity = "ELC",
+                unit = "PJ",
                 supply = data.frame(cost = 1,
                                     ava.up = 6))
               DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
+                unit = "PJ",
                 demand = data.frame(demand = 10))
               short <- newModel("short", region = "R1",
                 calendar = ann, discount = 0.05,
@@ -51,8 +53,10 @@ bands:
         items:
           - code: |
               EOCGT <- newTechnology("EOCGT",
-                output = list(comm = "ELC"),
-                cap2act = 1,
+                output = list(comm = "ELC", unit = "PJ"),
+                units = list(capacity = "GW",
+                  activity = "PJ"),
+                cap2act = 31.536, # PJ per GW-year
                 capacity = data.frame(cap.up = 0))
               toy <- add(short, EOCGT)
               BASE <- interpolate_model(toy,

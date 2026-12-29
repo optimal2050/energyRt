@@ -26,9 +26,10 @@ A `data.frame` or `NULL` if no constrained groups found.
 # a co-firing plant whose biomass may cover at most 30% of the fuel group
 chp <- newTechnology(
   "CHP",
-  input   = data.frame(comm = c("COA", "BIO"), group = "fuel"),
-  output  = data.frame(comm = "ELC"),
-  group   = data.frame(group = "fuel", unit = "MMBtu"),
+  input   = data.frame(comm = c("COA", "BIO"), unit = "MWh", group = "fuel"),
+  output  = data.frame(comm = "ELC", unit = "MWh"),
+  units   = data.frame(capacity = "MW", activity = "MWh"),
+  group   = data.frame(group = "fuel", unit = "MWh"),
   ceff    = data.frame(comm = c("COA", "BIO"), cinp2use = c(0.40, 0.35),
                        grp.share.up = c(1, 0.3)),
   cap2act = 8760

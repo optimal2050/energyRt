@@ -296,6 +296,8 @@ panels:
               unit = "GWh"),
             ceff = list(comm = "ELC",
               use2cact = 0.4 * 277.8),
+            units = list(capacity = "GW",
+              activity = "GWh"),
             cap2act = 8760
           )
           draw(ECOA, COA)

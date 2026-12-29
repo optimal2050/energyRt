@@ -63,7 +63,8 @@ the EQUIVALENT reactance \code{1/x_eq = sum(1/x_i)}, not any one circuit's.
 }
 \examples{
 ac <- newACLine("L_W1_W2", commodity = "ELC", from = "W1", to = "W2",
-                reactance = 0.02, resistance = 0.001)
+                units = list(capacity = "GW", activity = "GWh"),
+                cap2act = 8760, reactance = 0.02, resistance = 0.001)
 
 # an AC line is bidirectional: both directions are declared as routes
 ac@routes

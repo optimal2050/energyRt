@@ -16,8 +16,10 @@ bands:
           - code: |
               vin <- c("2025", "2035", "2045")
               EGAS <- newTechnology("EGAS", desc = "Gas plant",
-                input = data.frame(comm = "GAS"),
-                output = data.frame(comm = "ELC"),
+                input = data.frame(comm = "GAS", unit = "GWh"),
+                output = data.frame(comm = "ELC", unit = "GWh"),
+                units = data.frame(capacity = "GW",
+                  activity = "GWh", currency = "MUSD"),
                 vintage = data.frame(vintage = vin,
                   start = c(2025, 2035, 2045), # first build
                   end = 2050,                  # last build
@@ -27,7 +29,7 @@ bands:
                 invcost = data.frame(vintage = vin,
                   invcost = c(1200, 900, 800)),
                 capacity = data.frame(cap.up = 400), # all three
-                cap2act = 8.76)
+                cap2act = 8760)              # GWh per GW-year
           - figure: draw(EGAS, vintage = "2035")
             w: 5.6
             h: 3.4
@@ -38,7 +40,9 @@ bands:
         items:
           - code: |
               EWIN <- newTechnology("EWIN", desc = "Wind",
-                output = data.frame(comm = "ELC"),
+                output = data.frame(comm = "ELC", unit = "GWh"),
+                units = data.frame(capacity = "GW",
+                  activity = "GWh", currency = "MUSD"),
                 cluster = data.frame(
                   cluster = c("01", "02", "03"),
                   desc = c("best", "average", "leftovers"),
@@ -52,7 +56,7 @@ bands:
                   cluster = c("01", "02", "03"),
                   invcost = c(600, 900, 1800)),
                 vintage = data.frame(olife = 25),
-                cap2act = 8.76)
+                cap2act = 8760)
           - figure: draw(EWIN, cluster = "02", cluster_style = "rail")
             w: 5.6
             h: 3.4
@@ -63,8 +67,10 @@ bands:
         items:
           - code: |
               ECOA <- newTechnology("ECOA",
-                input = data.frame(comm = "COA"),
-                output = data.frame(comm = "ELC"),
+                input = data.frame(comm = "COA", unit = "GWh"),
+                output = data.frame(comm = "ELC", unit = "GWh"),
+                units = data.frame(capacity = "GW",
+                  activity = "GWh", currency = "MUSD"),
                 vintage = data.frame(vintage = vin, olife = 40,
                   start = c(2025, 2035, 2045), end = 2050),
                 cluster = data.frame(
@@ -74,7 +80,7 @@ bands:
                   cluster = c("SUB", "USC", "CCS", "CCS"),
                   comm = "ELC", cact2cout = c(.38, .45, .33, .36)),
                 invcost = data.frame(invcost = 1500),
-                cap2act = 8.76)
+                cap2act = 8760)
           - figure: draw(ECOA, vintage = "2035", cluster = "CCS", cluster_style = "deck")
             w: 5.6
             h: 3.4
@@ -171,7 +177,7 @@ panels:
             cluster = data.frame(
               cluster = c("01", "02", "03")))
           RES_LAND <- newSupply("RES_LAND",
-            commodity = "LAND",
+            commodity = "LAND", unit = "kha",
             cluster = data.frame(
               cluster = c("01", "02", "03")),
             supply = data.frame(
@@ -193,7 +199,10 @@ panels:
   - title: Storage and trade families
     items:
       - code: |
-          STG_BTR <- newStorage("STG_BTR", commodity = "ELC",
+          STG_BTR <- newStorage("STG_BTR",
+            commodity = "ELC",
+            units = data.frame(capacity = "GW",
+              activity = "GWh", currency = "MUSD"),
             vintage = data.frame(
               vintage = vin, end = 2050,
               start = c(2025, 2035, 2045),
@@ -209,7 +218,10 @@ panels:
           lt <- lossTranches(
             shares = c(0.4, 0.35, 0.25),
             loss = 0.03)  # 3% lost at full load
-          TBD_ELC_R1_R2 <- newACLine("TBD_ELC_R1_R2", commodity = "ELC",
+          TBD_ELC_R1_R2 <- newACLine("TBD_ELC_R1_R2",
+            commodity = "ELC",
+            units = data.frame(capacity = "GW",
+              activity = "GWh"), cap2act = 8760,
             from = "R1", to = "R2", reactance = 0.1,
             cluster = lt$cluster, trade = lt$trade)
         note: 'Quadratic losses as three parallel tranches with rising loss rates; their capacities stay in proportion (`cap.share.fx`).'

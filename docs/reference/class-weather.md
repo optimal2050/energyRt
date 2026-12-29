@@ -107,23 +107,23 @@ multiply.
 
   cluster
 
-  : character. Tier label, used in the expanded object name.
+  :   character. Tier label, used in the expanded object name.
 
   desc
 
-  : character. Description of the tier.
+  :   character. Description of the tier.
 
   region
 
-  : character. Region(s) the tier's series is declared for, NA for
-    everywhere. Intersected with the object's own `region` slot. A
-    process whose region no tier series covers (directly or through the
-    nearest ancestor) is an error, not a silent zero.
+  :   character. Region(s) the tier's series is declared for, NA for
+      everywhere. Intersected with the object's own `region` slot. A
+      process whose region no tier series covers (directly or through
+      the nearest ancestor) is an error, not a silent zero.
 
   order
 
-  : integer. Reporting order, 1 = the best tier. Without it labels sort
-    alphabetically and "T10" would precede "T2".
+  :   integer. Reporting order, 1 = the best tier. Without it labels
+      sort alphabetically and "T10" would precede "T2".
 
 - `weather`:
 
@@ -133,35 +133,36 @@ multiply.
 
   cluster
 
-  : character. Tier this row belongs to, NA for every tier. See the
-    `cluster` slot.
+  :   character. Tier this row belongs to, NA for every tier. See the
+      `cluster` slot.
 
   wyear
 
-  : integer. Weather year the row was observed in, NA for every weather
-    year. One object can hold the series of several weather years; a
-    build reads those named by `interpolate_model(wyear = )`. Not
-    together with `year` in one object.
+  :   integer. Weather year the row was observed in, NA for every
+      weather year. One object can hold the series of several weather
+      years; a build reads those named by `interpolate_model(wyear = )`.
+      Not together with `year` in one object.
 
   region
 
-  : character. Region name to apply the parameter, NA for every region.
+  :   character. Region name to apply the parameter, NA for every
+      region.
 
   year
 
-  : integer. Model year the row applies to, NA for every year. The years
-    between the given ones take the previous value, those before the
-    first and after the last the nearest; `interpolation` sets another
-    rule. Not together with `wyear` in one object.
+  :   integer. Model year the row applies to, NA for every year. The
+      years between the given ones take the previous value, those before
+      the first and after the last the nearest; `interpolation` sets
+      another rule. Not together with `wyear` in one object.
 
   timeslice
 
-  : character. Time timeslice to apply the parameter, NA for every
-    timeslice.
+  :   character. Time timeslice to apply the parameter, NA for every
+      timeslice.
 
   wval
 
-  : numeric. Weather factor value.
+  :   numeric. Weather factor value.
 
 - `interpolation`:
 

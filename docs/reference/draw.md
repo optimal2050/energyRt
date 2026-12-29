@@ -15,6 +15,9 @@ draw.technology(
   cluster = NULL,
   ghost = ghost_options(),
   cluster_style = c("rail", "deck", "none"),
+  brackets = "auto",
+  bracket_style = c("rounded", "bars", "flow"),
+  headers = "auto",
   box_width = 0.46,
   box_height = box_width * .draw_ratio,
   max_facets = 24L
@@ -152,6 +155,27 @@ draw(
   with the selection filled, `"deck"` slivers at the box edge suggesting
   a stack of cards (not for a commodity or a weather), or `"none"`.
 
+- brackets:
+
+  for a technology: when to draw the marks tying the flows inside the
+  box, around the grouped inputs, all inputs (`use`), all outputs
+  (`act`) and the grouped outputs. `"auto"` (the default) marks a side
+  with more than one commodity in `@input` or `@output`, `"all"` (or
+  `TRUE`) one commodity too, `"none"` (or `FALSE`) nothing.
+
+- bracket_style:
+
+  for a technology: `"rounded"` (the default) draws brackets, `"bars"`
+  translucent bars, `"flow"` lines from each input through its group to
+  `use`, on to `act` and out to each output.
+
+- headers:
+
+  for a technology: the names of the columns inside the box. `"auto"`
+  (the default) writes `inp` and `use` when the technology has an
+  `@input`, `act` and `out` when it has an `@output`; `"all"` (or
+  `TRUE`) writes the four of them, `"none"` (or `FALSE`) nothing.
+
 - box_width, box_height:
 
   width and height of the process box, as shares of the width and the
@@ -163,6 +187,13 @@ draw(
   refuse to lay out more than this many panels for `vintage = "all"` /
   `cluster = "all"`. A full 11 x 4 grid is unreadable, and silently
   drawing it is worse than saying so.
+
+- variant_name:
+
+  whether the title carries the vintage and the cluster drawn, the name
+  the solver uses (`EGAS_VIN2035`). `FALSE` (the default) writes the
+  name of the object; the vintage and the cluster are marked under the
+  box.
 
 - route, node:
 
@@ -183,15 +214,6 @@ draw(
   `draw(tech, COA)`, marks its input when it carries emission factors
   and unmarks it when it has none. For a commodity: the same mark where
   its emissions (`@emis`) leave, which arise when it is burnt.
-
-- brackets:
-
-  for a technology (passed in `...`): the marks tying the flows inside
-  the box. `"rounded"` (the default) draws brackets around the grouped
-  inputs, all inputs (`use`), all outputs (`act`) and the grouped
-  outputs; `"bars"` draws them as translucent bars; `"flow"` draws lines
-  from each input through its group to `use`, on to `act` and out to
-  each output.
 
 - area:
 
@@ -250,6 +272,7 @@ TECH01 <- newTechnology(
     group = c("3", NA, "3"),
     unit = c("unit3", "unit4", "unit6")
   ),
+  units = data.frame(capacity = "GW", activity = "GWh", currency = "MUSD"),
   group = data.frame(
     group = c("1", "2", "3"),
     desc = c("Group1", "Group2", "Group3"),
@@ -281,20 +304,19 @@ TECH01 <- newTechnology(
     cap2aout = c(NA, NA, 3, NA),
     cout2aout = c(NA, NA, NA, 4)
   ),
+  af = data.frame(af.up = 1),
   weather = data.frame(
     weather = "WEATHER_CF1",
     waf.up = .99
   )
 )
-#> Warning: A weather factor with no bound under it:
-#>    TECH01@weather$waf needs af.up
-#> The weather factor multiplies the bound, so on its own it constrains nothing. Declare af.up as well (`.fx` covers both sides). Interpolation refuses this.
 draw(TECH01)
 
 STG_ELC <- newStorage(
   name = "STG_ELC", # used in sets
   desc = "Electricity storage (battery)", # for own reference
   commodity = "ELECTRICITY", # must match the commodity name in the model
+  units = list(capacity = "GW", activity = "GWh", currency = "MUSD"),
   aux = data.frame(
     acomm = "LITHIUM", # auxiliary commodity for battery production
     unit = "ton" # unit of the auxiliary commodity
@@ -414,6 +436,7 @@ PIPELINE2 <- newTrade(
   name = "PIPELINE2",
   desc = "Some transport pipeline",
   commodity = "OIL",
+  units = list(capacity = "Mt/year", activity = "Mt", currency = "MUSD"),
   routes = data.frame(
     src = c("R1", "R1", "R2", "R3"),
     dst = c("R2", "R3", "R3", "R2")

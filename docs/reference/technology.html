@@ -15,7 +15,7 @@ documentation."><meta property="og:image" content="https://energyRt.org/logo.png
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9035</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -766,6 +766,9 @@ every technology.</p></dd>
 <span class="r-in"><span>    comm <span class="op">=</span> <span class="st">"ELC"</span>, <span class="co"># name of output commodity</span></span></span>
 <span class="r-in"><span>    unit <span class="op">=</span> <span class="st">"MWh"</span> <span class="co"># unit of the output commodity</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span>,</span></span>
+<span class="r-in"><span>  units <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span> <span class="co"># units of capacity, activity and costs</span></span></span>
+<span class="r-in"><span>    capacity <span class="op">=</span> <span class="st">"MW"</span>, activity <span class="op">=</span> <span class="st">"MWh"</span>, currency <span class="op">=</span> <span class="st">"USD"</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span>,</span></span>
 <span class="r-in"><span>  aux <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>    acomm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"NOx"</span>, <span class="st">"SO2"</span>, <span class="st">"Hg"</span><span class="op">)</span>, <span class="co"># names of auxilary commodities</span></span></span>
 <span class="r-in"><span>    unit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"kg"</span>, <span class="st">"kg"</span>, <span class="st">"g"</span><span class="op">)</span> <span class="co"># units</span></span></span>
@@ -792,7 +795,7 @@ every technology.</p></dd>
 <span class="r-in"><span>  <span class="op">)</span>,</span></span>
 <span class="r-in"><span>  fixom <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span> <span class="co"># fixed operational and maintenance cost</span></span></span>
 <span class="r-in"><span>    region <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R1"</span>, <span class="st">"R2"</span>, <span class="cn">NA</span><span class="op">)</span>, <span class="co"># regions, NA - all other regions</span></span></span>
-<span class="r-in"><span>    fixom <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">200</span>, <span class="fl">150</span><span class="op">)</span> <span class="co"># MW a year</span></span></span>
+<span class="r-in"><span>    fixom <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">200</span>, <span class="fl">150</span><span class="op">)</span> <span class="co"># $ per MW a year</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span>,</span></span>
 <span class="r-in"><span>  varom <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span> <span class="co"># variable operational and maintenance cost</span></span></span>
 <span class="r-in"><span>    region <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R1"</span>, <span class="st">"R2"</span><span class="op">)</span>, <span class="co"># regions</span></span></span>

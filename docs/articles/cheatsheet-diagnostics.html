@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9035</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -228,7 +228,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="cs" style="--accent:#943126">
 <div class="cs-sub">
 <p>A check for each stage: declared model, interpolated scenario, infeasible solve, solved result</p>
-<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-diagnostics.pdf">PDF, A4, one page</a> · <span class="cs-ver">energyRt 0.91.5.9034 (dev)</span> · 2026-12-27</span>
+<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-diagnostics.pdf">PDF, A4, one page</a> · <span class="cs-ver">energyRt 0.91.5.9035 (dev)</span> · 2026-12-28</span>
 </div>
 <div class="cs-main">
 <div class="band" style="--bw:1.6fr 1.15fr 1.25fr">
@@ -290,11 +290,13 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <span>  timetable <span class="op">=</span> <span class="fu"><a href="../reference/calendar.html">make_timetable</a></span><span class="op">(</span></span>
 <span>    struct <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ANNUAL <span class="op">=</span> <span class="st">"ANNUAL"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">ELC</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newCommodity.html">newCommodity</a></span><span class="op">(</span><span class="st">"ELC"</span>,</span>
-<span>  timeframe <span class="op">=</span> <span class="st">"ANNUAL"</span><span class="op">)</span></span>
+<span>  unit <span class="op">=</span> <span class="st">"PJ"</span>, timeframe <span class="op">=</span> <span class="st">"ANNUAL"</span><span class="op">)</span></span>
 <span><span class="va">SUP_ELC</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newSupply.html">newSupply</a></span><span class="op">(</span><span class="st">"SUP_ELC"</span>, commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>  unit <span class="op">=</span> <span class="st">"PJ"</span>,</span>
 <span>  supply <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>                      ava.up <span class="op">=</span> <span class="fl">6</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">DEM_ELC</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newDemand.html">newDemand</a></span><span class="op">(</span><span class="st">"DEM_ELC"</span>, commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>  unit <span class="op">=</span> <span class="st">"PJ"</span>,</span>
 <span>  demand <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>demand <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">short</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span><span class="st">"short"</span>, region <span class="op">=</span> <span class="st">"R1"</span>,</span>
 <span>  calendar <span class="op">=</span> <span class="va">ann</span>, discount <span class="op">=</span> <span class="fl">0.05</span>,</span>
@@ -303,8 +305,10 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <span><span class="fu"><a href="../reference/check_feasibility.html">check_feasibility</a></span><span class="op">(</span><span class="va">short</span><span class="op">)</span></span></code></pre>
 <div class="cnote">Supply capped at 6 against a demand of 10: found before any solve, with the shortfall and the object that forces it.</div></section><section class="panel"><div class="ph">After interpolation</div>
 <pre><code class="r"><span><span class="va">EOCGT</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span><span class="st">"EOCGT"</span>,</span>
-<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span><span class="op">)</span>,</span>
-<span>  cap2act <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
+<span>  units <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"GW"</span>,</span>
+<span>    activity <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
+<span>  cap2act <span class="op">=</span> <span class="fl">31.536</span>, <span class="co"># PJ per GW-year</span></span>
 <span>  capacity <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>cap.up <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">toy</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add.html">add</a></span><span class="op">(</span><span class="va">short</span>, <span class="va">EOCGT</span><span class="op">)</span></span>
 <span><span class="va">BASE</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">toy</span>,</span>

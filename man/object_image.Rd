@@ -21,7 +21,7 @@ report whether the reference can be used. Local paths are checked for
 existence; URLs are reported as such without a network round-trip.
 }
 \examples{
-COA <- newCommodity("COA", image = "https://example.org/coal.png")
+COA <- newCommodity("COA", unit = "PJ", image = "https://example.org/coal.png")
 object_image(COA)
 }
 \seealso{

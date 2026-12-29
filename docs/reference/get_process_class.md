@@ -43,7 +43,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> == interpolate_model: EX =============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 16.4 GB
+#> storage:   in memory, auto-switch to disk at 19.0 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -96,7 +96,7 @@ scen <- interpolate_model(mod, name = "EX")
 #>   param rows : 162,225
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 45.8 Mb, 6.5s)
+#> Scenario 'EX' interpolated  (in memory, 45.8 Mb, 10.6s)
 
 # the class of the processes asked for, or of every one of them
 get_process_class(scen, process = c("ECOA", "STG_ELC"))

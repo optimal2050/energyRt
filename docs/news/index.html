@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9035</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -475,8 +475,10 @@
 <li><p><code><a href="../reference/draw.html">draw()</a></code> takes <code>vintage =</code> and <code>cluster =</code> on storage and trade, and <code>cluster =</code> on supply, demand, import and export: each member is drawn with its own values.</p></li>
 <li><p><code><a href="../reference/draw.html">draw()</a></code> on a trade draws one route with both of its ends; <code>route =</code> picks it, <code>node =</code> gives the view from one region.</p></li>
 <li><p><code><a href="../reference/draw.html">draw()</a></code> marks a burnt input with a flame, or with <code>icons = FALSE</code> a circle filled by the <code>combustion</code> factor; commodities given after the technology tell which inputs emit.</p></li>
-<li><p><code>draw(brackets = )</code> on a technology: <code>"rounded"</code> brackets, <code>"bars"</code> or <code>"flow"</code> lines.</p></li>
+<li><p><code><a href="../reference/draw.html">draw()</a></code> of a technology: <code>brackets</code> (<code>"auto"</code>, <code>"all"</code>, <code>"none"</code>) marks by default only a side with several commodities, <code>bracket_style</code> is <code>"rounded"</code>, <code>"bars"</code> or <code>"flow"</code>, and <code>headers</code> sets the names <code>inp</code>, <code>use</code>, <code>act</code>, <code>out</code>.</p></li>
+<li><p><code><a href="../reference/draw.html">draw()</a></code> titles a vintage or a cluster with the name of its object; <code>variant_name = TRUE</code> writes the solver’s name, <code>EGAS_VIN2035</code>.</p></li>
 <li><p><code>draw(area = )</code>: the figure follows the shape of the device from square to 1.5 times as wide (<code>"auto"</code>), keeps the box’s shape on any device (<code>"square"</code>), or fills the device; <code>box_width</code> and <code>box_height</code> size the box for every class.</p></li>
+<li><p><code><a href="../reference/draw.html">draw()</a></code>: a figure resized after drawing, or placed in a layout of several plots, keeps its title and is no longer cut off.</p></li>
 <li><p><code><a href="../reference/draw.html">draw()</a></code> shows a demand’s <code>scale</code> and weather link, the reserve of an export and an import, the weather link and capacity links of a trade.</p></li>
 <li><p><code><a href="../reference/draw.html">draw()</a></code> on a storage always draws the reservoir, flags one that nothing sizes, and shows the start level and the level targets.</p></li>
 <li><p><code><a href="../reference/draw.html">draw()</a></code> writes the stock, the retirement bounds and whether early retirement is on: at the bottom of a technology or trade, under each part of a storage.</p></li>
@@ -631,7 +633,9 @@
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-0-90-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-90-0"></a></h3>
-<ul><li><p>A constraint that asks for new capacity in a fixed base year is no longer blocked, however it names the process. Upper limits and constraints on later years no longer free a process in the base year.</p></li>
+<ul><li><p><code><a href="../reference/storage_duration.html">storage_duration()</a></code> counts the hours in which a store is empty and returns them with zeros. It skipped them, so a store that often runs empty seemed to hold its energy for longer.</p></li>
+<li><p><code><a href="../reference/storage_duration.html">storage_duration()</a></code> splits each weather year on its own and returns it in the column <code>wyear</code>; it read several weather years as one series.</p></li>
+<li><p>A constraint that asks for new capacity in a fixed base year is no longer blocked, however it names the process. Upper limits and constraints on later years no longer free a process in the base year.</p></li>
 <li><p>The capacity links of a trade (<code>ncap2*</code>, <code>pho2*</code>, <code>ret2*</code>) reach an auxiliary commodity of a coarser <code>timeframe</code> than the trade; they were zero.</p></li>
 <li><p>An auxiliary output of a technology or a storage declared at a region coarser than the commodity is an error, as for a main output. It was split between the regions beneath, or lost if nothing used the commodity there. Auxiliary inputs are still drawn from them.</p></li>
 <li><p>An emission of a process coarser than the <code>timeframe</code> or the <code>geoframe</code> the emission is balanced at is an error. It entered no balance, so a tax or a limit did not count it.</p></li>

@@ -193,7 +193,7 @@ Chain them and a volume of coal becomes an energy. Given the properties,
 chain itself:
 
 > **Not in this build.** Commodity-aware conversion is not available in
-> energyRt 0.91.5.9034. The calls below are shown for reference; their
+> energyRt 0.91.5.9035. The calls below are shown for reference; their
 > output will appear here once the feature lands.
 
 ``` r
@@ -409,7 +409,7 @@ GAS_SUP <- newSupply("GAS_SUP", commodity = "GAS", unit = "PJ",
                      units = data.frame(currency = "MUSD2015"),
                      supply = data.frame(cost = 8))
 mod <- newModel("demo", currency = "MUSD2020",
-                data = add(newRepository("r"), newCommodity("GAS"), PV,
+                data = add(newRepository("r"), newCommodity("GAS", unit = "PJ"), PV,
                            GAS_SUP))
 mod <- normalize_model_currency(mod)
 #> Currency normalisation -> MUSD2020

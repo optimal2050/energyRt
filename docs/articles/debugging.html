@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9035</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -192,7 +192,7 @@ seconds.</p>
 <span><span class="va">debug_project</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"debugging"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/project.html">delete_project</a></span><span class="op">(</span><span class="va">debug_project</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/accessors.html">create_project</a></span><span class="op">(</span>path <span class="op">=</span> <span class="va">debug_project</span><span class="op">)</span></span>
-<span><span class="co">#&gt; energyRt project created: ~/AppData/Local/Temp/Rtmp6xFGst/debugging</span></span>
+<span><span class="co">#&gt; energyRt project created: ~/AppData/Local/Temp/RtmpGmguLt/debugging</span></span>
 <span><span class="co">#&gt; energyRt project: debugging (0 registered scenarios, ondisk = auto)</span></span>
 <span></span>
 <span><span class="va">annual_timetable</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar.html">make_timetable</a></span><span class="op">(</span>struct <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ANNUAL <span class="op">=</span> <span class="st">"ANNUAL"</span><span class="op">)</span><span class="op">)</span></span>
@@ -317,8 +317,9 @@ combined cycle plant has 5 units of standing capacity and is capped at
 <span><span class="va">CCGT</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"CCGT"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Combined-cycle gas power plant"</span>,</span>
-<span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"GAS"</span><span class="op">)</span>,</span>
-<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span><span class="op">)</span>,</span>
+<span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"GAS"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
+<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
+<span>  units <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"PJ/year"</span>, activity <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
 <span>  cap2act <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  ceff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    comm <span class="op">=</span> <span class="st">"GAS"</span>,</span>
@@ -334,8 +335,9 @@ combined cycle plant has 5 units of standing capacity and is capped at
 <span><span class="va">OCGT</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"OCGT"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Open-cycle gas power plant"</span>,</span>
-<span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"GAS"</span><span class="op">)</span>,</span>
-<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span><span class="op">)</span>,</span>
+<span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"GAS"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
+<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
+<span>  units <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"PJ/year"</span>, activity <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
 <span>  cap2act <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  ceff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    comm <span class="op">=</span> <span class="st">"GAS"</span>,</span>
@@ -454,7 +456,7 @@ status records it.</p>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: Scenario 'REF': the model is INFEASIBLE (glpsol: PROBLEM HAS NO PRIMAL</span></span>
 <span><span class="co">#&gt; FEASIBLE SOLUTION). No solution was written to</span></span>
-<span><span class="co">#&gt; ~/AppData/Local/Temp/Rtmp6xFGst/debugging/scenarios/REF-toy-annual/runs/glpk</span></span>
+<span><span class="co">#&gt; ~/AppData/Local/Temp/RtmpGmguLt/debugging/scenarios/REF-toy-annual/runs/glpk</span></span>
 <span></span>
 <span><span class="va">REF</span><span class="op">@</span><span class="va">status</span><span class="op">$</span><span class="va">optimal</span></span>
 <span><span class="co">#&gt; [1] FALSE</span></span></code></pre></div>
@@ -552,7 +554,7 @@ querying the variables:</p>
 <span><span class="co">#&gt; Solution: optimal, objective 5002.5  (run glpk)</span></span>
 <span><span class="co">#&gt; Dummy:    import/export costs 5000</span></span>
 <span><span class="co">#&gt; Duals:    18 constraint(s), 3 variable(s); vertex</span></span>
-<span><span class="co">#&gt; Runs:     glpk  solved, read  (objective 5002.5, 1.1s)</span></span>
+<span><span class="co">#&gt; Runs:     glpk  solved, read  (objective 5002.5, 1.8s)</span></span>
 <span><span class="co">#&gt; Size:     6 Mb</span></span></code></pre></div>
 <p>The price should be well above every real cost in the model, so that
 the slack is used only where nothing else can close the balance. The
@@ -619,8 +621,8 @@ and reports any row that does not close.</p>
 <span><span class="co">#&gt; verify_solution: scenario 'SLACK' -- OK</span></span>
 <span><span class="co">#&gt;   9 check(s) ran, 2 skipped</span></span>
 <span><span class="co">#&gt;   user_costs       skipped   (vTotalUserCosts not in solution) </span></span>
-<span><span class="co">#&gt;   units            ok        rows=155 reported=75 </span></span>
-<span><span class="co">#&gt;       technology 74/140  supply 1/10</span></span>
+<span><span class="co">#&gt;   units            ok        rows=155 reported=47 </span></span>
+<span><span class="co">#&gt;       technology 46/140  supply 1/10</span></span>
 <span><span class="co">#&gt;   excluded_limits  skipped   (no limit was excluded from this run)</span></span></code></pre></div>
 <p><code><a href="../reference/verify_checks.html">verify_checks()</a></code> lists the available checks;
 <code>checks = "all"</code> adds the costlier ones.</p>
@@ -642,7 +644,7 @@ and status for every combination and flags disagreement per solver.</p>
 <span></span>
 <span><span class="va">slack_compared</span><span class="op">$</span><span class="va">summary</span></span>
 <span><span class="co">#&gt;   setting solver   ok seconds objective error</span></span>
-<span><span class="co">#&gt; 1 default   glpk TRUE    1.06    5002.5  &lt;NA&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 default   glpk TRUE    1.18    5002.5  &lt;NA&gt;</span></span></code></pre></div>
 <p>Further solvers are added to the <code>solvers</code> list, for
 example <code>solver_options$mm_highs</code> or
 <code>solver_options$julia_highs</code> where installed.</p>

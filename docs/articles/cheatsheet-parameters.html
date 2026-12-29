@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9035</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -228,13 +228,16 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="cs" style="--accent:#AD1457">
 <div class="cs-sub">
 <p>The solver's input: every value parameter, the slot column it is read from, its default and dimensions -- and how defaults, interpolation and derived values work</p>
-<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-parameters.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9034 (dev)</span> · 2026-12-27</span>
+<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-parameters.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9035 (dev)</span> · 2026-12-28</span>
 </div>
 <div class="cs-main">
 <div class="band" style="--bw:1.3fr 1.25fr 1.45fr">
 <section class="panel"><div class="ph">From a slot to a parameter</div>
 <pre><code class="r"><span><span class="va">EWIN</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span><span class="st">"EWIN"</span>,</span>
-<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span><span class="op">)</span>, cap2act <span class="op">=</span> <span class="fl">8760</span>,</span>
+<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span>
+<span>  units <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"GW"</span>,</span>
+<span>    activity <span class="op">=</span> <span class="st">"GWh"</span>, currency <span class="op">=</span> <span class="st">"MEUR"</span><span class="op">)</span>,</span>
+<span>  cap2act <span class="op">=</span> <span class="fl">8760</span>,</span>
 <span>  af <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2030</span>, <span class="fl">2050</span><span class="op">)</span>,</span>
 <span>                  af.fx <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.30</span>, <span class="fl">0.40</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  invcost <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>invcost <span class="op">=</span> <span class="fl">1300</span><span class="op">)</span>, olife <span class="op">=</span> <span class="fl">25</span><span class="op">)</span></span>
@@ -1967,7 +1970,9 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <span><span class="va">EWIN</span><span class="op">@</span><span class="va">interpolation</span><span class="op">$</span><span class="va">af.up</span> <span class="op">&lt;-</span> <span class="st">"inter"</span></span></code></pre>
 <div class="cnote">On an object the key is the column; the rule <code>inter</code> stops at the last given year.</div></section><section class="panel"><div class="ph">A fixed bound, a stock</div>
 <pre><code class="r"><span><span class="va">EFIX</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span><span class="st">"EFIX"</span>,</span>
-<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span><span class="op">)</span>,</span>
+<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span>
+<span>  units <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"GW"</span>,</span>
+<span>    activity <span class="op">=</span> <span class="st">"GWh"</span>, currency <span class="op">=</span> <span class="st">"MEUR"</span><span class="op">)</span>,</span>
 <span>  cap2act <span class="op">=</span> <span class="fl">8760</span>, af <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>af.fx <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>,</span>
 <span>  capacity <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2030</span>,</span>
 <span>                        stock <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>

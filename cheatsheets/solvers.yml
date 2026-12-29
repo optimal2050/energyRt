@@ -13,10 +13,10 @@ setup: |
   ann <- newCalendar(name = "annual",
     timetable = make_timetable(
       struct = list(ANNUAL = "ANNUAL")))
-  ELC <- newCommodity("ELC", timeframe = "ANNUAL")
-  SUP_ELC <- newSupply("SUP_ELC", commodity = "ELC",
+  ELC <- newCommodity("ELC", unit = "PJ", timeframe = "ANNUAL")
+  SUP_ELC <- newSupply("SUP_ELC", commodity = "ELC", unit = "PJ",
     supply = data.frame(cost = 1, ava.up = 20))
-  DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
+  DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC", unit = "PJ",
     demand = data.frame(demand = 10))
   mod <- newModel("toy", region = "R1", calendar = ann,
     discount = 0.05, horizon = newHorizon(period = 2030),

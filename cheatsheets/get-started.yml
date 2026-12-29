@@ -83,8 +83,10 @@ panels:
           EGAS <- newTechnology(
             name = "EGAS",
             desc = "Gas power plant",
-            input = list(comm = "GAS"),
-            output = list(comm = "ELC"),
+            input = list(comm = "GAS", unit = "PJ"),
+            output = list(comm = "ELC", unit = "PJ"),
+            units = list(capacity = "GW",
+              activity = "PJ", currency = "MEUR"),
             ceff = gas_efficiency,
             invcost = data.frame(invcost = 900),
             cap2act = 31.536,  # PJ per GW-year
@@ -149,7 +151,9 @@ panels:
           EWIN <- newTechnology(
             name = "EWIN",
             desc = "Wind farm",
-            output = list(comm = "ELC"),
+            output = list(comm = "ELC", unit = "PJ"),
+            units = list(capacity = "GW",
+              activity = "PJ", currency = "MEUR"),
             af = list(af.fx = 0.35),
             capacity = data.frame(cap.up = 2),
             invcost = data.frame(invcost = 1300),

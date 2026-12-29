@@ -52,8 +52,9 @@
 #' tech <- newTechnology(
 #'   "ECOAL",
 #'   desc    = "Coal power plant",
-#'   input   = data.frame(comm = "COA", unit = "MMBtu"),
+#'   input   = data.frame(comm = "COA", unit = "MWh"),
 #'   output  = data.frame(comm = "ELC", unit = "MWh"),
+#'   units   = data.frame(capacity = "MW", activity = "MWh", currency = "kUSD"),
 #'   ceff    = data.frame(comm = "COA", cinp2use = 0.4),
 #'   invcost = data.frame(invcost = 2000),
 #'   olife   = data.frame(olife = 30),

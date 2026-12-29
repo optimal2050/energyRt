@@ -95,8 +95,9 @@ ordinary case for any technology still on a learning curve:
 PP <- newTechnology(
   name = "PP",
   desc = "Gas plant, two build vintages",
-  input = data.frame(comm = "GAS", unit = "PJ"),
-  output = data.frame(comm = "ELC", unit = "GWh"),
+  input = data.frame(comm = "GAS", unit = "TWh"),
+  output = data.frame(comm = "ELC", unit = "TWh"),
+  units = data.frame(capacity = "GW", activity = "TWh", currency = "MUSD"),
   vintage = data.frame(
     vintage = c("2025", "2035"),
     start   = c(2025, 2035),   # first year this vintage may be BUILT
@@ -106,14 +107,14 @@ PP <- newTechnology(
   ceff = data.frame(
     vintage = c("2025", "2035"),
     comm = "ELC",
-    cact2cout = c(0.40, 0.55)  # GWh out per GWh of fuel in
+    cact2cout = c(0.40, 0.55)  # TWh out per TWh of fuel in
   ),
   invcost = data.frame(
     vintage = c("2025", "2035"),
     invcost = c(1200, 900)     # MUSD/GW
   ),
   capacity = data.frame(cap.up = 400),  # GW; no vintage column: both members
-  cap2act = 8.76                        # GW -> GWh/year
+  cap2act = 8.76                        # TWh per GW-year
 )
 ```
 
@@ -154,30 +155,33 @@ member. That is the general rule for every slot: a selector column left
 `NA` broadcasts to all variants, so you name a vintage only where the
 members actually differ.
 
-Units are stated on both flows and the conversion is explicit:
-`cap2act = 8.76` turns a capacity in GW into GWh per year, so `invcost`
+Units are stated on both flows and in `units`, and the conversion is
+explicit: `cap2act = 8.76` is the TWh a GW makes in a year, so `invcost`
 reads MUSD/GW and the levelized costs later in this article come out in
 USD/MWh.
 
 ``` r
 
-GAS <- newCommodity(name = "GAS", timeframe = "ANNUAL", unit = "PJ")
-ELC <- newCommodity(name = "ELC", timeframe = "SEASON", unit = "GWh")
+GAS <- newCommodity(name = "GAS", timeframe = "ANNUAL", unit = "TWh")
+ELC <- newCommodity(name = "ELC", timeframe = "SEASON", unit = "TWh")
 
 SUP_GAS <- newSupply(
   name = "SUP_GAS",
   commodity = "GAS",
-  supply = data.frame(cost = 4)   # MUSD/PJ
+  unit = "TWh",
+  supply = data.frame(cost = 4)   # MUSD/TWh
 )
 IMP_ELC <- newImport(
   name = "IMP_ELC",
   commodity = "ELC",
+  unit = "TWh",
   import = data.frame(price = 5000)  # backstop, never economic
 )
 DEM_GROW <- newDemand(
   name = "DEM_ELC",
   commodity = "ELC",
-  demand = data.frame(year = c(2025, 2050), demand = c(18, 30))  # GWh/slice
+  unit = "TWh",
+  demand = data.frame(year = c(2025, 2050), demand = c(18, 30))  # TWh/slice
 )
 
 repo_vin <- newRepository(
@@ -285,8 +289,9 @@ efficiency whose windows do not overlap:
 
 PP_year <- newTechnology(
   name = "PP",
-  input = data.frame(comm = "GAS", unit = "PJ"),
-  output = data.frame(comm = "ELC", unit = "GWh"),
+  input = data.frame(comm = "GAS", unit = "TWh"),
+  output = data.frame(comm = "ELC", unit = "TWh"),
+  units = data.frame(capacity = "GW", activity = "TWh", currency = "MUSD"),
   vintage = data.frame(olife = 30L),
   ceff = data.frame(comm = "ELC", cact2cout = 0.40),
   invcost = data.frame(
@@ -297,8 +302,9 @@ PP_year <- newTechnology(
 )
 PP_step <- newTechnology(
   name = "PP",
-  input = data.frame(comm = "GAS", unit = "PJ"),
-  output = data.frame(comm = "ELC", unit = "GWh"),
+  input = data.frame(comm = "GAS", unit = "TWh"),
+  output = data.frame(comm = "ELC", unit = "TWh"),
+  units = data.frame(capacity = "GW", activity = "TWh", currency = "MUSD"),
   vintage = data.frame(
     vintage = c("2025", "2035"),
     start   = c(2025, 2035),
@@ -382,7 +388,8 @@ ones are plentiful and expensive, and each grade has its own ceiling.
 EWIN <- newTechnology(
   name = "EWIN",
   desc = "Wind, three site grades",
-  output = data.frame(comm = "ELC", unit = "GWh"),
+  output = data.frame(comm = "ELC", unit = "TWh"),
+  units = data.frame(capacity = "GW", activity = "TWh", currency = "MUSD"),
   cluster = data.frame(
     cluster = c("01", "02", "03"),
     desc    = c("best sites", "average", "leftovers"),
@@ -418,8 +425,9 @@ model choose:
 
 PP_flat <- newTechnology(
   name = "PP_flat",
-  input = data.frame(comm = "GAS", unit = "PJ"),
-  output = data.frame(comm = "ELC", unit = "GWh"),
+  input = data.frame(comm = "GAS", unit = "TWh"),
+  output = data.frame(comm = "ELC", unit = "TWh"),
+  units = data.frame(capacity = "GW", activity = "TWh", currency = "MUSD"),
   ceff = data.frame(comm = "ELC", cact2cout = 0.4),
   invcost = data.frame(invcost = 1200),
   capacity = data.frame(cap.up = 400),
@@ -429,7 +437,8 @@ PP_flat <- newTechnology(
 DEM_FLAT <- newDemand(
   name = "DEM_ELC",
   commodity = "ELC",
-  demand = data.frame(demand = 18)   # GWh/slice, flat over the horizon
+  unit = "TWh",
+  demand = data.frame(demand = 18)   # TWh/slice, flat over the horizon
 )
 
 repo_clu <- newRepository(
@@ -459,11 +468,11 @@ cap[cap$year == 2025 & grepl("EWIN", cap$process), c("process", "value")]   # GW
 #> 17 EWIN_CL02 1.544209
 ```
 
-The best grade is built to its ceiling (8 GW), the average one likewise
-(16 GW), and the poor grade is left in the ground – its 40 GW of
-potential are not worth having at 1800 MUSD/GW. That is the point of a
-graded resource: a single average cost would have built either too much
-or too little.
+The best grade is built to its ceiling (8 GW), the average one covers
+what is left of the demand with 1.5 of its 16 GW, and the poor grade is
+left in the ground: at 1800 MUSD/GW its 40 GW are not worth having. That
+is the point of a graded resource: a single average cost would have
+built either too much or too little.
 
 ### Clusters that differ by region
 
@@ -476,7 +485,8 @@ resources:
 
 EWIN_R <- newTechnology(
   name = "EWIN",
-  output = data.frame(comm = "ELC", unit = "GWh"),
+  output = data.frame(comm = "ELC", unit = "TWh"),
+  units = data.frame(capacity = "GW", activity = "TWh", currency = "MUSD"),
   cluster = data.frame(
     cluster = c("01", "02"),
     region = c(NA, "R1")    # grade 02 exists in R1 only
@@ -490,6 +500,7 @@ EWIN_R <- newTechnology(
 DEM_SMALL <- newDemand(
   name = "DEM_ELC",
   commodity = "ELC",
+  unit = "TWh",
   demand = data.frame(demand = 6)
 )
 
@@ -652,8 +663,9 @@ per `(vintage, cluster)` cell.
 
 ECOA <- newTechnology(
   name = "ECOA",
-  input = data.frame(comm = "COA", unit = "PJ"),
-  output = data.frame(comm = "ELC", unit = "GWh"),
+  input = data.frame(comm = "COA", unit = "TWh"),
+  output = data.frame(comm = "ELC", unit = "TWh"),
+  units = data.frame(capacity = "GW", activity = "TWh", currency = "MUSD"),
   vintage = data.frame(
     vintage = c("2025", "2035"),
     start = c(2025, 2035),
@@ -723,7 +735,8 @@ WWIN <- newWeather(
 
 EWIN_W <- newTechnology(
   name = "EWIN",
-  output = data.frame(comm = "ELC", unit = "GWh"),
+  output = data.frame(comm = "ELC", unit = "TWh"),
+  units = data.frame(capacity = "GW", activity = "TWh", currency = "MUSD"),
   cluster = data.frame(cluster = c("01", "02"), region = NA_character_),
   capacity = data.frame(cluster = c("01", "02"), cap.up = 10),
   invcost = data.frame(cluster = c("01", "02"), invcost = 600),
@@ -823,6 +836,7 @@ LAND <- newCommodity(
 RES_LAND <- newSupply(
   name = "RES_LAND",
   commodity = "LAND",
+  unit = "kha",
   cluster = data.frame(
     cluster = c("01", "02", "03"),
     region = NA_character_,
@@ -837,7 +851,8 @@ RES_LAND <- newSupply(
 EWIN_L <- newTechnology(
   name = "EWIN",
   input = data.frame(comm = "LAND", unit = "kha"),
-  output = data.frame(comm = "ELC", unit = "GWh"),
+  output = data.frame(comm = "ELC", unit = "TWh"),
+  units = data.frame(capacity = "kha", activity = "kha", currency = "MUSD"),
   cluster = data.frame(cluster = c("01", "02", "03"), region = NA_character_),
   ceff = data.frame(
     cluster = c("01", "02", "03"),
@@ -852,6 +867,7 @@ EWIN_L <- newTechnology(
 DEM_LAND <- newDemand(
   name = "DEM_ELC",
   commodity = "ELC",
+  unit = "TWh",
   demand = data.frame(demand = 3)
 )
 
@@ -950,24 +966,25 @@ COA <- newCommodity(
   emis = data.frame(
     cluster = c("01", "02", NA),        # NA: the last row is shared
     comm    = c("CO2", "CO2", "SO2"),
-    emis    = c(0.090, 0.110, 0.001)    # kt per PJ; 02 is the dirtier grade
+    emis    = c(0.090, 0.110, 0.001)    # Mt per PJ; 02 is the dirtier grade
   )
 )
 CO2 <- newCommodity(
   name = "CO2",
   timeframe = "ANNUAL",
-  unit = "kt",
+  unit = "Mt",
   limtype = "UP"
 )
 SO2 <- newCommodity(
   name = "SO2",
   timeframe = "ANNUAL",
-  unit = "kt",
+  unit = "Mt",
   limtype = "UP"
 )
 SUP_COA <- newSupply(
   name = "SUP_COA",
   commodity = "COA",
+  unit = "PJ",
   cluster = data.frame(cluster = c("01", "02"), region = NA_character_),
   supply = data.frame(
     cluster = c("01", "02"),
@@ -978,13 +995,15 @@ SUP_COA <- newSupply(
 PP_COA <- newTechnology(
   name = "PP_COA",
   input = data.frame(comm = "COA", unit = "PJ"),
-  output = data.frame(comm = "ELC", unit = "GWh"),
+  output = data.frame(comm = "ELC", unit = "TWh"),
+  units = data.frame(capacity = "GW", activity = "PJ", currency = "MUSD"),
   cluster = data.frame(cluster = c("01", "02"), region = NA_character_),
-  ceff = data.frame(cluster = c("01", "02"), comm = "ELC", cact2cout = 0.4),
+  ceff = data.frame(cluster = c("01", "02"), comm = "ELC",
+                    cact2cout = 0.4 / 3.6),   # TWh per PJ, 40%
   capacity = data.frame(cluster = c("01", "02"), cap.up = 100),
   invcost = data.frame(cluster = c("01", "02"), invcost = 1),
   vintage = data.frame(olife = 30L),
-  cap2act = 1
+  cap2act = 31.536                      # PJ per GW-year
 )
 
 repo_coal <- newRepository(
@@ -1003,7 +1022,7 @@ scen_coal <- interpolate_model(mod_coal, name = "art_coal", ondisk = FALSE)
 
 ef <- getData(scen_coal, name = "pEmissionFactor", merge = TRUE)
 ef <- as.data.frame(ef)
-ef[, c("comm", "commp", "value")]   # kt per PJ
+ef[, c("comm", "commp", "value")]   # Mt per PJ
 #>   comm    commp value
 #> 1  CO2 COA_CL01 0.090
 #> 2  SO2 COA_CL01 0.001
@@ -1113,6 +1132,7 @@ LAND_WIN <- newCommodity(
 RES_LAND_WIN <- newSupply(
   name = "RES_LAND_WIN",
   commodity = "LAND_WIN",
+  unit = "kha",
   cluster = data.frame(
     cluster = c("01", "02", "03"),
     region = NA_character_,
@@ -1137,7 +1157,8 @@ country-level object applies:
 EWIN_SITE <- newTechnology(
   name = "EWIN_SITE",
   desc = "Wind, one variant per site grade",
-  output = data.frame(comm = "ELC", unit = "GWh"),
+  output = data.frame(comm = "ELC", unit = "TWh"),
+  units = data.frame(capacity = "GW", activity = "TWh", currency = "MUSD"),
   aux = data.frame(acomm = "LAND_WIN", unit = "kha"),
   cluster = data.frame(
     cluster = c("01", "02", "03"),
@@ -1162,7 +1183,7 @@ EWIN_SITE <- newTechnology(
     waf.fx = 1
   ),
   af = data.frame(af.fx = 1),
-  cap2act = 8.76                    # GW -> GWh/year
+  cap2act = 8.76                    # TWh per GW-year
 )
 ```
 
@@ -1206,10 +1227,11 @@ one regime here.
 DEM_WIND <- newDemand(
   name = "DEM_WIND",
   commodity = "ELC",
+  unit = "TWh",
   demand = data.frame(
     region = c("R1", "R1", "R2", "R2"),
     timeslice = c("WIN", "SUM", "WIN", "SUM"),
-    demand = 8                      # GWh per slice
+    demand = 8                      # TWh per slice
   )
 )
 
@@ -1291,7 +1313,7 @@ aggregate(value ~ process + comm + region, as.data.frame(land), sum)   # kha
 #> 5 EWIN_SITE_CL03 LAND_WIN_CL03     R2 4.060025
 
 out <- getData(scen_site, name = "vTechOut", merge = TRUE)
-aggregate(value ~ process + timeslice, as.data.frame(out), sum)   # GWh
+aggregate(value ~ process + timeslice, as.data.frame(out), sum)   # TWh
 #>          process timeslice      value
 #> 1 EWIN_SITE_CL01       SUM  4.1741456
 #> 2 EWIN_SITE_CL02       SUM 10.9367089

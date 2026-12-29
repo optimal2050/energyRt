@@ -431,8 +431,8 @@ Every commodity carries a `timeframe` — the calendar level it is
 
 ``` r
 
-ELC <- newCommodity("ELC", timeframe = "HOUR")    # balanced every timeslice
-COA <- newCommodity("COA", timeframe = "ANNUAL")  # balanced once a year
+ELC <- newCommodity("ELC", unit = "GWh", timeframe = "HOUR")   # balanced every timeslice
+COA <- newCommodity("COA", unit = "PJ", timeframe = "ANNUAL")  # balanced once a year
 ```
 
 The timeframe is one the model’s calendar holds; a commodity declared at
@@ -537,8 +537,9 @@ available. A commodity opts into one with `geoframe`:
 
 ``` r
 
-ELC <- newCommodity("ELC", timeframe = "HOUR")
-STL <- newCommodity("STL", timeframe = "ANNUAL", geoframe = "nation")
+ELC <- newCommodity("ELC", unit = "GWh", timeframe = "HOUR")
+STL <- newCommodity("STL", unit = "kt", timeframe = "ANNUAL",
+                    geoframe = "nation")
 ```
 
 `ELC` is balanced separately in R1–R4. `STL` is balanced in NA1 and NA2.

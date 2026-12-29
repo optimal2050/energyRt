@@ -2,8 +2,8 @@
 
 ## Describe the energy system with reusable components
 
-> **A comprehensive, modular energy system modeling framework with an R
-> interface.**
+> **An R framework for building, solving and analyzing energy system
+> optimization models.**
 
 An energy system is a network of flows. Resources are extracted or
 harvested, converted by technologies, moved, stored, and consumed as
@@ -21,29 +21,29 @@ The package provides **modeling machinery rather than a fixed model,
 dataset, or scenario**. The same components can support a small teaching
 example, a national planning model, or a detailed multi-sector study.
 
-## How it works: bricks, time, and space
+## Model structure: components, time, and space
 
-An energyRt model combines reusable bricks with explicit time and space
-structures:
+An energyRt model combines components, called *bricks* in the
+documentation, with a calendar and a set of regions:
 
-- **Bricks** describe commodities and processes. They are inspectable R
-  objects that can be drawn, updated, reused, and combined in
-  repositories.
-- **Time** comes from a modeler-defined nested
-  [timescales](https://github.com/optimal2050/timescales) calendar.
-  Annual, seasonal, hourly, representative, and sampled resolutions are
-  choices, not package limits. A full 8,760-hour year is one possible
-  calendar; it is not a fixed requirement or ceiling.
-- **Space** comes from a nested
-  [geoscales](https://github.com/optimal2050/geoscales) hierarchy.
-  National, zonal, and nodal balances can coexist, with each commodity
-  and process placed where its data belongs. Time, space, and the
-  planning horizon belong to the model configuration rather than to
-  every process definition. A technology can therefore be reused with a
-  different calendar or geographical hierarchy when its data support
-  that change. Solver backends are discussed separately below: they are
-  maintained implementations of the energyRt formulation, not another
-  structural axis.
+- **Components** are commodities and the processes that supply, convert,
+  store, trade, and consume them. Each is an R object that can be drawn,
+  inspected, updated, and collected in a repository.
+- **Time** is a nested calendar from the
+  [timescales](https://github.com/optimal2050/timescales) package:
+  annual, seasonal, hourly, or a sample of representative periods. The
+  full year of 8,760 hours is one of the possible calendars.
+- **Space** is a hierarchy of regions from the
+  [geoscales](https://github.com/optimal2050/geoscales) package. Each
+  commodity balances at a chosen level, so national, zonal, and nodal
+  balances can be combined in one model.
+
+Time, space, and the planning horizon belong to the model configuration
+rather than to every process definition. A technology can therefore be
+reused with a different calendar or geographical hierarchy when its data
+support that change. Solver backends are discussed separately below:
+they are maintained implementations of the energyRt formulation, not
+another structural axis.
 
 The central object types are:
 
@@ -108,8 +108,9 @@ gas_investment <- data.frame(
 EGAS <- newTechnology(
   name = "EGAS",
   desc = "Combined-cycle gas power plant",
-  input = list(comm = "GAS"),
-  output = list(comm = "ELC"),
+  input = list(comm = "GAS", unit = "PJ"),
+  output = list(comm = "ELC", unit = "PJ"),
+  units = list(capacity = "GW", activity = "PJ", currency = "MEUR"),
   ceff = gas_efficiency,
   invcost = gas_investment,
   fixom = 25,

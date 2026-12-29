@@ -1909,13 +1909,23 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   `combustion` factor; commodities given after the technology tell which
   inputs emit.
 
-- `draw(brackets = )` on a technology: `"rounded"` brackets, `"bars"` or
-  `"flow"` lines.
+- [`draw()`](https://energyRt.org/reference/draw.md) of a technology:
+  `brackets` (`"auto"`, `"all"`, `"none"`) marks by default only a side
+  with several commodities, `bracket_style` is `"rounded"`, `"bars"` or
+  `"flow"`, and `headers` sets the names `inp`, `use`, `act`, `out`.
+
+- [`draw()`](https://energyRt.org/reference/draw.md) titles a vintage or
+  a cluster with the name of its object; `variant_name = TRUE` writes
+  the solver’s name, `EGAS_VIN2035`.
 
 - `draw(area = )`: the figure follows the shape of the device from
   square to 1.5 times as wide (`"auto"`), keeps the box’s shape on any
   device (`"square"`), or fills the device; `box_width` and `box_height`
   size the box for every class.
+
+- [`draw()`](https://energyRt.org/reference/draw.md): a figure resized
+  after drawing, or placed in a layout of several plots, keeps its title
+  and is no longer cut off.
 
 - [`draw()`](https://energyRt.org/reference/draw.md) shows a demand’s
   `scale` and weather link, the reserve of an export and an import, the
@@ -2598,6 +2608,15 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ### Bug fixes
+
+- [`storage_duration()`](https://energyRt.org/reference/storage_duration.md)
+  counts the hours in which a store is empty and returns them with
+  zeros. It skipped them, so a store that often runs empty seemed to
+  hold its energy for longer.
+
+- [`storage_duration()`](https://energyRt.org/reference/storage_duration.md)
+  splits each weather year on its own and returns it in the column
+  `wyear`; it read several weather years as one series.
 
 - A constraint that asks for new capacity in a fixed base year is no
   longer blocked, however it names the process. Upper limits and

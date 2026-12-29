@@ -15,7 +15,7 @@ chart directly."><meta property="og:image" content="https://energyRt.org/logo.pn
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9035</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -138,8 +138,11 @@ every model's clock.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data frame with one row per storage, commodity, region, year,
-timeslice and band: columns <code>stg</code>, <code>comm</code>, <code>region</code>, <code>year</code>, <code>timeslice</code>,
-<code>datetime</code>, <code>duration</code> (an ordered factor, shortest first) and <code>value</code>.
+weather year, timeslice and band: columns <code>stg</code>, <code>comm</code>, <code>region</code>, <code>year</code>,
+<code>wyear</code>, <code>timeslice</code>, <code>datetime</code>, <code>duration</code> (an ordered factor, shortest
+first) and <code>value</code>. Each weather year is split on its own; <code>wyear</code> is
+<code>"0"</code> in a scenario that names none.
+Timeslices in which the store is empty are included, with zeros.
 Zero rows if the scenario has no storage level to decompose.</p>
     </div>
     <div class="section level2">

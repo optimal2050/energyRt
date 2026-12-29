@@ -429,6 +429,9 @@ setMethod("initialize", "technology", function(.Object, ...) {
 #'     comm = "ELC", # name of output commodity
 #'     unit = "MWh" # unit of the output commodity
 #'   ),
+#'   units = data.frame( # units of capacity, activity and costs
+#'     capacity = "MW", activity = "MWh", currency = "USD"
+#'   ),
 #'   aux = data.frame(
 #'     acomm = c("NOx", "SO2", "Hg"), # names of auxilary commodities
 #'     unit = c("kg", "kg", "g") # units
@@ -455,7 +458,7 @@ setMethod("initialize", "technology", function(.Object, ...) {
 #'   ),
 #'   fixom = data.frame( # fixed operational and maintenance cost
 #'     region = c("R1", "R2", NA), # regions, NA - all other regions
-#'     fixom = c(100, 200, 150) # MW a year
+#'     fixom = c(100, 200, 150) # $ per MW a year
 #'   ),
 #'   varom = data.frame( # variable operational and maintenance cost
 #'     region = c("R1", "R2"), # regions

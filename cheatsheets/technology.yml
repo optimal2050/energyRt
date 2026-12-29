@@ -170,9 +170,11 @@ bands:
                 o3 <- function(v) { z <- rep(N, 8); z[7] <- v; z }
                 TECH <- newTechnology("TECH",
                   desc = "An overengineered technology process with all parameters that draw() shows",
-                  input = data.frame(comm = paste0("inp", 1:4),
+                  units = data.frame(capacity = "GW", use = "PJ",
+                    activity = "GWh", currency = "MUSD"),
+                  input = data.frame(comm = paste0("inp", 1:4), unit = "PJ",
                     group = c("i", "i", C, C), combustion = c(N, 1, N, N)),
-                  output = data.frame(comm = paste0("out", 1:4),
+                  output = data.frame(comm = paste0("out", 1:4), unit = "GWh",
                     group = c("o", "o", C, C)),
                   aux = data.frame(acomm = c(ai, ao)),
                   group = data.frame(group = c("i", "o")),
@@ -197,7 +199,7 @@ bands:
                   cap2act = 1,
                   capacity = data.frame(year = 2025, stock = 0,
                                         ret.lo = 0, ret.up = Inf))
-                inp2 <- newCommodity("inp2",
+                inp2 <- newCommodity("inp2", unit = "PJ",
                   emis = list(comm = "ems", unit = "kt/PJ", emis = 0))
                 energyRt::draw(TECH, inp2, area = "fill", box_width = 0.62,
                   box_height = 0.86, font_spacing = 0.028,

@@ -61,12 +61,13 @@ test_that("draw_process(newpage = FALSE) leaves the caller's viewport intact", {
 test_that("a technology with no vintages draws the plain figure", {
   # A fixed count, so an UNINTENDED change to the plain path shows up. Update
   # it deliberately when the figure really changes -- it last moved from 21 to
-  # 23 when arrow labels gained their semi-transparent pad (one rect each).
+  # 23 when arrow labels gained their semi-transparent pad (one rect each),
+  # and to 18 when one input and one output stopped taking brackets.
   g <- dv_grobs(draw(dv_plain()))
   kinds <- table(sub("[.][0-9]+$", "", g))
   expect_equal(as.integer(kinds[["GRID.rect"]]), 4L)   # background, box, 2 pads
-  expect_equal(as.integer(kinds[["GRID.lines"]]), 5L)  # arrows, brackets, the edge over the arrow starts
-  expect_equal(length(g), 20L)
+  expect_equal(as.integer(kinds[["GRID.lines"]]), 3L)  # arrows, the edge over the arrow starts
+  expect_equal(length(g), 18L)
 })
 
 test_that("a vintaged technology draws more as vintages are added", {

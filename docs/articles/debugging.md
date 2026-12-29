@@ -42,7 +42,7 @@ library(energyRt)
 debug_project <- file.path(tempdir(), "debugging")
 delete_project(debug_project)
 create_project(path = debug_project)
-#> energyRt project created: ~/AppData/Local/Temp/Rtmp6xFGst/debugging
+#> energyRt project created: ~/AppData/Local/Temp/RtmpGmguLt/debugging
 #> energyRt project: debugging (0 registered scenarios, ondisk = auto)
 
 annual_timetable <- make_timetable(struct = list(ANNUAL = "ANNUAL"))
@@ -178,8 +178,9 @@ SUPGAS <- newSupply(
 CCGT <- newTechnology(
   name = "CCGT",
   desc = "Combined-cycle gas power plant",
-  input = list(comm = "GAS"),
-  output = list(comm = "ELC"),
+  input = list(comm = "GAS", unit = "PJ"),
+  output = list(comm = "ELC", unit = "PJ"),
+  units = list(capacity = "PJ/year", activity = "PJ"),
   cap2act = 1,
   ceff = data.frame(
     comm = "GAS",
@@ -195,8 +196,9 @@ CCGT <- newTechnology(
 OCGT <- newTechnology(
   name = "OCGT",
   desc = "Open-cycle gas power plant",
-  input = list(comm = "GAS"),
-  output = list(comm = "ELC"),
+  input = list(comm = "GAS", unit = "PJ"),
+  output = list(comm = "ELC", unit = "PJ"),
+  units = list(capacity = "PJ/year", activity = "PJ"),
   cap2act = 1,
   ceff = data.frame(
     comm = "GAS",
@@ -326,7 +328,7 @@ REF <- solve_scenario(
 )
 #> Warning: Scenario 'REF': the model is INFEASIBLE (glpsol: PROBLEM HAS NO PRIMAL
 #> FEASIBLE SOLUTION). No solution was written to
-#> ~/AppData/Local/Temp/Rtmp6xFGst/debugging/scenarios/REF-toy-annual/runs/glpk
+#> ~/AppData/Local/Temp/RtmpGmguLt/debugging/scenarios/REF-toy-annual/runs/glpk
 
 REF@status$optimal
 #> [1] FALSE
@@ -420,7 +422,7 @@ summary(object = SLACK)
 #> Solution: optimal, objective 5002.5  (run glpk)
 #> Dummy:    import/export costs 5000
 #> Duals:    18 constraint(s), 3 variable(s); vertex
-#> Runs:     glpk  solved, read  (objective 5002.5, 1.1s)
+#> Runs:     glpk  solved, read  (objective 5002.5, 1.8s)
 #> Size:     6 Mb
 ```
 
@@ -498,8 +500,8 @@ print(
 #> verify_solution: scenario 'SLACK' -- OK
 #>   9 check(s) ran, 2 skipped
 #>   user_costs       skipped   (vTotalUserCosts not in solution) 
-#>   units            ok        rows=155 reported=75 
-#>       technology 74/140  supply 1/10
+#>   units            ok        rows=155 reported=47 
+#>       technology 46/140  supply 1/10
 #>   excluded_limits  skipped   (no limit was excluded from this run)
 ```
 
@@ -526,7 +528,7 @@ slack_compared <- compare_solve_settings(
 
 slack_compared$summary
 #>   setting solver   ok seconds objective error
-#> 1 default   glpk TRUE    1.06    5002.5  <NA>
+#> 1 default   glpk TRUE    1.18    5002.5  <NA>
 ```
 
 Further solvers are added to the `solvers` list, for example

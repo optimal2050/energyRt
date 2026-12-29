@@ -107,7 +107,7 @@ meaningless.
 ## Examples
 
 ``` r
-SUP <- newSupply("COA", commodity = "COA",
+SUP <- newSupply("COA", commodity = "COA", unit = "PJ",
                  supply = data.frame(ava.up = 100))
 SUP <- asSupplyCurve(SUP, range = c(10, 50), nsteps = 5)
 SUP@cluster

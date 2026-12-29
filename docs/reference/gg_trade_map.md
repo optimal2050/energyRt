@@ -109,6 +109,7 @@ take the plain cartesian path, which is correct for them.
 ``` r
 if (FALSE) { # \dontrun{
 TRD <- newTrade("TRD_ELC", commodity = "ELC",
+  units = data.frame(capacity = "GW", activity = "GWh"), cap2act = 8760,
   routes = data.frame(src = c("W1", "W2", "C1"), dst = c("W2", "C5", "C5")))
 autoplot(TRD, map = topia$geoscales$honeycomb)
 

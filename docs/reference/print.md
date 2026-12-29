@@ -264,8 +264,9 @@ structure as an object.
 tech <- newTechnology(
   "ECOAL",
   desc    = "Coal power plant",
-  input   = data.frame(comm = "COA", unit = "MMBtu"),
+  input   = data.frame(comm = "COA", unit = "MWh"),
   output  = data.frame(comm = "ELC", unit = "MWh"),
+  units   = data.frame(capacity = "MW", activity = "MWh", currency = "kUSD"),
   ceff    = data.frame(comm = "COA", cinp2use = 0.4),
   invcost = data.frame(invcost = 2000),
   olife   = data.frame(olife = 30),
@@ -274,17 +275,22 @@ tech <- newTechnology(
 print(tech)
 #> <technology> ECOAL
 #> Coal power plant
-#> cap2act 8760
+#> MW / MWh / kUSD | cap2act 8760
 #> 
 #> input  [1 x 4]
-#>    comm  unit
-#> 1:  COA MMBtu
+#>    comm unit
+#> 1:  COA  MWh
 #> unused: group, combustion
 #> 
 #> output  [1 x 3]
 #>    comm unit
 #> 1:  ELC  MWh
 #> unused: group
+#> 
+#> units  [1 x 4]
+#>    capacity activity currency
+#> 1:       MW      MWh     kUSD
+#> unused: use
 #> 
 #> ceff  [1 x 16]
 #>    comm cinp2use
@@ -308,10 +314,14 @@ print(tech, format = "tree")
 #> ├─desc<chr>: "Coal power plant"
 #> ├─input<table [1 x 4]>
 #> │ ├─comm<chr>: "COA"
-#> │ └─unit<chr>: "MMBtu"
+#> │ └─unit<chr>: "MWh"
 #> ├─output<table [1 x 3]>
 #> │ ├─comm<chr>: "ELC"
 #> │ └─unit<chr>: "MWh"
+#> ├─units<table [1 x 4]>
+#> │ ├─capacity<chr>: "MW"
+#> │ ├─activity<chr>: "MWh"
+#> │ └─currency<chr>: "kUSD"
 #> ├─cap2act<num>: 8760
 #> ├─ceff<table [1 x 16]>
 #> │ ├─comm<chr>: "COA"
@@ -323,11 +333,11 @@ print(tech, format = "tree")
 print(tech, format = "summary")
 #> <technology> ECOAL
 #> Coal power plant
-#> cap2act 8760
+#> MW / MWh / kUSD | cap2act 8760
 #> 
 #> slot     rows  applies to  values
 #> -------  ----  ----------  ------------
-#> input       1  COA         unit MMBtu
+#> input       1  COA         unit MWh
 #> output      1  ELC         unit MWh
 #> ceff        1  COA         cinp2use 0.4
 #> invcost     1              invcost 2000
@@ -340,10 +350,14 @@ tech
 #> ├─desc<chr>: "Coal power plant"
 #> ├─input<table [1 x 4]>
 #> │ ├─comm<chr>: "COA"
-#> │ └─unit<chr>: "MMBtu"
+#> │ └─unit<chr>: "MWh"
 #> ├─output<table [1 x 3]>
 #> │ ├─comm<chr>: "ELC"
 #> │ └─unit<chr>: "MWh"
+#> ├─units<table [1 x 4]>
+#> │ ├─capacity<chr>: "MW"
+#> │ ├─activity<chr>: "MWh"
+#> │ └─currency<chr>: "kUSD"
 #> ├─cap2act<num>: 8760
 #> ├─ceff<table [1 x 16]>
 #> │ ├─comm<chr>: "COA"
@@ -358,7 +372,7 @@ set_option("print_format", "table")
 print(tech, full = TRUE, show_defaults = TRUE)
 #> <technology> ECOAL
 #> Coal power plant
-#> cap2act 8760
+#> MW / MWh / kUSD | cap2act 8760
 #> name: ECOAL
 #> desc: Coal power plant
 #> cap2act: 8760 (default: 1)
@@ -370,8 +384,8 @@ print(tech, full = TRUE, show_defaults = TRUE)
 #> misc: (empty)
 #> 
 #> input  [1 x 4]
-#>    comm  unit group combustion
-#> 1:  COA MMBtu  <NA>         NA
+#>    comm unit group combustion
+#> 1:  COA  MWh  <NA>         NA
 #> defaults: combustion 0
 #> 
 #> output  [1 x 3]
@@ -381,8 +395,9 @@ print(tech, full = TRUE, show_defaults = TRUE)
 #> aux  [0 x 2]
 #> unused: acomm, unit
 #> 
-#> units  [0 x 4]
-#> unused: capacity, use, activity, currency
+#> units  [1 x 4]
+#>    capacity  use activity currency
+#> 1:       MW <NA>      MWh     kUSD
 #> 
 #> group  [0 x 3]
 #> unused: group, desc, unit

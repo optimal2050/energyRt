@@ -1323,7 +1323,7 @@ server <- function(input, output, session) {
       updateSliderInput(session, id, value = (input[[id]] %||% 0) + 1)
     })
   })
-  # draw() options, per class: label size for all; brackets and the
+  # draw() options, per class: label size for all; brackets, headers and the
   # combustion mark for a technology; the route, or the view from one
   # region, for a trade; the cluster axis where clusters are declared.
   # Values survive re-renders via isolate().
@@ -1338,8 +1338,14 @@ server <- function(input, output, session) {
     if (methods::is(b, "technology")) {
       cols <- c(cols, list(
         column(3, selectInput("draw_brackets", "brackets",
+                              choices = c("auto", "all", "none"),
+                              selected = keep("draw_brackets", "auto"))),
+        column(3, selectInput("draw_bracket_style", "bracket style",
                               choices = c("rounded", "bars", "flow"),
-                              selected = keep("draw_brackets", "rounded"))),
+                              selected = keep("draw_bracket_style", "rounded"))),
+        column(3, selectInput("draw_headers", "headers",
+                              choices = c("auto", "all", "none"),
+                              selected = keep("draw_headers", "auto"))),
         column(3, div(style = "margin-top: 25px;",
                       checkboxInput("draw_icons", "flame icon",
                                     value = keep("draw_icons", TRUE))))))
@@ -1370,6 +1376,8 @@ server <- function(input, output, session) {
     if (length(ls) == 1 && is.finite(ls) && ls > 0) a$label_size <- ls
     if (methods::is(b, "technology")) {
       if (!is.null(input$draw_brackets)) a$brackets <- input$draw_brackets
+      if (!is.null(input$draw_bracket_style)) a$bracket_style <- input$draw_bracket_style
+      if (!is.null(input$draw_headers)) a$headers <- input$draw_headers
       if (!is.null(input$draw_icons)) a$icons <- isTRUE(input$draw_icons)
     }
     rt <- input$draw_route

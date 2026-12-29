@@ -35,7 +35,7 @@ Other commodity:
 ## Examples
 
 ``` r
-COA <- newCommodity("COA", image = "https://example.org/coal.png")
+COA <- newCommodity("COA", unit = "PJ", image = "https://example.org/coal.png")
 object_image(COA)
 #> $path
 #> [1] "https://example.org/coal.png"

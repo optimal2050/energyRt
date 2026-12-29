@@ -5,7 +5,7 @@ equation of the model by the brick that generates it
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-equations.pdf)
-· energyRt 0.91.5.9034 (dev) · 2026-12-27
+· energyRt 0.91.5.9035 (dev) · 2026-12-28
 
 The objective
 
@@ -50,9 +50,9 @@ t, w1
 \\ \end{aligned}\\
 
 where \\\psi\_{1} :=
-\texttt{mTechWeatherAfUp}\_{\texttt{weather},\texttt{tech}}\\\
+\texttt{mTechWeatherAfUp}\_{\texttt{weather},\texttt{tech}}\\  
 \\\psi\_{2} :=
-\texttt{mWeatherRegionAt}\_{\texttt{weather},\texttt{region},\texttt{regionp}}\\\
+\texttt{mWeatherRegionAt}\_{\texttt{weather},\texttt{region},\texttt{regionp}}\\  
 \\\psi\_{3} :=
 \texttt{mTimesliceParentChildE}\_{\texttt{timeslicepp},\texttt{timeslice}}\\
 

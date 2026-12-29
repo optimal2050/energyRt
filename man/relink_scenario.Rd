@@ -71,9 +71,11 @@ not in the model store, or is there but not as a sealed version --
 open_project(tempdir())
 
 repo <- newRepository("repo",
-  newCommodity("ELC", timeframe = "ANNUAL"),
-  newSupply("SUP", commodity = "ELC", supply = data.frame(cost = 1)),
-  newDemand("DEM", commodity = "ELC", demand = data.frame(demand = 1)))
+  newCommodity("ELC", unit = "GWh", timeframe = "ANNUAL"),
+  newSupply("SUP", commodity = "ELC", unit = "GWh",
+            supply = data.frame(cost = 1)),
+  newDemand("DEM", commodity = "ELC", unit = "GWh",
+            demand = data.frame(demand = 1)))
 mod <- newModel("MOD_A", region = "R1", horizon = newHorizon(2030),
                 repo = repo)
 save_model(mod)

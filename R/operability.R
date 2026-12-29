@@ -38,12 +38,16 @@
 #'   name = "op", region = "R1", horizon = newHorizon(2025), discount = 0,
 #'   calendar = cal,
 #'   repo = newRepository("r",
-#'     newCommodity("ELC"),
-#'     newSupply("SUP", commodity = "ELC", supply = data.frame(cost = 1)),
-#'     newTechnology("T", input = list(comm = "ELC"),
-#'                   output = list(comm = "ELC"), cap2act = 1,
+#'     newCommodity("ELC", unit = "GWh"),
+#'     newSupply("SUP", commodity = "ELC", unit = "GWh",
+#'               supply = data.frame(cost = 1)),
+#'     newTechnology("T", input = list(comm = "ELC", unit = "GWh"),
+#'                   output = list(comm = "ELC", unit = "GWh"),
+#'                   units = list(capacity = "GW", activity = "GWh"),
+#'                   cap2act = 8760,
 #'                   capacity = data.frame(stock = 1, cap.up = 0)),
-#'     newDemand("D", commodity = "ELC", demand = data.frame(demand = 1))))
+#'     newDemand("D", commodity = "ELC", unit = "GWh",
+#'               demand = data.frame(demand = 1))))
 #' scen <- interpolate_model(mod, name = "op_example")
 #' process_operability(scen)
 process_operability <- function(object) {

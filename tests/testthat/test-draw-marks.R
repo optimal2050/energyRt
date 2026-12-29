@@ -155,25 +155,70 @@ test_that("an auxiliary flow declared at 0 is drawn, a filler 0 is not", {
 
 test_that("every bracket style draws, and flow lines drop the column headers", {
   for (b in c("rounded", "bars", "flow")) {
-    expect_silent(dm_text(draw(dm_tech(), brackets = b)))
+    expect_silent(dm_text(draw(dm_tech(), bracket_style = b)))
   }
   rounded <- dm_text(draw(dm_tech()))
-  flow <- dm_text(draw(dm_tech(), brackets = "flow"))
+  flow <- dm_text(draw(dm_tech(), bracket_style = "flow"))
   expect_true(all(c("inp", "ginp", "use", "act", "out") %in% rounded))
   expect_false(any(c("inp", "ginp", "out") %in% flow))
   expect_true(all(c("use", "act") %in% flow))
-  expect_true(any(grepl("bezier", dm_grobs(draw(dm_tech(), brackets = "flow")))))
+  expect_true(any(grepl("bezier", dm_grobs(draw(dm_tech(), bracket_style = "flow")))))
   expect_false(any(grepl("bezier", dm_grobs(draw(dm_tech())))))
+  expect_error(draw(dm_tech(), brackets = "bars"), "bracket_style = \"bars\"")
+})
+
+test_that("brackets mark a side with several commodities, unless told otherwise", {
+  tec <- function(inp, out) newTechnology("T",
+    input = if (length(inp)) data.frame(comm = inp) else data.frame(),
+    output = data.frame(comm = out))
+  marks <- function(...) sum(dm_grobs(draw(...)) == "GRID.lines")
+  one <- tec("A", "X")
+  none <- marks(one, brackets = "none")
+  expect_equal(marks(one), none)
+  expect_equal(marks(one, brackets = "all") - none, 2L)       # use and act
+  expect_equal(marks(one, brackets = TRUE), marks(one, brackets = "all"))
+  two <- tec(c("A", "B"), "X")
+  expect_equal(marks(two) - marks(two, brackets = FALSE), 1L) # use
+  both <- tec(c("A", "B"), c("X", "Y"))
+  expect_equal(marks(both) - marks(both, brackets = FALSE), 2L)
+  # one commodity on each side: no flow lines, so the headers stay
+  expect_true("use" %in% dm_text(draw(one, bracket_style = "flow")))
+  expect_error(draw(one, brackets = "some"), "`brackets` must be")
+})
+
+test_that("the headers follow the flows of the technology", {
+  heads <- function(...) intersect(c("inp", "use", "act", "out"), dm_text(draw(...)))
+  plant <- newTechnology("T", input = data.frame(comm = "A"),
+                         output = data.frame(comm = "X"))
+  wind <- newTechnology("W", output = data.frame(comm = "X"),
+                        weather = data.frame(weather = "WW", waf.fx = 1))
+  expect_equal(heads(plant), c("inp", "use", "act", "out"))
+  expect_equal(heads(wind), c("act", "out"))
+  expect_equal(heads(wind, headers = "all"), c("inp", "use", "act", "out"))
+  expect_length(heads(plant, headers = FALSE), 0L)
+  expect_error(draw(plant, headers = 1), "`headers` must be")
 })
 
 test_that("the drawing area follows the device, or keeps the box's shape", {
   skip_if_not_installed("png")
   # the size of the box in pixels, read off the rendered fill
-  box <- function(w, h, ...) {
+  box <- function(w, h, ..., recorded = NULL) {
     file <- tempfile(fileext = ".png")
     on.exit(unlink(file), add = TRUE)
+    if (!is.null(recorded)) {
+      # drawn on a device of another size, then replayed on this one
+      grDevices::pdf(NULL, recorded[1], recorded[2])
+      grDevices::dev.control("enable")
+      draw(dm_tech(rep(NA_real_, 3)), ...)
+      plot <- grDevices::recordPlot()
+      grDevices::dev.off()
+    }
     grDevices::png(file, width = w, height = h, res = 72)
-    draw(dm_tech(rep(NA_real_, 3)), ...)
+    if (is.null(recorded)) {
+      draw(dm_tech(rep(NA_real_, 3)), ...)
+    } else {
+      grDevices::replayPlot(plot)
+    }
     grDevices::dev.off()
     img <- png::readPNG(file)
     fill <- abs(img[, , 1] - 220 / 255) < 0.02 & abs(img[, , 2] - 230 / 255) < 0.02 &
@@ -194,6 +239,13 @@ test_that("the drawing area follows the device, or keeps the box's shape", {
   sized <- box(600, 600, box_width = 0.5, box_height = 0.4)
   expect_equal(sized[1] / sized[2], 0.5 / 0.4, tolerance = 0.03)
   expect_error(box(600, 600, area = "wide"), "`area` must be")
+  # a figure replayed at another size is laid out for that size
+  for (area in list("auto", "square", "fill", 1.2, 0.8)) {
+    expect_equal(box(900, 400, area = area, recorded = c(5, 5)),
+                 box(900, 400, area = area), tolerance = 0.01)
+    expect_equal(box(400, 600, area = area, recorded = c(9, 4)),
+                 box(400, 600, area = area), tolerance = 0.01)
+  }
 })
 
 test_that("a demand shows its scale and its weather link", {

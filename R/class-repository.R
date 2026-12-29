@@ -77,7 +77,7 @@ setMethod("initialize", "repository", function(.Object, ...) {
 #' repo
 #'
 #' # objects can be added afterwards; `add()` returns the updated repository
-#' repo <- add(repo, newSupply("SUP_COA", commodity = "COA",
+#' repo <- add(repo, newSupply("SUP_COA", commodity = "COA", unit = "PJ",
 #'                             supply = data.frame(cost = 2)))
 #' repo
 newRepository <- function(

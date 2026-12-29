@@ -36,15 +36,16 @@ the finest calendar level at which the commodity is tracked.
 
 ``` r
 
-COA <- newCommodity("COA", desc = "Coal", timeframe = "ANNUAL",
+COA <- newCommodity("COA", desc = "Coal", unit = "PJ", timeframe = "ANNUAL",
                     emis = data.frame(comm = "CO2", unit = "kt/PJ", emis = 95))
-GAS <- newCommodity("GAS", desc = "Natural gas", timeframe = "ANNUAL",
+GAS <- newCommodity("GAS", desc = "Natural gas", unit = "PJ",
+                    timeframe = "ANNUAL",
                     emis = data.frame(comm = "CO2", unit = "kt/PJ", emis = 56))
-ELC  <- newCommodity("ELC",  desc = "Electricity", timeframe = "HOUR")
-HEAT <- newCommodity("HEAT", desc = "Heat",        timeframe = "HOUR")
-CO2  <- newCommodity("CO2",  desc = "Carbon dioxide")   # accounting commodity
+ELC  <- newCommodity("ELC",  desc = "Electricity", unit = "GWh", timeframe = "HOUR")
+HEAT <- newCommodity("HEAT", desc = "Heat",        unit = "PJ",  timeframe = "HOUR")
+CO2  <- newCommodity("CO2",  desc = "Carbon dioxide", unit = "kt")   # accounting commodity
 names(getData(COA))
-#> [1] "emis"
+#> [1] "units" "emis"
 ```
 
 Because a commodity’s emission factors are just data, they can be
@@ -150,6 +151,8 @@ one node at a time.
 
 PIPE <- newTrade(
   name = "PIPE", desc = "Gas pipeline", commodity = "GAS",
+  units = data.frame(capacity = "GW", activity = "PJ", currency = "MUSD"),
+  cap2act = 31.536,   # PJ per GW-year
   routes = data.frame(src = c("R1", "R2"), dst = c("R2", "R3")),
   trade  = data.frame(src = c("R1", "R2"), dst = c("R2", "R3"), teff = c(0.97, 0.96)))
 draw(PIPE, node = "R2")   # imports from R1, exports to R3
@@ -167,6 +170,7 @@ charging/discharging/holding efficiencies
 
 STG_ELC <- newStorage(
   name = "STG_ELC", desc = "Battery", commodity = "ELC",
+  units = data.frame(capacity = "GW", activity = "GWh", currency = "MUSD"),
   seff = data.frame(inp.eff = 0.9, out.eff = 0.9, stg.eff = 0.999),
   duration = 4,                                   # 4 hours of storage per unit power
   aux  = data.frame(acomm = "MAT", unit = "kt"),
@@ -201,10 +205,11 @@ BOILER <- newTechnology(
   name = "BOILER", desc = "Gas boiler",
   input  = data.frame(comm = "GAS",  unit = "PJ"),
   output = data.frame(comm = "HEAT", unit = "PJ"),
+  units = data.frame(capacity = "GW", activity = "PJ", currency = "MUSD"),
   ceff = data.frame(comm = c("GAS", "HEAT"),
                     cinp2use  = c(1,  NA),
                     cact2cout = c(NA, 0.9)),   # 90% efficiency
-  cap2act = 1)
+  cap2act = 31.536)                            # PJ per GW-year
 draw(BOILER)
 ```
 
@@ -230,6 +235,7 @@ CHP <- newTechnology(
   name = "CHP", desc = "Co-firing plant (coal + biomass)",
   input = data.frame(comm = c("COA", "BIO"), group = "fuel", unit = "PJ"),
   output = data.frame(comm = "ELC", unit = "GWh"),
+  units = data.frame(capacity = "GW", activity = "GWh", currency = "MUSD"),
   group = data.frame(group = "fuel", desc = "Blended fuel", unit = "PJ"),
   # inputs are PJ but the output is GWh: the PJ->GWh conversion (1 PJ =
   # 277.78 GWh) rides on `ginp2use`, so use/activity are measured in GWh
@@ -300,10 +306,11 @@ BOILER_out <- newTechnology(
   name = "BOILER_out", desc = "Boiler rated by heat output",
   input  = data.frame(comm = "GAS",  unit = "PJ"),
   output = data.frame(comm = "HEAT", unit = "PJ"),
+  units = data.frame(capacity = "GW", activity = "PJ", currency = "MUSD"),
   ceff = data.frame(comm = c("GAS", "HEAT"),
                     cinp2use  = c(1 / 0.9, NA),   # efficiency on the input side
                     cact2cout = c(NA, 1)),        # activity == heat output
-  cap2act = 1)
+  cap2act = 31.536)
 draw(BOILER_out)
 ```
 
@@ -327,7 +334,8 @@ They are declared in `aux` and linked in `aeff` by a coefficient named
   by-products); `…2ainp` **consumes** it (water, materials, energy).
 
 Each tab isolates one driver on the same base technology (`GAS → ELC`);
-only the `aux` and `aeff` rows differ.
+only the `aux` and `aeff` rows differ. Activity is the fuel burnt, in
+PJ, and `cact2cout` turns it into GWh at 40% efficiency.
 
 ##### act2aout
 
@@ -340,8 +348,10 @@ TECH_ACT2AOUT <- newTechnology(
   name = "TECH_act2aout", desc = "aux via act2aout",
   input = data.frame(comm = "GAS", unit = "PJ"),
   output = data.frame(comm = "ELC", unit = "GWh"),
+  units = data.frame(capacity = "GW", activity = "PJ", currency = "MUSD"),
+  cap2act = 31.536,
   ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
-                    cact2cout = c(NA, 0.4)),
+                    cact2cout = c(NA, 0.4 * 277.78)),   # GWh per PJ
   aux = data.frame(acomm = "NOx", unit = "kt"),
   aeff = data.frame(acomm = "NOx", act2aout = 0.20)
 )
@@ -361,8 +371,10 @@ TECH_COUT2AOUT <- newTechnology(
   name = "TECH_cout2aout", desc = "aux via cout2aout",
   input = data.frame(comm = "GAS", unit = "PJ"),
   output = data.frame(comm = "ELC", unit = "GWh"),
+  units = data.frame(capacity = "GW", activity = "PJ", currency = "MUSD"),
+  cap2act = 31.536,
   ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
-                    cact2cout = c(NA, 0.4)),
+                    cact2cout = c(NA, 0.4 * 277.78)),   # GWh per PJ
   aux = data.frame(acomm = "SO2", unit = "kt"),
   aeff = data.frame(acomm = "SO2", cout2aout = 0.01)
 )
@@ -382,8 +394,10 @@ TECH_CINP2AOUT <- newTechnology(
   name = "TECH_cinp2aout", desc = "aux via cinp2aout",
   input = data.frame(comm = "GAS", unit = "PJ"),
   output = data.frame(comm = "ELC", unit = "GWh"),
+  units = data.frame(capacity = "GW", activity = "PJ", currency = "MUSD"),
+  cap2act = 31.536,
   ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
-                    cact2cout = c(NA, 0.4)),
+                    cact2cout = c(NA, 0.4 * 277.78)),   # GWh per PJ
   aux = data.frame(acomm = "CH4", unit = "kt"),
   aeff = data.frame(acomm = "CH4", cinp2aout = 0.001)
 )
@@ -403,8 +417,10 @@ TECH_CAP2AOUT <- newTechnology(
   name = "TECH_cap2aout", desc = "aux via cap2aout",
   input = data.frame(comm = "GAS", unit = "PJ"),
   output = data.frame(comm = "ELC", unit = "GWh"),
+  units = data.frame(capacity = "GW", activity = "PJ", currency = "MUSD"),
+  cap2act = 31.536,
   ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
-                    cact2cout = c(NA, 0.4)),
+                    cact2cout = c(NA, 0.4 * 277.78)),   # GWh per PJ
   aux = data.frame(acomm = "LAND", unit = "km2"),
   aeff = data.frame(acomm = "LAND", cap2aout = 10)
 )
@@ -424,8 +440,10 @@ TECH_NCAP2AOUT <- newTechnology(
   name = "TECH_ncap2aout", desc = "aux via ncap2aout",
   input = data.frame(comm = "GAS", unit = "PJ"),
   output = data.frame(comm = "ELC", unit = "GWh"),
+  units = data.frame(capacity = "GW", activity = "PJ", currency = "MUSD"),
+  cap2act = 31.536,
   ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
-                    cact2cout = c(NA, 0.4)),
+                    cact2cout = c(NA, 0.4 * 277.78)),   # GWh per PJ
   aux = data.frame(acomm = "PM10", unit = "kt"),
   aeff = data.frame(acomm = "PM10", ncap2aout = 0.5)
 )
@@ -444,8 +462,10 @@ TECH_ACT2AINP <- newTechnology(
   name = "TECH_act2ainp", desc = "aux via act2ainp",
   input = data.frame(comm = "GAS", unit = "PJ"),
   output = data.frame(comm = "ELC", unit = "GWh"),
+  units = data.frame(capacity = "GW", activity = "PJ", currency = "MUSD"),
+  cap2act = 31.536,
   ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
-                    cact2cout = c(NA, 0.4)),
+                    cact2cout = c(NA, 0.4 * 277.78)),   # GWh per PJ
   aux = data.frame(acomm = "WATER", unit = "Mm3"),
   aeff = data.frame(acomm = "WATER", act2ainp = 0.1)
 )
@@ -465,8 +485,10 @@ TECH_CAP2AINP <- newTechnology(
   name = "TECH_cap2ainp", desc = "aux via cap2ainp",
   input = data.frame(comm = "GAS", unit = "PJ"),
   output = data.frame(comm = "ELC", unit = "GWh"),
+  units = data.frame(capacity = "GW", activity = "PJ", currency = "MUSD"),
+  cap2act = 31.536,
   ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
-                    cact2cout = c(NA, 0.4)),
+                    cact2cout = c(NA, 0.4 * 277.78)),   # GWh per PJ
   aux = data.frame(acomm = "MAT", unit = "kt"),
   aeff = data.frame(acomm = "MAT", cap2ainp = 4)
 )
@@ -486,8 +508,10 @@ TECH_NCAP2AINP <- newTechnology(
   name = "TECH_ncap2ainp", desc = "aux via ncap2ainp",
   input = data.frame(comm = "GAS", unit = "PJ"),
   output = data.frame(comm = "ELC", unit = "GWh"),
+  units = data.frame(capacity = "GW", activity = "PJ", currency = "MUSD"),
+  cap2act = 31.536,
   ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
-                    cact2cout = c(NA, 0.4)),
+                    cact2cout = c(NA, 0.4 * 277.78)),   # GWh per PJ
   aux = data.frame(acomm = "MAT", unit = "kt"),
   aeff = data.frame(acomm = "MAT", ncap2ainp = 2)
 )
@@ -510,13 +534,16 @@ PLANT <- newTechnology(
   name = "PLANT", desc = "Coal plant with a full aux inventory",
   input  = data.frame(comm = "COA", unit = "PJ"),
   output = data.frame(comm = "ELC", unit = "GWh"),
-  ceff = data.frame(comm = c("COA", "ELC"), cinp2use = c(1, NA), cact2cout = c(NA, 0.4)),
+  units = data.frame(capacity = "GW", activity = "PJ", currency = "MUSD"),
+  cap2act = 31.536,
+  ceff = data.frame(comm = c("COA", "ELC"), cinp2use = c(1, NA),
+                    cact2cout = c(NA, 0.4 * 277.78)),   # GWh per PJ
   aux  = data.frame(
     acomm = c("NOx", "SO2", "CH4", "PM10", "PM25", "HEAT", "WATER", "MAT"),
     unit  = c("kt",  "kt",  "kt",  "kt",   "kt",   "PJ",   "Mm3",   "kt")),
   aeff = data.frame(
     acomm     = c("NOx", "SO2", "CH4",  "PM10", "PM25", "HEAT", "WATER", "MAT"),
-    act2aout  = c(0.20,  0.01,  0.001,  0.05,   0.03,   0.9,    NA,      NA),
+    act2aout  = c(0.20,  0.01,  0.001,  0.05,   0.03,   0.4,    NA,      NA),
     act2ainp  = c(NA,    NA,    NA,     NA,     NA,     NA,     0.1,     NA),
     ncap2ainp = c(NA,    NA,    NA,     NA,     NA,     NA,     NA,      2)))
 draw(PLANT)
@@ -536,8 +563,9 @@ runs hourly, while one producing only annual `STEEL` runs annually. Set
 ``` r
 
 newTechnology(
-  name = "WIND", input = data.frame(comm = character()),
+  name = "WIND",
   output = data.frame(comm = "ELC", unit = "GWh"),
+  units = data.frame(capacity = "GW", activity = "GWh"), cap2act = 8760,
   timeframe = "HOUR")            # dispatch hourly (else inferred from commodities)
 ```
 
@@ -555,7 +583,7 @@ more than ten rows is cut to its first and last five.
 BOILER
 #> <technology> BOILER
 #> Gas boiler
-#> cap2act 1
+#> GW / PJ / MUSD | cap2act 31.536
 #> 
 #> input  [1 x 4]
 #>    comm unit
@@ -566,6 +594,11 @@ BOILER
 #>    comm unit
 #> 1: HEAT   PJ
 #> unused: group
+#> 
+#> units  [1 x 4]
+#>    capacity activity currency
+#> 1:       GW       PJ     MUSD
+#> unused: use
 #> 
 #> ceff  [2 x 16]
 #>    comm cinp2use cact2cout
@@ -588,6 +621,11 @@ print(BOILER, format = "tree")
 #> ├─output<table [1 x 3]>
 #> │ ├─comm<chr>: "HEAT"
 #> │ └─unit<chr>: "PJ"
+#> ├─units<table [1 x 4]>
+#> │ ├─capacity<chr>: "GW"
+#> │ ├─activity<chr>: "PJ"
+#> │ └─currency<chr>: "MUSD"
+#> ├─cap2act<num>: 31.536
 #> └─ceff<table [2 x 16]>
 #>   ├─comm<chr>: "GAS", "HEAT"
 #>   ├─cinp2use<num>: 1
@@ -611,6 +649,11 @@ print(BOILER, format = "tree", show_defaults = TRUE)
 #> ├─output<table [1 x 3]>
 #> │ ├─comm<chr>: "HEAT"
 #> │ └─unit<chr>: "PJ"
+#> ├─units<table [1 x 4]>
+#> │ ├─capacity<chr>: "GW"
+#> │ ├─activity<chr>: "PJ"
+#> │ └─currency<chr>: "MUSD"
+#> ├─cap2act<num>: 31.536 (default 1)
 #> └─ceff<table [2 x 16]>
 #>   ├─comm<chr>: "GAS", "HEAT"
 #>   ├─cinp2use<num>: 1

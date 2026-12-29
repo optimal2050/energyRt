@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9035</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -110,8 +110,8 @@
 <h2 id="describe-the-energy-system-with-reusable-components">Describe the energy system with reusable components<a class="anchor" aria-label="anchor" href="#describe-the-energy-system-with-reusable-components"></a>
 </h2>
 <blockquote>
-<p><strong>A comprehensive, modular energy system modeling framework
-with an R interface.</strong></p>
+<p><strong>An R framework for building, solving and analyzing energy
+system optimization models.</strong></p>
 </blockquote>
 <p>An energy system is a network of flows. Resources are extracted or
 harvested, converted by technologies, moved, stored, and consumed as
@@ -130,31 +130,31 @@ small teaching example, a national planning model, or a detailed
 multi-sector study.</p>
 </div>
 <div class="section level2">
-<h2 id="how-it-works-bricks-time-and-space">How it works: bricks, time, and space<a class="anchor" aria-label="anchor" href="#how-it-works-bricks-time-and-space"></a>
+<h2 id="model-structure-components-time-and-space">Model structure: components, time, and space<a class="anchor" aria-label="anchor" href="#model-structure-components-time-and-space"></a>
 </h2>
-<p>An energyRt model combines reusable bricks with explicit time and
-space structures:</p>
+<p>An energyRt model combines components, called <em>bricks</em> in the
+documentation, with a calendar and a set of regions:</p>
 <ul>
 <li>
-<strong>Bricks</strong> describe commodities and processes. They are
-inspectable R objects that can be drawn, updated, reused, and combined
-in repositories.</li>
+<strong>Components</strong> are commodities and the processes that
+supply, convert, store, trade, and consume them. Each is an R object
+that can be drawn, inspected, updated, and collected in a
+repository.</li>
 <li>
-<strong>Time</strong> comes from a modeler-defined nested <a href="https://github.com/optimal2050/timescales" class="external-link">timescales</a>
-calendar. Annual, seasonal, hourly, representative, and sampled
-resolutions are choices, not package limits. A full 8,760-hour year is
-one possible calendar; it is not a fixed requirement or ceiling.</li>
+<strong>Time</strong> is a nested calendar from the <a href="https://github.com/optimal2050/timescales" class="external-link">timescales</a> package:
+annual, seasonal, hourly, or a sample of representative periods. The
+full year of 8,760 hours is one of the possible calendars.</li>
 <li>
-<strong>Space</strong> comes from a nested <a href="https://github.com/optimal2050/geoscales" class="external-link">geoscales</a> hierarchy.
-National, zonal, and nodal balances can coexist, with each commodity and
-process placed where its data belongs. Time, space, and the planning
-horizon belong to the model configuration rather than to every process
-definition. A technology can therefore be reused with a different
-calendar or geographical hierarchy when its data support that change.
-Solver backends are discussed separately below: they are maintained
-implementations of the energyRt formulation, not another structural
-axis.</li>
+<strong>Space</strong> is a hierarchy of regions from the <a href="https://github.com/optimal2050/geoscales" class="external-link">geoscales</a> package.
+Each commodity balances at a chosen level, so national, zonal, and nodal
+balances can be combined in one model.</li>
 </ul>
+<p>Time, space, and the planning horizon belong to the model
+configuration rather than to every process definition. A technology can
+therefore be reused with a different calendar or geographical hierarchy
+when its data support that change. Solver backends are discussed
+separately below: they are maintained implementations of the energyRt
+formulation, not another structural axis.</p>
 <p>The central object types are:</p>
 <table class="table">
 <colgroup>
@@ -269,8 +269,9 @@ in PJ, capacity in GW, and costs in MEUR.</p>
 <span><span class="va">EGAS</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"EGAS"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Combined-cycle gas power plant"</span>,</span>
-<span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"GAS"</span><span class="op">)</span>,</span>
-<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span><span class="op">)</span>,</span>
+<span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"GAS"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
+<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
+<span>  units <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"GW"</span>, activity <span class="op">=</span> <span class="st">"PJ"</span>, currency <span class="op">=</span> <span class="st">"MEUR"</span><span class="op">)</span>,</span>
 <span>  ceff <span class="op">=</span> <span class="va">gas_efficiency</span>,</span>
 <span>  invcost <span class="op">=</span> <span class="va">gas_investment</span>,</span>
 <span>  fixom <span class="op">=</span> <span class="fl">25</span>,</span>

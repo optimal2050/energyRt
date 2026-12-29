@@ -40,9 +40,12 @@ Other validation:
 ## Examples
 
 ``` r
-COA <- newCommodity("COA", emis = list(comm = "CO2", emis = 0.0946))
-ECOA <- newTechnology("ECOA", input = list(comm = "COA"),
-                      output = list(comm = "ELC"), cap2act = 1)
+COA <- newCommodity("COA", unit = "PJ",
+                    emis = list(comm = "CO2", unit = "kt/PJ", emis = 94.6))
+ECOA <- newTechnology("ECOA", input = list(comm = "COA", unit = "PJ"),
+                      output = list(comm = "ELC", unit = "PJ"),
+                      units = list(capacity = "GW", activity = "PJ"),
+                      cap2act = 31.536)
 check_combustion(newModel("m", data = list(COA, ECOA)))
 #>   tech comm combustion     issue
 #> 1 ECOA  COA         NA not burnt

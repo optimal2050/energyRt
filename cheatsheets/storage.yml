@@ -160,6 +160,8 @@ bands:
                                   c(outer(p, col, paste, sep = ".")))))
                 STG <- newStorage("STG",
                   desc = "An overengineered storage process with all parameters that draw() shows",
+                  units = data.frame(capacity = "GW", activity = "GWh",
+                    currency = "MUSD"),
                   input = data.frame(comm = "inp", cap2act = 8760),
                   storage = data.frame(comm = "stg"),
                   output = data.frame(comm = "out", cap2act = 8760),

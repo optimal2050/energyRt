@@ -70,6 +70,7 @@ cal <- newCalendar(
 
 TECH <- newTechnology(
   "TECH", output = data.frame(comm = "ELC", unit = "GWh"), cap2act = 1,
+  units = data.frame(capacity = "GWh/year", activity = "GWh"),
   capacity = data.frame(region = "R1", year = 2020:2022,
                         stock = c(100, 100, 100)),
   fixom = data.frame(fixom = 1),
@@ -79,9 +80,11 @@ mod <- newModel(
   name = "SM", region = "R1", discount = 0, calendar = cal,
   horizon = newHorizon(2020:2022, intervals = c(1, 1, 1)),
   repo = newRepository(
-    "smr", newCommodity("ELC", timeframe = "PART"), TECH,
-    newSupply("BACK", commodity = "ELC", supply = data.frame(cost = 1000)),
-    newDemand("DEM", commodity = "ELC", demand = data.frame(demand = 1))))
+    "smr", newCommodity("ELC", unit = "GWh", timeframe = "PART"), TECH,
+    newSupply("BACK", commodity = "ELC", unit = "GWh",
+              supply = data.frame(cost = 1000)),
+    newDemand("DEM", commodity = "ELC", unit = "GWh",
+              demand = data.frame(demand = 1))))
 ```
 
 # The assembly path

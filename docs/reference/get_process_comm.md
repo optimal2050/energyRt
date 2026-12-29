@@ -47,7 +47,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> == interpolate_model: EX =============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 16.5 GB
+#> storage:   in memory, auto-switch to disk at 19.0 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -100,7 +100,7 @@ scen <- interpolate_model(mod, name = "EX")
 #>   param rows : 162,225
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 45.8 Mb, 6.4s)
+#> Scenario 'EX' interpolated  (in memory, 45.8 Mb, 10.3s)
 
 # every commodity a process touches, whichever side it enters on
 get_process_comm(scen, process = c("ECOA", "STG_ELC"))

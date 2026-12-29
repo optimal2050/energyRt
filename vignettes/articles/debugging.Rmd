@@ -167,8 +167,9 @@ SUPGAS <- newSupply(
 CCGT <- newTechnology(
   name = "CCGT",
   desc = "Combined-cycle gas power plant",
-  input = list(comm = "GAS"),
-  output = list(comm = "ELC"),
+  input = list(comm = "GAS", unit = "PJ"),
+  output = list(comm = "ELC", unit = "PJ"),
+  units = list(capacity = "PJ/year", activity = "PJ"),
   cap2act = 1,
   ceff = data.frame(
     comm = "GAS",
@@ -184,8 +185,9 @@ CCGT <- newTechnology(
 OCGT <- newTechnology(
   name = "OCGT",
   desc = "Open-cycle gas power plant",
-  input = list(comm = "GAS"),
-  output = list(comm = "ELC"),
+  input = list(comm = "GAS", unit = "PJ"),
+  output = list(comm = "ELC", unit = "PJ"),
+  units = list(capacity = "PJ/year", activity = "PJ"),
   cap2act = 1,
   ceff = data.frame(
     comm = "GAS",

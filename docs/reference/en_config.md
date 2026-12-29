@@ -90,7 +90,7 @@ Other options:
 
 ``` r
 en_config_path()
-#> [1] "C:\\Users\\admin\\AppData\\Roaming/R/config/R/energyRt/config.yml"
+#> [1] "~\\AppData\\Roaming/R/config/R/energyRt/config.yml"
 if (FALSE) { # \dontrun{
 set_solver_path("gams", "C:/GAMS/win64/48.1")
 en_config_write()

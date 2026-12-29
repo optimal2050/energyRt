@@ -5,7 +5,7 @@ infeasible solve, solved result
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-diagnostics.pdf)
-· energyRt 0.91.5.9034 (dev) · 2026-12-27
+· energyRt 0.91.5.9035 (dev) · 2026-12-28
 
 Checks by stage
 
@@ -32,11 +32,13 @@ ann <- newCalendar(name = "annual",
   timetable = make_timetable(
     struct = list(ANNUAL = "ANNUAL")))
 ELC <- newCommodity("ELC",
-  timeframe = "ANNUAL")
+  unit = "PJ", timeframe = "ANNUAL")
 SUP_ELC <- newSupply("SUP_ELC", commodity = "ELC",
+  unit = "PJ",
   supply = data.frame(cost = 1,
                       ava.up = 6))
 DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
+  unit = "PJ",
   demand = data.frame(demand = 10))
 short <- newModel("short", region = "R1",
   calendar = ann, discount = 0.05,
@@ -52,8 +54,10 @@ After interpolation
 
 ``` r
 EOCGT <- newTechnology("EOCGT",
-  output = list(comm = "ELC"),
-  cap2act = 1,
+  output = list(comm = "ELC", unit = "PJ"),
+  units = list(capacity = "GW",
+    activity = "PJ"),
+  cap2act = 31.536, # PJ per GW-year
   capacity = data.frame(cap.up = 0))
 toy <- add(short, EOCGT)
 BASE <- interpolate_model(toy,

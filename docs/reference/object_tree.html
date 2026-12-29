@@ -11,7 +11,7 @@ instance does. No rows are printed, whatever the object's size."><meta property=
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9034</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9035</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -117,22 +117,32 @@ columns nested under their slot.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">tech</span> <span class="op">&lt;-</span> <span class="fu"><a href="technology.html">newTechnology</a></span><span class="op">(</span><span class="st">"ECOAL"</span>, input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"COA"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>                      output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span><span class="op">)</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">tech</span> <span class="op">&lt;-</span> <span class="fu"><a href="technology.html">newTechnology</a></span><span class="op">(</span><span class="st">"ECOAL"</span>,</span></span>
+<span class="r-in"><span>                      input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"COA"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                      output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                      units <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>capacity <span class="op">=</span> <span class="st">"GW"</span>, activity <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                      ceff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"COA"</span>, cinp2use <span class="op">=</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="fl">277.8</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                      cap2act <span class="op">=</span> <span class="fl">8760</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">object_tree</span><span class="op">(</span><span class="va">tech</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;technology&gt; ECOAL</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ name               chr [1]                ECOAL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ desc               chr [1]                </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ input              data.frame [1 x 4]     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> │  └─ comm dim   COA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  ├─ comm     dim   COA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  └─ unit     dim   PJ</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ output             data.frame [1 x 3]     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> │  └─ comm dim   ELC</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  ├─ comm     dim   ELC</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  └─ unit     dim   GWh</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ aux                data.frame [0 x 2]     empty: acomm, unit</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ├─ units              data.frame [0 x 4]     empty: capacity, use, activity, currency</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ├─ units              data.frame [1 x 4]     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  ├─ capacity val   GW</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  └─ activity val   GWh</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ group              data.frame [0 x 3]     empty: group, desc, unit</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ├─ cap2act            num [1]                1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ├─ cap2act            num [1]                8760</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ geff               data.frame [0 x 7]     empty: vintage, cluster, region, year, timeslice, …</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ├─ ceff               data.frame [0 x 16]    empty: vintage, cluster, region, year, timeslice, …</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ├─ ceff               data.frame [1 x 16]    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  ├─ comm     dim   COA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  └─ cinp2use val   111.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ aeff               data.frame [0 x 21]    empty: vintage, cluster, acomm, comm, region, …</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ af                 data.frame [0 x 10]    empty: vintage, cluster, region, year, timeslice, …</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ afs                data.frame [0 x 8]     empty: vintage, cluster, region, year, timeslice, …</span>
@@ -156,10 +166,18 @@ columns nested under their slot.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ name               chr [1]                ECOAL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ desc               chr [1]                </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ input              data.frame [1 x 4]     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> │  └─ comm dim   COA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  ├─ comm     dim   COA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  └─ unit     dim   PJ</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ output             data.frame [1 x 3]     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> │  └─ comm dim   ELC</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ├─ cap2act            num [1]                1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  ├─ comm     dim   ELC</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  └─ unit     dim   GWh</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ├─ units              data.frame [1 x 4]     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  ├─ capacity val   GW</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  └─ activity val   GWh</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ├─ cap2act            num [1]                8760</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ├─ ceff               data.frame [1 x 16]    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  ├─ comm     dim   COA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  └─ cinp2use val   111.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ optimizeRetirement lgl [1]                FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> └─ fullYear           lgl [1]                TRUE</span>
 </code></pre></div>

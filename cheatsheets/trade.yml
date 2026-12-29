@@ -148,6 +148,8 @@ bands:
                 TRD <- newTrade("TRD",
                   desc = "An overengineered trade process with all parameters that draw() shows",
                   commodity = "comm",
+                  units = data.frame(capacity = "GW", activity = "GWh",
+                    currency = "MUSD"),
                   routes = data.frame(src = "R1", dst = "R2"),
                   trade = data.frame(ava.lo = 0, ava.up = Inf, af.lo = 0,
                     af.up = 1, afs.lo = 0, afs.up = Inf, teff = 1),
@@ -437,9 +439,10 @@ panels:
       - text: 'Both directions; one with **bidirectional = FALSE**.'
       - figure: |
           LINK <- newDCLink(
-            name = "LINK",
-            desc = "DC link",
+            name = "LINK", desc = "DC link",
             commodity = "ELC",
+            units = list(capacity = "GW",
+              activity = "GWh"),
             from = "R1", to = "R2",
             trade = data.frame(teff = 0.97),
             cap2act = 8760
@@ -460,11 +463,12 @@ panels:
             loss = 0.03
           )
           LINE <- newACLine(
-            name = "LINE",
-            desc = "AC line",
+            name = "LINE", desc = "AC line",
             commodity = "ELC",
             from = "R1", to = "R2",
             reactance = 0.1, # experimental
+            units = list(capacity = "GW",
+              activity = "GWh"),
             cluster = LT$cluster,
             trade = LT$trade,
             cap2act = 8760
