@@ -899,8 +899,8 @@ wwin <- prof$weather |>
 
 # Solar is graded by MOUNTING rather than by site: within a territory the best
 # and the median cell differ by a few per cent, while single-axis tracking on
-# the same ground is worth about a fifth more energy and moves the peak into
-# the morning. Tracking is offered only where the resource repays it.
+# the same ground is worth 5-16% more energy, spread over a longer day.
+# Tracking is offered only where the resource repays it.
 wsol <- prof$weather |>
   filter(resource == "WSOL") |>
   select(region, cluster, timeslice, wval)
@@ -1365,10 +1365,10 @@ ESOL <- newTechnology(
     end = c(2020L, 2040L, 2050L),
     olife = c(25L, 30L, 30L)
   ),
-  # Two mountings on the same ground. Tracking earns about a fifth more
-  # energy from the same cells and moves the peak into the morning, and pays
-  # for it in capital and in land: the rows must not shade one another, so a
-  # tracking field is spread wider.
+  # Two mountings on the same ground. Tracking earns 5-16% more energy from the
+  # same cells, spread over a longer day, and pays for it in capital and in
+  # land: the rows must not shade one another, so a tracking field is spread
+  # wider.
   cluster = sol_cl,
   invcost = data.frame(
     cluster = rep(c("01", "02"), each = 3),
