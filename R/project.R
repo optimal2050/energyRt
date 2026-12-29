@@ -41,7 +41,7 @@
     .en_state$project_marker <- f
   } else {
     .say("project: the session could not be recorded in ",
-         .project_sessions_dir(root),
+         .show_path(.project_sessions_dir(root)),
          "; other sessions will not see this one")
   }
   invisible(isTRUE(ok))
@@ -255,7 +255,7 @@ close_project <- function(verbose = isVerbose()) {
   set_datasets_path("datasets/")
   set_reports_path("reports/")
   set_levcost_cache_path("levcosts/")
-  .say("energyRt project closed: ", root)
+  .say("energyRt project closed: ", .show_path(root))
   invisible(old)
 }
 
@@ -335,7 +335,7 @@ delete_project <- function(path, force = FALSE, verbose = isVerbose()) {
     warning("Project '", root, "' was removed, but part of it could not be ",
             "deleted and remains at '", tmp, "'.", call. = FALSE)
   }
-  .say("energyRt project deleted: ", root)
+  .say("energyRt project deleted: ", .show_path(root))
   invisible(TRUE)
 }
 

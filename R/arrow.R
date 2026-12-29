@@ -254,7 +254,7 @@ save_scenario <- function(
   # clean directories
   if (clean_start) {
     .scenario_busy_guard(object@path, "save_scenario(clean_start = TRUE)")
-    .say("Cleaning directory '", object@path, "'")
+    .say("Cleaning directory '", .show_path(object@path), "'")
     if (write_log) {
       ff <- list.files(object@path, include.dirs = TRUE)
       ff <- ff[!(ff == "logfile.csv")]
@@ -1608,8 +1608,8 @@ load_scenario <- function(
         k <- k + 1L
       }
       key <- paste0(name, "_", k)
-      .say("Scenario '", name, "' from ", scen_root, " is kept as '", key,
-           "': '", name, "' is the one loaded from ", held@path,
+      .say("Scenario '", name, "' from ", .show_path(scen_root), " is kept as '", key,
+           "': '", name, "' is the one loaded from ", .show_path(held@path),
            ". `name = ` chooses the key.")
       name <- key
     }

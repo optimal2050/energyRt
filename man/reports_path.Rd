@@ -32,8 +32,8 @@ considered temporary and lands in these project-level folders instead:
 (default \verb{levcosts/}).
 }
 \examples{
-get_reports_path()
-get_levcost_cache_path()
+basename(get_reports_path())
+basename(get_levcost_cache_path())
 }
 \seealso{
 Other options:

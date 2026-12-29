@@ -558,7 +558,7 @@ options::define_option(
 #' @rdname project_root
 #' @export
 #' @examples
-#' get_project_root()
+#' basename(get_project_root())
 get_project_root <- function() {
   # Evaluated here, not at load: baking `tempdir()` into the declaration would
   # freeze the installing session's temp directory.
@@ -860,7 +860,7 @@ set_default_solver <- function(solver) {
 #' @rdname scenarios_path
 #' @export
 #' @examples
-#' get_scenarios_path()
+#' basename(get_scenarios_path())
 set_scenarios_path <- function(path = NULL) {
   options::opt_set("scenarios_path", path)
 }
@@ -891,8 +891,8 @@ get_scenarios_path <- function() {
 #' @rdname registry_file
 #' @export
 #' @examples
-#' get_registry_file()
-#' get_models_path()
+#' basename(get_registry_file())
+#' basename(get_models_path())
 set_registry_file <- function(path = NULL) {
   options::opt_set("registry_file", path)
 }
@@ -968,8 +968,8 @@ get_datasets_path <- function() {
 #' @rdname reports_path
 #' @export
 #' @examples
-#' get_reports_path()
-#' get_levcost_cache_path()
+#' basename(get_reports_path())
+#' basename(get_levcost_cache_path())
 set_reports_path <- function(path = NULL) {
   options::opt_set("reports_path", path)
 }

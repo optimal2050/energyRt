@@ -20,7 +20,7 @@ value, invisibly.
 Set or get the project root directory
 }
 \examples{
-get_project_root()
+basename(get_project_root())
 }
 \seealso{
 Other options:

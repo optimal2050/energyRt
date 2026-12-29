@@ -63,7 +63,7 @@ once the new one exists.
 }
 
 \examples{
-en_config_path()
+basename(en_config_path())
 \dontrun{
 set_solver_path("gams", "C:/GAMS/win64/48.1")
 en_config_write()

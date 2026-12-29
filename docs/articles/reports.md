@@ -159,7 +159,7 @@ identical question returns instantly from disk:
 
 lc2 <- levcost(PP, price = c(GAS = 25), discount = 0.06,
                base_year = 2025)
-#> levcost: cached result is current: ~/AppData/Local/Temp/Rtmp88wVOM/rep-demo/levcosts/PP@a8a98183.rds (force = TRUE to recompute)
+#> levcost: cached result is current: levcosts/PP@a8a98183.rds (force = TRUE to recompute)
 list.files(get_levcost_cache_path())
 #> [1] "PP@a8a98183.rds" "PP@a8a98183.yml"
 ```
@@ -197,7 +197,7 @@ nothing:
 ``` r
 
 f <- report(PP, levcost = lc, format = "html", open = FALSE)
-#> Report up to date: ~\AppData\Local\Temp\Rtmp88wVOM\rep-demo\reports\report_PP.html (force = TRUE to re-render)
+#> Report up to date: reports/report_PP.html (force = TRUE to re-render)
 ```
 
 Editing the technology, the template, or any argument invalidates the

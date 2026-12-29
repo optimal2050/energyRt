@@ -235,7 +235,7 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE, continue = FALSE,
     # HiGHS logs from C++ and the `highs` package does not surface it, so the
     # only live view of a long solve is the file it writes.
     if (!is.null(ctl$log_file)) {
-      .cat(paste0("  progress: ", ctl$log_file, "  (tail -f to follow)\n"))
+      .cat(paste0("  progress: ", .show_path(ctl$log_file), "  (tail -f to follow)\n"))
     }
   }
   t0 <- Sys.time()
@@ -277,7 +277,7 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE, continue = FALSE,
                 format(r$objective, digits = 10), " in ",
                 round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 1),
                 " s\n"))
-    .cat(paste0("  solution: ", r$sol_file, "\n"))
+    .cat(paste0("  solution: ", .show_path(r$sol_file), "\n"))
     rule()
   }
   # A verdict with no values -- infeasible, unbounded -- is an answer, and the

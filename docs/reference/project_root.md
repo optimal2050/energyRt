@@ -41,6 +41,6 @@ Other options:
 ## Examples
 
 ``` r
-get_project_root()
-#> [1] "~/AppData/Local/Temp/RtmpymPOPB/energyRt"
+basename(get_project_root())
+#> [1] "energyRt"
 ```

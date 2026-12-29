@@ -321,6 +321,6 @@ create_project <- function(path, ondisk = "auto", verbose = isVerbose()) {
     }
   }
   save_registry(newRegistry(), reg)
-  .say("energyRt project created: ", path)
+  .say("energyRt project created: ", .show_path(path))
   open_project(path, ondisk = ondisk, verbose = verbose)
 }

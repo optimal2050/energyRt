@@ -378,7 +378,7 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
     verdict <- .solver_verdict(arg$solver.dir)
     if (!is.null(verdict)) {
       warning("Scenario '", scen@name, "': ", verdict,
-              ". No solution was written to ", arg$solver.dir,
+              ". No solution was written to ", .show_path(arg$solver.dir),
               .baseyear_infeasible_hint(scen, verdict), call. = FALSE)
       if (isTRUE(save) || isTRUE(cleanup)) {
         .read_no_import_stop(run, arg$solver.dir)

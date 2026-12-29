@@ -5612,7 +5612,7 @@ plot.levcost_list <- function(x, y, ...) {
   res <- tryCatch(readRDS(rds), error = function(e) NULL)
   if (is.null(res)) return(NULL)
   if (isTRUE(verbose)) {
-    .say("levcost: cached result is current: ", rds,
+    .say("levcost: cached result is current: ", .show_path(rds),
             " (force = TRUE to recompute)")
   }
   res

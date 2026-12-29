@@ -310,8 +310,9 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   finest geoframe, the way a calendar supplies the timeslices and a
   horizon the years. An explicit `region` wins, and clearing the
   geoscale does not clear the regions. A one-geoframe
-  `geoscale_from_leaftable()` is therefore a flat region declaration,
-  and neither constructor needs geometry.
+  [`geoscale_from_leaftable()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_from_leaftable.html)
+  is therefore a flat region declaration, and neither constructor needs
+  geometry.
 
 - `demand@growth` scales a demand by year and region: the base-year
   shape times a factor per milestone, interpolated `back.inter.forw`

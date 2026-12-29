@@ -20,7 +20,7 @@ value, invisibly.
 Set or get the directory with scenarios
 }
 \examples{
-get_scenarios_path()
+basename(get_scenarios_path())
 }
 \seealso{
 Other options:

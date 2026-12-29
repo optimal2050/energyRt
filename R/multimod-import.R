@@ -798,7 +798,7 @@ multimod_import_data <- function(model, scenario, inMemory = scenario@inMemory, 
   # Export to CSV if requested
   if (!is.null(log_file)) {
     multimod::export_import_log(import_log, log_file)
-    .cat("  Import log exported to:", log_file, "\n")
+    .cat("  Import log exported to:", .show_path(log_file), "\n")
   }
   
   # The full block is per-symbol accounting: level-2 detail. At level 1 the

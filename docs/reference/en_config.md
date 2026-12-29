@@ -89,8 +89,8 @@ Other options:
 ## Examples
 
 ``` r
-en_config_path()
-#> [1] "~\\AppData\\Roaming/R/config/R/energyRt/config.yml"
+basename(en_config_path())
+#> [1] "config.yml"
 if (FALSE) { # \dontrun{
 set_solver_path("gams", "C:/GAMS/win64/48.1")
 en_config_write()

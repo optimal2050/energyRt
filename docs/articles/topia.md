@@ -539,7 +539,7 @@ windows, then every process.
 ``` r
 
 create_project(file.path(tempdir(), "topia-reports"))
-#> energyRt project created: ~/AppData/Local/Temp/RtmpsfbIIE/topia-reports
+#> energyRt project created: <tempdir>/topia-reports
 #> energyRt project: topia-reports (0 registered scenarios, ondisk = auto)
 
 report(ECOA, format = "html", open = FALSE)

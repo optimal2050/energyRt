@@ -217,3 +217,25 @@ test_that("the root of an R package is refused as a project", {
   writeLines("notes", file.path(plain, "DESCRIPTION"))
   expect_no_error(.refuse_package_root(plain, "open_project"))
 })
+
+# @covers create_project close_project delete_project
+test_that("the project messages name a short path", {
+  d <- file.path(tempdir(), "short_path_project")
+  before <- create_project(d, verbose = FALSE)
+  withr::defer(pj_restore(before))
+  close_project(verbose = FALSE)
+  delete_project(d, verbose = FALSE)
+  said <- function(full) {
+    withr::local_options(energyRt.full_paths = full)
+    out <- utils::capture.output({
+      create_project(d, verbose = 1)
+      close_project(verbose = 1)
+      delete_project(d, verbose = 1)
+    })
+    gsub("[\\\\/]+", "/", grep("project (created|closed|deleted)", out, value = TRUE))
+  }
+  short <- said(FALSE)
+  expect_length(short, 3L)
+  expect_true(all(grepl("<tempdir>/short_path_project", short, fixed = TRUE)))
+  expect_true(all(grepl(.norm_path(tempdir()), said(TRUE), fixed = TRUE)))
+})

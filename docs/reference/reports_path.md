@@ -50,8 +50,8 @@ Other options:
 ## Examples
 
 ``` r
-get_reports_path()
-#> [1] "~/AppData/Local/Temp/RtmpymPOPB/energyRt/reports"
-get_levcost_cache_path()
-#> [1] "~/AppData/Local/Temp/RtmpymPOPB/energyRt/levcosts"
+basename(get_reports_path())
+#> [1] "reports"
+basename(get_levcost_cache_path())
+#> [1] "levcosts"
 ```

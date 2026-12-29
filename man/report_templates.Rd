@@ -23,5 +23,5 @@ of \code{\link[=report]{report()}}; a template designed for another class can st
 passing its file path.
 }
 \examples{
-report_templates()
+report_templates()[, c("name", "class", "title")]
 }

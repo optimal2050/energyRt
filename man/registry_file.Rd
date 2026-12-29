@@ -41,8 +41,8 @@ locate the model store root used by \code{save_model()}. Both default to the
 project root / \verb{models/}, siblings of \code{\link[=get_scenarios_path]{get_scenarios_path()}}.
 }
 \examples{
-get_registry_file()
-get_models_path()
+basename(get_registry_file())
+basename(get_models_path())
 }
 \seealso{
 Other options:

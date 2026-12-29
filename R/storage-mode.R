@@ -146,7 +146,8 @@ to_memory <- function(object, verbose = isVerbose()) {
     if (!isTRUE(overwrite)) {
       .say("interpolate_model(): the build has taken ", gb(grown),
            " of memory, over the ", gb(od$limit), " allowed, and stays in ",
-           "memory because '", scen@path, "' exists; overwrite = TRUE lets ",
+           "memory because '", .show_path(scen@path),
+           "' exists; overwrite = TRUE lets ",
            "it continue on disk.")
       return(NULL)
     }
@@ -154,7 +155,7 @@ to_memory <- function(object, verbose = isVerbose()) {
   }
   .say("interpolate_model(): the build has taken ", gb(grown),
        " of memory, over the ", gb(od$limit), " allowed (ondisk = \"auto\"); ",
-       "continuing on disk at ", scen@path)
+       "continuing on disk at ", .show_path(scen@path))
   mi_path <- file.path(scen@path, "modInp")
   dir.create(mi_path, recursive = TRUE, showWarnings = FALSE)
   sets <- .dict_sets(scen@modInp)
@@ -186,7 +187,7 @@ to_memory <- function(object, verbose = isVerbose()) {
   gb <- function(v) sprintf("%.1f GB", v / 2^30)
   .say("Scenario '", scen@name, "' takes ", gb(size), " of memory, over the ",
        gb(lim), " allowed (ondisk = \"auto\"); moving it to disk at ",
-       scen@path)
+       .show_path(scen@path))
   tryCatch(to_disk(scen, verbose = FALSE), error = function(e) {
     warning("Scenario '", scen@name, "' could not be moved to disk (",
             conditionMessage(e), ") and stays in memory.", call. = FALSE)
@@ -286,7 +287,7 @@ to_memory <- function(object, verbose = isVerbose()) {
   .scenario_busy_guard(path, "overwrite = TRUE")
   runs <- dirname(list.files(fp(path, "runs"), pattern = "^run[.]yml$",
                              recursive = TRUE))
-  .say("overwrite = TRUE: replacing the scenario at ", path,
+  .say("overwrite = TRUE: replacing the scenario at ", .show_path(path),
        if (length(runs)) {
          paste0("; ", length(runs), " run", if (length(runs) > 1L) "s",
                 " removed: ", .brief_list(runs))

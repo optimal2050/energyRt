@@ -60,7 +60,7 @@ NULL
 #' @rdname en_config
 #' @export
 #' @examples
-#' en_config_path()
+#' basename(en_config_path())
 en_config_path <- function(global = TRUE) {
   if (global) {
     file.path(tools::R_user_dir("energyRt", which = "config"), "config.yml")

@@ -721,7 +721,8 @@ setMethod(
     if (all(current)) {
       out_files <- paste0(file_base, ".", format)
       .report_left_reset()
-      .say("Report up to date: ", paste(out_files, collapse = ", "),
+      .say("Report up to date: ",
+           paste(vapply(out_files, .show_path, ""), collapse = ", "),
               " (force = TRUE to re-render)")
       .report_open(out_files, open)
       return(invisible(if (length(out_files) == 1L) out_files[1L] else
@@ -1097,7 +1098,8 @@ Levelized cost section will be omitted.")
     if (all(current)) {
       out_files <- paste0(file_base, ".", format)
       .report_left_reset()
-      .say("Report up to date: ", paste(out_files, collapse = ", "),
+      .say("Report up to date: ",
+           paste(vapply(out_files, .show_path, ""), collapse = ", "),
               " (force = TRUE to re-render)")
       .report_open(out_files, open)
       return(invisible(if (length(out_files) == 1L) out_files[1L] else
@@ -1440,7 +1442,8 @@ Levelized cost section will be omitted.")
     if (all(current)) {
       out_files <- paste0(file_base, ".", format)
       .report_left_reset()
-      .say("Report up to date: ", paste(out_files, collapse = ", "),
+      .say("Report up to date: ",
+           paste(vapply(out_files, .show_path, ""), collapse = ", "),
               " (force = TRUE to re-render)")
       .report_open(out_files, open)
       return(invisible(if (length(out_files) == 1L) out_files[1L] else
@@ -3404,7 +3407,7 @@ setMethod("report_docx", "ANY", function(object, ...) {
 #'   (e.g. `"model"`, `"scenario"`, `"process"`).
 #' @return A data.frame with columns `name`, `class`, `title`, `path`.
 #' @examples
-#' report_templates()
+#' report_templates()[, c("name", "class", "title")]
 #' @export
 report_templates <- function(class = NULL) {
   tdir <- .report_templates_dir()

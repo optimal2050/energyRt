@@ -58,8 +58,8 @@ Other options:
 ## Examples
 
 ``` r
-get_registry_file()
-#> [1] "~/AppData/Local/Temp/RtmpymPOPB/energyRt/energyRt_registry.csv"
-get_models_path()
-#> [1] "~/AppData/Local/Temp/RtmpymPOPB/energyRt/models"
+basename(get_registry_file())
+#> [1] "energyRt_registry.csv"
+basename(get_models_path())
+#> [1] "models"
 ```

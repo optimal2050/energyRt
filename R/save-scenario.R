@@ -2449,7 +2449,8 @@ relink_scenario <- function(scenario, model, strict = FALSE, dry_run = FALSE,
   if (same_version && same_place && agree) {
     if (isTRUE(verbose)) {
       .say("scenario '", name, "' already references model '", new$name,
-           "' @", h8(new$hash), " at '", new$path, "'; nothing to relink.")
+           "' @", h8(new$hash), " at '", .show_path(new$path),
+           "'; nothing to relink.")
     }
     return(invisible(res))
   }

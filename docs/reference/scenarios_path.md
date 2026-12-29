@@ -41,6 +41,6 @@ Other options:
 ## Examples
 
 ``` r
-get_scenarios_path()
-#> [1] "~/AppData/Local/Temp/RtmpymPOPB/energyRt/scenarios"
+basename(get_scenarios_path())
+#> [1] "scenarios"
 ```

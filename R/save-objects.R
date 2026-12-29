@@ -1366,7 +1366,7 @@ save_repository <- function(
     if (!overwrite && hashed && identical(prev$hash, h)) {
       if (verbose) {
         .emit("Repository '", repo@name, "' (", h8,
-                ") is already in the store: ", path)
+                ") is already in the store: ", .show_path(path))
       }
       repo@misc$hash <- h
       repo@misc$path <- path
@@ -1524,7 +1524,8 @@ load_repository <- function(name, hash = NULL, path = NULL, env = NULL,
     }
   }
   if (verbose) {
-    cat("Repository '", repo@name, "' loaded from '", path, "'\n", sep = "")
+    cat("Repository '", repo@name, "' loaded from '", .show_path(path),
+        "'\n", sep = "")
   }
   if (is.null(env)) return(repo)
   assign(repo@name, repo, envir = env)
@@ -1907,7 +1908,7 @@ save_dataset <- function(
     if (!overwrite && !is.null(prev) && identical(prev$hash, h)) {
       if (verbose) {
         .emit("Dataset '", name, "' (", h8,
-                ") is already in the store: ", path)
+                ") is already in the store: ", .show_path(path))
       }
       return(invisible(list(name = name, hash = h, kind = prev$kind,
                             path = path)))
@@ -2134,7 +2135,7 @@ load_dataset <- function(name, hash = NULL, path = NULL, evaluate = FALSE,
   x <- .dataset_payload(path, mf, prefer_snapshot = !isTRUE(evaluate),
                         strict = strict, verbose = verbose, hash = hash)
   if (verbose) {
-    cat("Dataset '", mf$name, "' (", mf$kind, ") loaded from '", path,
+    cat("Dataset '", mf$name, "' (", mf$kind, ") loaded from '", .show_path(path),
         "'\n", sep = "")
   }
   x

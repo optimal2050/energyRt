@@ -1016,7 +1016,7 @@ check_local_details <- function(object, extra = character(), max_mb = 2048,
 
 #' @exportS3Method base::print
 print.local_details_check <- function(x, n = 20L, ...) {
-  cat("Pre-sharing review of '", x$path, "': ", toupper(x$status),
+  cat("Pre-sharing review of '", .show_path(x$path), "': ", toupper(x$status),
       "\n", sep = "")
   f <- x$findings
   if (nrow(f)) {
