@@ -1,19 +1,61 @@
 # Sheet 3: vintages and clusters -- one object, a family of processes.
-# Code lines: <= 54 characters in a band panel, <= 42 in a column.
+# Page 1: the ideas and the reference (`bands`, then panels). Page 2: examples
+# by class, the drawing on top and its code under it.
+# Code lines: <= 58 characters in a band panel, <= 42 in a column of page 2.
 title: Vintages & clusters
-subtitle: 'One object, a family of processes: build years (vintages) and parallel grades (clusters)'
+subtitle: 'One object, a family of members: build years (vintages) and parallel grades (clusters)'
 class: technology   # default class of `slot:` items
 accent: '#1E8449'
 pages: 2
-base: 7.6
+base: 7.0
 names_only: true
+
+setup: |
+  # who trades with whom: clusters of a process (one balance) or of a
+  # commodity (a balance each)
+  plot_clusters <- function(left, comm, right, cost, colours = c("royalblue4", "#B9770E")) {
+    ys <- function(n) if (n == 1L) 2 else 3:1
+    box <- function(x, lab, sub = "") data.frame(x = x, y = ys(length(lab)), lab = lab, sub = sub)
+    l <- box(0, left, cost); m <- box(3.1, comm); r <- box(6.2, right)
+    link <- function(a, b, xa, xb) {
+      i <- if (nrow(a) == nrow(b)) cbind(seq_len(nrow(a)), seq_len(nrow(b))) else
+        as.matrix(expand.grid(seq_len(nrow(a)), seq_len(nrow(b))))
+      data.frame(x = xa, y = a$y[i[, 1]], xend = xb, yend = b$y[i[, 2]])
+    }
+    one <- nrow(m) == 1L
+    rad <- if (one) 0.62 else 0.42
+    seg <- rbind(link(l, m, 1.05, 3.1 - rad * 1.75), link(m, r, 3.1 + rad * 1.75, 5.15))
+    # several arrows into one circle end around its left side
+    if (one) {
+      th <- (seg$y - 2) * 0.6
+      into <- seg$x < 3
+      seg$xend[into] <- 3.1 - 1.75 * rad * cos(th[into])
+      seg$yend[into] <- 2 + 1.05 * rad * sin(th[into])
+    }
+    a <- seq(0, 2 * pi, length.out = 90)
+    circ <- do.call(rbind, lapply(seq_len(nrow(m)), function(i) data.frame(
+      x = 3.1 + 1.67 * rad * cos(a), y = m$y[i] + rad * sin(a), g = i)))
+    boxes <- rbind(l, r)
+    ggplot2::ggplot() +
+      ggplot2::geom_segment(data = seg, ggplot2::aes(x, y, xend = xend, yend = yend), colour = "#CC0000",
+        linewidth = 0.6, arrow = grid::arrow(length = grid::unit(2, "mm"), type = "closed", angle = 18)) +
+      ggplot2::geom_rect(data = boxes, ggplot2::aes(xmin = x - 1.03, xmax = x + 1.03, ymin = y - 0.33, ymax = y + 0.33),
+        fill = "#DCE6F2", colour = colours[1], linewidth = 0.7) +
+      ggplot2::geom_polygon(data = circ, ggplot2::aes(x, y, group = g), fill = "#FEF5E7",
+        colour = colours[2], linewidth = 0.8) +
+      ggplot2::geom_text(data = boxes, ggplot2::aes(x, y + ifelse(sub == "", 0, 0.1), label = lab), size = 2.9) +
+      ggplot2::geom_text(data = boxes, ggplot2::aes(x, y - 0.16, label = sub), size = 2.1, colour = "grey35") +
+      ggplot2::geom_text(data = m, ggplot2::aes(x, y, label = lab), size = if (one) 3.8 else 2.6) +
+      ggplot2::coord_cartesian(xlim = c(-1.1, 7.3), ylim = c(0.55, 3.45), expand = FALSE) +
+      ggplot2::theme_void()
+  }
 
 bands:
   - widths: [1fr, 1fr, 1fr]
     panels:
       - title: 'Vintages: the same plant, built later'
         items:
-          - code: |
+          - figure: |
               vin <- c("2025", "2035", "2045")
               EGAS <- newTechnology("EGAS", desc = "Gas plant",
                 input = data.frame(comm = "GAS", unit = "GWh"),
@@ -28,83 +70,93 @@ bands:
                   cact2cout = c(0.40, 0.55, 0.60)),
                 invcost = data.frame(vintage = vin,
                   invcost = c(1200, 900, 800)),
-                capacity = data.frame(cap.up = 400), # all three
                 cap2act = 8760)              # GWh per GW-year
-          - figure: draw(EGAS, vintage = "2035")
-            w: 5.6
-            h: 3.4
-            height: 40mm
+              draw(EGAS, vintage = "2035")
+            w: 4.4
+            h: 2.7
+            height: 42mm
+            show_code: true
+            show_draw: true
             alt: Vintage 2035 of EGAS in full, the 2025 and 2045 vintages as faded ghosts
-          - text: '**Sequential**: a vintage differs in *when* it is built. `start`/`end` is the investment window, `olife` the life after. Windows may overlap; the model chooses.'
-      - title: 'Clusters: parallel grades of one family'
+          - text: 'Members differ in **when** they are built. `EGAS_VIN2025`, `EGAS_VIN2035`, `EGAS_VIN2045` burn the same `GAS` and make the same `ELC`; the model chooses among those open for building.'
+      - title: 'Clusters of a process: one balance'
         items:
+          - figure: |
+              plot_clusters(c("SUP_COA_CL01", "SUP_COA_CL02", "SUP_COA_CL03"),
+                "COA", "ECOA", c("300 GWh, 10 USD/MWh", "200 GWh, 20 USD/MWh", "100 GWh, 40 USD/MWh"))
+            w: 4.6
+            h: 2.65
+            height: 51mm
+            show_call: false
+            alt: Three clusters of a coal supply deliver to one commodity COA, used by the plant ECOA
           - code: |
-              EWIN <- newTechnology("EWIN", desc = "Wind",
-                output = data.frame(comm = "ELC", unit = "GWh"),
-                units = data.frame(capacity = "GW",
-                  activity = "GWh", currency = "MUSD"),
-                cluster = data.frame(
-                  cluster = c("01", "02", "03"),
-                  desc = c("best", "average", "leftovers"),
+              tiers <- c("01", "02", "03")
+              COA <- newCommodity("COA", unit = "GWh",
+                timeframe = "ANNUAL")        # no clusters
+              SUP_COA <- newSupply("SUP_COA", desc = "Coal mines",
+                commodity = "COA", unit = "GWh",
+                cluster = data.frame(cluster = tiers,
+                  desc = c("open pit", "shallow", "deep"),
                   order = 1:3),
-                af = data.frame(cluster = c("01", "02", "03"),
-                  af.fx = c(0.45, 0.33, 0.22)),
-                capacity = data.frame(
-                  cluster = c("01", "02", "03"),
-                  cap.up = c(8, 16, 40)),        # GW by grade
-                invcost = data.frame(
-                  cluster = c("01", "02", "03"),
-                  invcost = c(600, 900, 1800)),
-                vintage = data.frame(olife = 25),
-                cap2act = 8760)
-          - figure: draw(EWIN, cluster = "02", cluster_style = "rail")
-            w: 5.6
-            h: 3.4
-            height: 44mm
-            alt: The wind family with cluster 02 selected on the rail
-          - text: '**Simultaneous**: clusters coexist and differ in *what* they are -- a grade, a site class, a tranche. Labels are zero-padded ordinals for tiers; `desc` says what one means.'
-      - title: Both axes and the names
+                supply = data.frame(cluster = tiers,
+                  ava.up = c(300, 200, 100),
+                  cost = c(0.01, 0.02, 0.04))) # MUSD/GWh
+          - text: 'The **sources differ, the good is the same**. All mines deliver to one balance of `COA`, and `ECOA` burns coal of any mine: 450 GWh are 300 from `01` and 150 from `02`, none from `03`.'
+          - text: 'Also: price steps of an import, site classes of a wind farm, durations of a battery, consumer groups of a demand.'
+      - title: 'Clusters of a commodity: a balance each'
         items:
+          - figure: |
+              plot_clusters(c("RES_LAND_CL01", "RES_LAND_CL02", "RES_LAND_CL03"),
+                c("LAND_CL01", "LAND_CL02", "LAND_CL03"), c("EWIN_CL01", "EWIN_CL02", "EWIN_CL03"),
+                c("40 kha", "90 kha", "350 kha"))
+            w: 4.6
+            h: 2.65
+            height: 51mm
+            show_call: false
+            alt: Three clusters of LAND, each supplied by its own cluster of RES_LAND and used by its own cluster of EWIN
           - code: |
-              ECOA <- newTechnology("ECOA",
-                input = data.frame(comm = "COA", unit = "GWh"),
-                output = data.frame(comm = "ELC", unit = "GWh"),
-                units = data.frame(capacity = "GW",
-                  activity = "GWh", currency = "MUSD"),
-                vintage = data.frame(vintage = vin, olife = 40,
-                  start = c(2025, 2035, 2045), end = 2050),
-                cluster = data.frame(
-                  cluster = c("SUB", "USC", "CCS")),
-                ceff = data.frame(           # NA = every member
-                  vintage = c(NA, NA, NA, "2045"),
-                  cluster = c("SUB", "USC", "CCS", "CCS"),
-                  comm = "ELC", cact2cout = c(.38, .45, .33, .36)),
-                invcost = data.frame(invcost = 1500),
-                cap2act = 8760)
-          - figure: draw(ECOA, vintage = "2035", cluster = "CCS", cluster_style = "deck")
-            w: 5.6
-            h: 3.4
-            height: 40mm
-            alt: ECOA vintage 2035, cluster CCS, other vintages as ghosts and the cluster deck
-          - table:
-              - ['`EGAS` + vintage 2035', '`EGAS_VIN2035`']
-              - ['`EWIN` + cluster 01', '`EWIN_CL01`']
-              - ['`ECOA` + 2035 + CCS', '`ECOA_VIN2035_CLCCS`']
-          - text: 'Expanded at interpolation into one ordinary process per member; the solver never sees the family. Prefixes: `newModel(variantPrefix = c(cluster = "_T"))`.'
+              LAND <- newCommodity("LAND", unit = "kha",
+                timeframe = "ANNUAL",
+                cluster = data.frame(cluster = tiers,
+                  desc = c("windy", "average", "poor"),
+                  order = 1:3))
+              RES_LAND <- newSupply("RES_LAND",
+                commodity = "LAND", unit = "kha",
+                cluster = data.frame(cluster = tiers),
+                supply = data.frame(cluster = tiers,
+                  ava.up = c(40, 90, 350)))
+          - text: 'The **good itself differs**. Windy land cannot be replaced by poor land: `EWIN_CL01` takes `LAND_CL01` only, and stops at 40 kha however much of `03` is free.'
+          - text: 'The processes that make or use a clustered commodity have clusters too, and are matched **by label**. With clusters on `RES_LAND` alone, the best turbines could stand on any land.'
 
 panels:
+  - title: Which one to cluster?
+    items:
+      - table:
+          - ['', '**process**', '**commodity**']
+          - ['a unit of `01` can replace a unit of `02`', 'yes', 'no']
+          - ['balances', 'one', 'one per cluster']
+          - ['a user takes', 'any cluster', 'its own label']
+          - ['price (dual)', 'one', 'one per cluster']
+          - ['`cluster =` goes to', 'the process', 'the commodity and its processes']
+          - ['members', '`SUP_COA_CL01`, `_CL02`, …', '`LAND_CL01`, `_CL02`, …']
+          - ['examples', 'mines, contracts, sites, durations', 'land classes, coal ranks']
+        columns: '(1.2fr, 1fr, 1fr)'
+      - text: 'A **weather** is clustered like a commodity: `EWIN_CL01` reads `WWIN_CL01`. A process for one tier only declares that one: `cluster = data.frame(cluster = "02")`.'
+
   - title: Rules
     items:
       - table:
-          - ['roster', 'every label used in a slot must be declared in `@vintage` / `@cluster`; a typo is an error, not a free extra member']
-          - ['`NA` selector', 'the row applies to every member on that axis']
-          - ['`"TOTAL"`', 'a selector of `"TOTAL"` bounds the *family*, across its members']
-          - ['labels', '`"01"`, `"02"` for tiers (sort, and tie objects of one tier together); kinds may be words (`"CCS"`)']
-          - ['names', 'member names are data: pick `variantPrefix` once per model']
-      - has_slot: vintage
-      - has_slot: cluster
+          - ['roster', 'every label used in a slot must be declared in `@vintage` / `@cluster`; a typo is an error']
+          - ['`NA`', 'the row applies to every member; a second row for one of them is an error']
+          - ['`"TOTAL"`', 'bounds the *family*, across its members']
+          - ['labels', '`"01"`, `"02"` for tiers, words for kinds (`"CCS"`)']
+      - code: |
+          capacity = data.frame(     # 50 GW in all
+            cluster = "TOTAL", cap.up = 50)
+        eval: false
 
   - title: The vintage table
+    break: column
     items:
       - slot: vintage
         short: 'build windows and life; one row per vintage'
@@ -114,6 +166,10 @@ panels:
           end: last year it can be built
           olife: operational life, years
       - text: 'Every data slot of a vintaged object takes a `vintage` column. `newTechnology(olife =, start =, end =)` fill a one-row table.'
+      - code: |
+          vintage = data.frame(  # no label, no suffix
+            start = 2030, olife = 25)
+        eval: false
 
   - title: '`year` or `vintage`'
     items:
@@ -121,22 +177,65 @@ panels:
           - ['`invcost` by `year`', 'year of **building**: a unit keeps its price']
           - ['`fixom`, `varom`, `af`, `ceff` by `year`', 'year of **operation**: every unit, old and new']
           - ['any of them by `vintage`', 'units of that vintage, for life']
-      - text: 'Only the price changes: `invcost` by `year`, one process. New units also perform better: `@vintage`.'
+          - ['by both', 'units of that vintage, in that year']
+      - code: |
+          invcost = data.frame(  # one process
+            year = c(2025, 2045),
+            invcost = c(1200, 800))
+          fixom = data.frame(    # ageing units
+            vintage = "2025", year = c(2025, 2045),
+            fixom = c(20, 35))
+        eval: false
+        note: '`year` is enough when only the price changes. New units also perform better: `@vintage`.'
 
   - title: The cluster table
+    break: column
     items:
       - slot: cluster
         short: 'members, their scope and their shares'
         cols:
           cluster: cluster label
           desc: what the member is, for reports
-          cap.share: fixed share of the family's capacity, every year
+          cap.share: "fixed share of the family's capacity, every year (loss tranches)"
           act.share: bounds on the member's share of the family's throughput
           order: display and ranking order
+      - text: '`region` limits a member to its regions. `supply`, `demand`, `import`, `export` have no `cap.share.fx`; `demand` has `dem.share.fx`.'
+      - code: |
+          cluster = data.frame(      # 02 in R1 only
+            cluster = c("01", "02"),
+            region = c(NA, "R1"))
+          cluster = data.frame(      # 01: half at most
+            cluster = tiers,
+            act.share.up = c(0.5, NA, NA))
+        eval: false
+      - has_slot: vintage
+      - has_slot: cluster
+
+  - title: Names in the solver
+    items:
       - table:
-          - ['`cap.share.fx`', 'ties capacities: loss tranches, where each tranche''s efficiency belongs to its place in the stack']
-          - ['`act.share.*`', 'ties throughput: stops a family collapsing onto its cheapest member']
-      - text: 'A `region` column scopes a member (intersected with the object''s `region`): grade 02 in R1 only = one row `cluster = "02", region = "R1"`. `supply`, `demand`, `import`, `export` have no capacity, so no `cap.share.fx`.'
+          - ['`EGAS`, vintage 2035', '`EGAS_VIN2035`']
+          - ['`EWIN`, cluster 01', '`EWIN_CL01`']
+          - ['`LAND`, cluster 01', '`LAND_CL01`']
+          - ['`WWIN`, cluster 01', '`WWIN_CL01`']
+          - ['`ECOA`, 2035, CCS', '`ECOA_VIN2035_CLCCS`']
+      - text: 'Prefixes: `newModel(variantPrefix = c(cluster = "_T"))`.'
+
+  - title: Reading a family
+    break: column
+    items:
+      - fn: getVariants
+        note: 'Every member of a model or a scenario: base, vintage, cluster.'
+      - fn: variantSummary
+        args: [object, name, by]
+        note: 'Fold a result along `by = "vintage"` or `"cluster"`.'
+      - code: |
+          getData(scen, name = "vTechCap",
+                  variants = TRUE, merge = TRUE)
+          autoplot(scen, type = "capacity",
+                   comm = "ELC", by = "cluster")
+          levcost(EGAS, by_variant = TRUE)
+        eval: false
 
   - title: Policies on a family
     items:
@@ -146,121 +245,313 @@ panels:
               process_ = "^ECOA", vintage = "2035"),
             for.each = data.frame(year = 2040),
             rhs = 100)
-      - text: 'A base name expands to all its members; terms and levies (`newTax()`, `newSubsidy()`) select by `vintage`, `cluster`, or the regex forms `vintage_`, `cluster_`, `process_`.'
+      - text: 'Constraints, `newTax()`, `newSubsidy()` select by `vintage`, `cluster`, or the regex forms `vintage_`, `cluster_`, `process_`.'
 
-  - title: Reading a family
+  - title: Drawing a family
     items:
-      - fn: getVariants
-        note: 'Provenance: every member, its base, vintage and cluster. Works on a model too (names before solving).'
-      - fn: variantSummary
-        args: [object, name, by]
-        note: 'Fold a result along `by = "vintage"` or `"cluster"`.'
       - code: |
-          getData(scen, name = "vTechCap",
-                  variants = TRUE, merge = TRUE)
-          autoplot(scen, type = "capacity",
-                   comm = "ELC", by = "cluster")
+          draw(EGAS)                    # the newest
+          draw(EGAS, vintage = "2025")  # this one
+          draw(EGAS, vintage = "all")   # side by side
+          draw(SUP_COA, cluster = "02", # as the solver
+               variant_name = TRUE)     #   names it
         eval: false
-        note: '`variants = TRUE` adds `base`, `vintage`, `cluster` columns.'
-      - code: |
-          levcost(EWIN, by_variant = TRUE)
-        eval: false
-        note: 'LCOE per member, before any solve: the build order in one table.'
+        note: '`cluster_style = "rail"`, `"deck"` or `"none"`; `ghost = ghost_options()`.'
 
-  - title: Tiered resources
+  # ------------------------------------------------------------ page 2 -----
+  - title: '**storage** by vintage'
     break: page
+    columns: 5
     items:
-      - text: 'The commodity balance has no cluster key: three supply grades of one `LAND` pool together. Put the tiers on the **resource** -- commodity or weather -- and the consumers read theirs by label.'
-      - code: |
-          LAND <- newCommodity("LAND", unit = "kha",
-            timeframe = "ANNUAL",
-            cluster = data.frame(
-              cluster = c("01", "02", "03")))
-          RES_LAND <- newSupply("RES_LAND",
-            commodity = "LAND", unit = "kha",
-            cluster = data.frame(
-              cluster = c("01", "02", "03")),
-            supply = data.frame(
-              cluster = c("01", "02", "03"),
-              ava.up = 4, cost = c(1, 2, 3)))
-        note: '→ `LAND_CL01..03`, each with its own balance; `EWIN_CL01` draws only `LAND_CL01`.'
-      - code: |
-          tiers <- c("01", "02", "03")
-          WWIN <- newWeather("WWIN",
-            cluster = data.frame(cluster = tiers),
-            weather = data.frame(cluster = tiers,
-              wval = c(0.40, 0.30, 0.20)))
-          EWIN2 <- update(EWIN,
-            weather = data.frame(cluster = tiers,
-              weather = "WWIN", waf.fx = 1))
-        note: 'One link row per tier, naming the same object.'
-      - text: 'Commodity tiers may differ in data: `@emis`, `@agg`, `@property` take a `cluster` column (anthracite vs lignite).'
-
-  - title: Storage and trade families
-    items:
-      - code: |
+      - figure: |
+          el <- list(capacity = "GW",
+            activity = "GWh",
+            currency = "MUSD")
           STG_BTR <- newStorage("STG_BTR",
+            desc = "Battery",
             commodity = "ELC",
-            units = data.frame(capacity = "GW",
-              activity = "GWh", currency = "MUSD"),
-            vintage = data.frame(
-              vintage = vin, end = 2050,
+            units = el,
+            vintage = data.frame(vintage = vin,
               start = c(2025, 2035, 2045),
-              olife = 15),
-            seff = data.frame(
-              vintage = vin,
+              end = 2050, olife = 15),
+            seff = data.frame(vintage = vin,
               out.eff = c(0.92, 0.95, 0.96)),
-            invcost = data.frame(
-              vintage = vin,
+            invcost = data.frame(vintage = vin,
               stg.invcost = c(300, 150, 100)))
-        note: 'Storage and trade take `@vintage` and `@cluster` like a technology; storage columns keep their `inp.`/`stg.`/`out.` prefix.'
-      - code: |
-          lt <- lossTranches(
-            shares = c(0.4, 0.35, 0.25),
-            loss = 0.03)  # 3% lost at full load
-          TBD_ELC_R1_R2 <- newACLine("TBD_ELC_R1_R2",
+          draw(STG_BTR)
+        w: 4.0
+        h: 2.4
+        height: 35mm
+        show_code: true
+        show_draw: true
+        note: 'Drawn by default: the newest vintage.'
+        alt: The 2045 vintage of the battery, the earlier ones as ghosts
+
+  - title: '**technology** by vintage and cluster'
+    items:
+      - figure: |
+          ECOA <- newTechnology("ECOA",
+            desc = "Coal plant",
+            input = data.frame(comm = "COA",
+              unit = "GWh"),
+            output = data.frame(comm = "ELC",
+              unit = "GWh"),
+            units = el, cap2act = 8760,
+            vintage = data.frame(vintage = vin,
+              start = c(2025, 2035, 2045),
+              end = 2050, olife = 40),
+            cluster = data.frame(order = 1:3,
+              cluster = c("SUB","USC","CCS")),
+            ceff = data.frame(comm = "ELC",
+              vintage = c(NA, NA, vin),
+              cluster = c("SUB", "USC",
+                "CCS", "CCS", "CCS"),
+              cact2cout = c(0.38, 0.45,
+                0.33, 0.33, 0.36)),
+            invcost = list(invcost = 1500))
+          draw(ECOA, vintage = "2035",
+               cluster = "CCS")
+        w: 4.0
+        h: 2.6
+        height: 37mm
+        show_code: true
+        show_draw: true
+        note: '`NA`: every vintage. The efficiency of `CCS` grows with the vintage.'
+        alt: ECOA vintage 2035, cluster CCS, other vintages as ghosts and the clusters marked below
+
+  - title: '**storage** by duration'
+    break: column
+    items:
+      - figure: |
+          dur <- c("2H", "4H", "8H")
+          STG_LIB <- newStorage("STG_LIB",
+            desc = "Li-ion",
             commodity = "ELC",
+            units = el,
+            cluster = data.frame(cluster = dur,
+              order = 1:3),
+            duration = data.frame(
+              cluster = dur,
+              duration = c(2, 4, 8)),
+            invcost = data.frame(
+              stg.invcost = 150,   # per GWh
+              out.invcost = 80),   # per GW
+            vintage = data.frame(olife = 15))
+          draw(STG_LIB, cluster = "4H")
+        w: 4.0
+        h: 2.6
+        height: 30mm
+        show_code: true
+        show_draw: true
+        alt: The four-hour battery of three
+
+  - title: '**trade** by loss tranche'
+    items:
+      - figure: |
+          lt <- lossTranches(loss = 0.03,
+            shares = c(0.4, 0.35, 0.25))
+          TBD_ELC <- newACLine("TBD_ELC",
+            commodity = "ELC", cap2act = 8760,
             units = data.frame(capacity = "GW",
-              activity = "GWh"), cap2act = 8760,
-            from = "R1", to = "R2", reactance = 0.1,
-            cluster = lt$cluster, trade = lt$trade)
-        note: 'Quadratic losses as three parallel tranches with rising loss rates; their capacities stay in proportion (`cap.share.fx`).'
+              activity = "GWh"),
+            from = "R1", to = "R2",
+            reactance = 0.1,
+            cluster = lt$cluster,
+            trade = lt$trade)
+          draw(TBD_ELC, node = "R1",
+               cluster = "T2")
+        w: 4.0
+        h: 2.6
+        height: 30mm
+        show_code: true
+        show_draw: true
+        note: 'Losses grow with the load: 3% at full load in three tranches, their capacities in proportion.'
+        alt: Loss tranche T2 of three
 
   - title: Building families
     items:
       - fn: combine_vintages
         args: [techs, vintages, name]
         note: 'A list of per-year technologies → one vintaged object.'
-      - fn: lossTranches
-        args: [shares, loss, resistance, capacity]
-        note: 'Quadratic line losses as parallel clusters with rising loss rates (for `cap.share.fx`).'
       - fn: get_process_groups
         args: [x, regions]
-        note: 'Technologies with the same structure -- the ones that may merge into one clustered object.'
+        note: 'Technologies of one structure, which may merge into one object.'
       - fn: process_cluster_sweep
         args: [object, group, ks]
-        note: 'Cluster a family over a range of k and compare, before choosing.'
+        note: 'Cluster a family over a range of k and compare.'
 
-  - title: Pitfalls
+  - title: '**import** by contract'
+    break: column
     items:
-      - bullets:
-          - 'A tier roster must cover every tier a consumer asks for; asking a clustered weather or commodity for an undeclared tier is an error.'
-          - 'A link to a clustered resource **without** a cluster is an error: a multiplicative factor has no "all tiers" reading.'
-          - '`aggregate_model_regions(clusters = )` groups **regions**; it does not affect process clusters.'
-          - 'Per-member results come from `getData()`; fold them with `variantSummary()` or the `variants = TRUE` columns, never by parsing names.'
+      - figure: |
+          src <- c("PIPE", "LNG")
+          IMP_GAS <- newImport("IMP_GAS",
+            desc = "Gas import",
+            commodity = "GAS", unit = "GWh",
+            cluster = data.frame(cluster = src,
+              order = 1:2),
+            import = data.frame(cluster = src,
+              imp.up = c(500, NA),
+              price = c(0.02, 0.04)))
+          draw(IMP_GAS, cluster = "PIPE")
+        w: 4.0
+        h: 2.6
+        height: 26mm
+        show_code: true
+        show_draw: true
+        note: 'One balance of `GAS`; LNG has no limit.'
+        alt: The pipeline contract of the gas import
 
-  - title: Family diagrams
+  - title: '**export** by market'
     items:
-      - gallery:
-          - figure: draw(STG_BTR)
-            caption: '**storage**: the newest vintage in full, the earlier ones as ghosts'
-          - figure: draw(TBD_ELC_R1_R2, node = "R1", cluster = "T2")
-            caption: '**trade**: loss tranche `T2` of three, with its own `teff`'
-          - figure: draw(EWIN2, cluster = "01")
-            caption: '**wind** reading its weather tier `01`'
-        ncol: 1
-        w: 5.6
-        h: 3.4
-        height: 42mm
+      - figure: |
+          mkt <- c("NEAR", "FAR")
+          EXP_H2 <- newExport("EXP_H2",
+            desc = "Hydrogen export",
+            commodity = "H2", unit = "GWh",
+            cluster = data.frame(
+              cluster = mkt, order = 1:2),
+            export = data.frame(
+              cluster = mkt,
+              exp.up = c(50, 200),
+              price = c(0.12, 0.09)))
+          draw(EXP_H2, cluster = "NEAR")
+        w: 4.0
+        h: 2.6
+        height: 26mm
+        show_code: true
+        show_draw: true
+        alt: The near market of the hydrogen export
+
+  - title: '**demand** by region'
+    items:
+      - figure: |
+          DEM_HEA <- newDemand("DEM_HEA",
+            desc = "Heat demand",
+            commodity = "HEA", unit = "GWh",
+            demand = data.frame(demand = 50),
+            cluster = data.frame(
+              cluster = c("N", "S"),
+              region = c("R1", "R2"),
+              dem.share.fx = c(0.6, 0.4)))
+          draw(DEM_HEA, cluster = "N")
+        w: 4.0
+        h: 2.6
+        height: 26mm
+        show_code: true
+        show_draw: true
+        note: 'Shares of one total, each in its region.'
+        alt: The northern share of the heat demand
+
+  - title: '**commodity** by grade'
+    break: column
+    items:
+      - figure: |
+          grade <- c("LIGHT", "HEAVY")
+          OIL <- newCommodity("OIL",
+            desc = "Crude oil",
+            unit = "GWh",
+            timeframe = "ANNUAL",
+            cluster = data.frame(
+              cluster = grade, order = 1:2),
+            emis = data.frame(
+              cluster = grade,
+              comm = "CO2", unit = "kt/GWh",
+              emis = c(0.26, 0.29)))
+          draw(OIL, cluster = "HEAVY")
+        w: 4.0
+        h: 2.6
+        height: 33mm
+        show_code: true
+        show_draw: true
+        note: 'A balance and an emission factor per grade.'
+        alt: Heavy crude, the second grade of oil, with its emission factor
+
+  - title: '**weather** by site class'
+    items:
+      - figure: |
+          WWIN <- newWeather("WWIN",
+            desc = "Wind",
+            timeframe = "ANNUAL",
+            cluster = data.frame(
+              cluster = tiers, order = 1:3),
+            weather = data.frame(
+              cluster = tiers,
+              wval = c(0.40, 0.30, 0.20)))
+          draw(WWIN, cluster = "02")
+        w: 4.0
+        h: 2.6
+        height: 33mm
+        show_code: true
+        show_draw: true
+        alt: The second site class of the wind
+
+  - title: '**supply** of a clustered commodity'
+    items:
+      - figure: draw(RES_LAND, cluster = "02")
+        w: 4.0
+        h: 2.6
+        height: 32mm
+        caption: '`RES_LAND_CL02` of page 1 delivers to `LAND_CL02` only.'
+        alt: The second land class
+
+  - title: '**technology** by site class'
+    break: column
+    items:
+      - figure: |
+          EWIN <- newTechnology("EWIN",
+            desc = "Wind farm",
+            output = data.frame(comm = "ELC",
+              unit = "GWh"),
+            cluster = data.frame(
+              cluster = tiers, order = 1:3),
+            weather = data.frame(
+              weather = "WWIN", waf.fx = 1),
+            af = data.frame(af.fx = 1),
+            aux = data.frame(acomm = "LAND",
+              unit = "kha"),
+            aeff = data.frame(
+              cluster = tiers,
+              acomm = "LAND", # kha per GW:
+              cap2ainp = c(4, 5, 8)),
+            invcost = data.frame(
+              cluster = tiers,
+              invcost = c(600, 900, 1800)),
+            vintage = data.frame(olife = 25),
+            units = el, cap2act = 8760)
+          draw(EWIN, cluster = "02")
+        w: 4.0
+        h: 2.6
+        height: 39mm
+        show_code: true
+        show_draw: true
+        note: '`EWIN_CL02` reads `WWIN_CL02` and takes `LAND_CL02`.'
+        alt: The wind farm of site class 02, its weather and its land
+
+  - title: '**technology** from yearly objects'
+    items:
+      - figure: |
+          pem <- function(cost)
+            newTechnology("H2PEM",
+              desc = "Electrolyser",
+              input = data.frame(
+                comm = "ELC", unit = "GWh"),
+              output = data.frame(
+                comm = "H2", unit = "GWh"),
+              vintage = data.frame(olife = 20),
+              invcost = data.frame(
+                invcost = cost))
+          H2PEM <- combine_vintages(
+            list(pem(900), pem(600)),
+            vintages = c("2025", "2035"),
+            name = "H2PEM")
+          draw(H2PEM)
+        w: 4.0
+        h: 2.4
+        height: 36mm
+        show_code: true
+        show_draw: true
+        note: 'The first window closes in 2034.'
+        alt: The 2035 vintage of the electrolyser, the 2025 one as a ghost
 
 see_also: [technology, storage, space]
