@@ -878,13 +878,13 @@ process_spec_code <- function(spec) {
     cols <- vapply(names(df), function(cc) {
       v <- df[[cc]]
       vs <- if (is.character(v)) {
-        paste0("c(", paste(ifelse(is.na(v), "NA",
-                                  paste0('"', v, '"')), collapse = ", "), ")")
+        ifelse(is.na(v), "NA", paste0('"', v, '"'))
       } else {
-        paste0("c(", paste(ifelse(is.na(v), "NA", format(v)),
-                           collapse = ", "), ")")
+        ifelse(is.na(v), "NA", format(v))
       }
-      paste0("    ", if (grepl("[.]", cc)) paste0("`", cc, "`") else cc,
+      vs <- if (length(vs) == 1L) vs else paste0("c(", paste(vs, collapse = ", "), ")")
+      # backticks only for a name that is not a valid R name
+      paste0("    ", if (identical(make.names(cc), cc)) cc else paste0("`", cc, "`"),
              " = ", vs)
     }, character(1))
     paste0("data.frame(\n", paste(cols, collapse = ",\n"),

@@ -25,11 +25,11 @@ invcost:
 fixom:
 - out.fixom: 5.0
 vintages:
-- vintage: v2020
+- vintage: 2020
   start: 2020
   end: 2029
   olife: 15
-- vintage: v2030
+- vintage: 2030
   start: 2030
   end: 2050
   olife: 15
