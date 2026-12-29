@@ -482,8 +482,13 @@ item_figure <- function(it, where) {
     stop(where, ": figure `", it$figure, "` came out empty", call. = FALSE)
   }
   # `trim: false` keeps the whole canvas, so that figures of one size placed
-  # in a row stay at one scale and in line
-  img <- if (isFALSE(it$trim)) raw else magick::image_border(img, "white", "24x24")
+  # in a row stay at one scale and in line; `trim: height` cuts the empty rows
+  # only, so that figures of one `w` keep one scale whatever is under the box
+  img <- if (isFALSE(it$trim)) raw else if (identical(it$trim, "height")) {
+    ink <- which(rowSums(as.integer(magick::image_data(raw, "gray"))[, , 1] < 250) > 0)
+    rows <- c(max(min(ink) - 24L, 1L), min(max(ink) + 24L, magick::image_info(raw)$height))
+    magick::image_crop(raw, sprintf("%dx%d+0+%d", magick::image_info(raw)$width, diff(rows) + 1L, rows[1] - 1L))
+  } else magick::image_border(img, "white", "24x24")
   magick::image_write(img, png)
   width <- if (is.null(it$width)) "100%" else it$width
   b64 <- base64enc::base64encode(png)

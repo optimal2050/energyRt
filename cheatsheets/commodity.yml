@@ -8,14 +8,17 @@ accent: '#117A65'
 pages: 2
 columns: 5
 base: 7.5   # body text size, pt
-fixture: topia_all
+fixture: [clusters, topia_all]   # plot_clusters(), TOPIA
 
 setup: |
   # figures take the whole canvas, the call printed as `draw(X)`
-  draw <- function(object, ...) energyRt::draw(
-    object, ..., area = "fill", box_width = 0.42, arrow_length = 0.3, box_lwd = 2,
-    box_height = 0.72, font_spacing = 0.07,
-    process_name_fontsize = 10.5, process_desc_fontsize = 7.5, label_size = 8)
+  draw <- function(object, ...) {
+    if (is(object, "commodity")) return(energyRt::draw(object, ..., area = "fill"))
+    energyRt::draw(
+      object, ..., area = "fill", box_width = 0.42, arrow_length = 0.3, box_lwd = 2,
+      box_height = 0.72, font_spacing = 0.07,
+      process_name_fontsize = 10.5, process_desc_fontsize = 7.5, label_size = 8)
+  }
   open_project(file.path(fixture_dir, "project"))
   # the repository saved on the sheet goes to a temporary store
   set_repositories_path(file.path(tempdir(), "repositories"))
@@ -88,39 +91,56 @@ bands:
           - figure: plot_balance()
             w: 7.2
             h: 2.8
-            height: 68mm
+            height: 76mm
             show_call: false
             alt: A commodity as a circle, its sources listed on the left and its sinks on the right
-      - title: '`newCommodity()` - all arguments'
-        items:
-          - code: |
-              newCommodity(
-                name = "COA", desc = "Steam coal",
-                unit = "PJ",
-                limtype = "LO",
-                timeframe = "ANNUAL",
-                geoframe = "nation",
-                emis = list(comm = "CO2",
-                  unit = "kt/PJ", emis = 94.6),
-                agg = data.frame(),
-                cluster = data.frame(),
-                property = list(property = "lhv",
-                  value = 25.8, unit = "GJ/t"),
-                misc = list(), image = NULL, icon = NULL)
-            eval: false
-          - table:
-              - ['**name**', 'used by every process that refers to it']
-              - ['**limtype**', '"LO", "UP", "FX" or "FREE"']
-              - ['**emis, agg, cluster, property**', 'tables below']
-            small: true
-  - widths: [1.35fr, 1fr]
+      - stack:
+          - title: '`newCommodity()` - all arguments'
+            items:
+              - code: |
+                  newCommodity(
+                    name = "COA", desc = "Steam coal",
+                    unit = "PJ",
+                    limtype = "LO",
+                    timeframe = "ANNUAL",
+                    geoframe = "nation",
+                    emis = list(comm = "CO2",
+                      unit = "kt/PJ", emis = 94.6),
+                    agg = data.frame(),
+                    cluster = data.frame(),
+                    property = list(property = "lhv",
+                      value = 25.8, unit = "GJ/t"),
+                    misc = list(), image = NULL, icon = NULL)
+                eval: false
+              - table:
+                  - ['**name**', 'used by every process that refers to it']
+                  - ['**limtype**', '"LO", "UP", "FX" or "FREE"']
+                  - ['**emis, agg, cluster, property**', 'tables below']
+                small: true
+          - title: '`@timeframe`, `@geoframe` - level of the balance'
+            items:
+              - table:
+                  - ['**timeframe**', 'level of the calendar', 'finest']
+                  - ['**geoframe**', 'level of the geoscale', 'finest']
+                columns: '(auto, 1fr, auto)'
+                small: true
+              - table:
+                  - ['', '**one balance per**', '**inside it**']
+                  - ['**HOUR**', 'timeslice', '–']
+                  - ['**ANNUAL**', 'year', 'free storage']
+                  - ['**province**', 'region', '–']
+                  - ['**nation**', 'nation', 'free transport']
+                columns: '(auto, 1fr, 1fr)'
+                small: true
+              - text: 'Flows of finer processes are summed up to the balance. Amounts of **supply** and **demand** are per timeslice of this timeframe.'
+  - widths: [1fr, 1fr, 1fr]
     panels:
       - title: '`@limtype` - type of the balance'
         items:
           - figure: plot_limtype()
-            w: 6.0
-            h: 1.9
-            height: 45mm
+            w: 4.6
+            h: 2.6
+            height: 50mm
             show_call: false
             alt: The range of the balance allowed by LO, FX, UP and FREE
           - table:
@@ -130,22 +150,29 @@ bands:
               - ['**FREE**', 'no limit; net emissions of either sign', '']
             columns: '(auto, 1fr, auto)'
             small: true
-      - title: '`@timeframe`, `@geoframe` - level of the balance'
+      - title: '`@cluster` of a commodity'
         items:
-          - table:
-              - ['**timeframe**', 'level of the calendar', 'finest']
-              - ['**geoframe**', 'level of the geoscale', 'finest']
-            columns: '(auto, 1fr, auto)'
-            small: true
-          - table:
-              - ['', '**one balance per**', '**inside it**']
-              - ['**HOUR**', 'timeslice', '–']
-              - ['**ANNUAL**', 'year', 'free storage']
-              - ['**province**', 'region', '–']
-              - ['**nation**', 'nation', 'free transport']
-            columns: '(auto, 1fr, 1fr)'
-            small: true
-          - text: 'Flows of finer processes are summed up to the balance. Amounts of **supply** and **demand** are per timeslice of this timeframe.'
+          - figure: |
+              plot_clusters(c("RES_LAND_CL01", "RES_LAND_CL02", "RES_LAND_CL03"),
+                c("LAND_CL01", "LAND_CL02", "LAND_CL03"), c("EWIN_CL01", "EWIN_CL02", "EWIN_CL03"),
+                c("40 kha", "90 kha", "350 kha"))
+            w: 4.6
+            h: 2.75
+            height: 53mm
+            show_call: false
+            alt: Three clusters of LAND with a balance each
+          - text: '**A balance each**: windy land cannot be replaced by poor land. The processes that make or use it have the same **cluster** labels: `EWIN_CL01` takes `LAND_CL01` only.'
+      - title: '`@cluster` of a process'
+        items:
+          - figure: |
+              plot_clusters(c("SUP_COA_CL01", "SUP_COA_CL02", "SUP_COA_CL03"),
+                "COA", "ECOA", c("300 GWh, 10 USD/MWh", "200 GWh, 20 USD/MWh", "100 GWh, 40 USD/MWh"))
+            w: 4.6
+            h: 2.75
+            height: 53mm
+            show_call: false
+            alt: Three clusters of a supply deliver to one balance of COA
+          - text: '**One balance**: the mines differ, the coal is the same, and any plant may burn it. The commodity has no clusters. More: *Vintages & clusters*.'
   - widths: [1fr, 1fr, 1fr, 1fr]
     panels:
       - title: '`@emis` - emission factors'
@@ -182,6 +209,10 @@ bands:
               - ['**order**', 'order in reports, 1 = best', '–']
             columns: '(auto, 1fr, auto)'
             small: true
+          - code: |
+              cluster = list(order = 1:2,
+                cluster = c("01", "02"))
+            eval: false
       - title: '`@property`, `@units`, `@misc`'
         items:
           - text: 'For reference, not used by the solver.'
@@ -204,14 +235,19 @@ panels:
     columns: 5
     items:
       - text: 'Creates an object of class **commodity**.'
-      - code: |
+      - figure: |
           ELC <- newCommodity(
             name = "ELC",
             desc = "Electricity",
             unit = "GWh"
           )
-          getUnit(ELC)
-        output: 2
+          draw(ELC)
+        w: 4.0
+        h: 2.3
+        height: 24mm
+        show_code: true
+        show_draw: true
+        alt: Electricity with its unit and defaults
 
   - title: '2. `timeframe` - timestep of balancing'
     items:
@@ -239,11 +275,19 @@ panels:
   - title: '4. `limtype` - balance type'
     items:
       - text: 'Heat must be used, CO2 may be emitted or removed.'
-      - code: |
+      - figure: |
           HEA <- newCommodity("HEA",
             desc = "Heat", unit = "GWh",
             limtype = "FX"
           )
+          draw(HEA)
+        w: 4.0
+        h: 2.3
+        height: 24mm
+        show_code: true
+        show_draw: true
+        alt: Heat with its exact balance
+      - code: |
           CO2 <- newCommodity("CO2",
             desc = "Carbon dioxide",
             unit = "kt",
@@ -254,24 +298,26 @@ panels:
   - title: '5. `@emis` - combustion emissions'
     break: column
     items:
-      - code: |
+      - figure: |
           COA <- newCommodity(
             name = "COA",
             desc = "Steam coal",
             unit = "PJ",
             timeframe = "ANNUAL",
-            emis = list(
-              comm = "CO2",
-              unit = "kt/PJ",
-              emis = 94.6
-            )
+            emis = list(comm = "CO2",
+              unit = "kt/PJ", emis = 94.6)
           )
+          draw(COA)
+        w: 4.0
+        h: 2.3
+        height: 22mm
+        show_code: true
+        show_draw: true
+        alt: Coal with its emission factor
+      - code: |
           GAS <- update(GAS,
-            emis = list(
-              comm = "CO2",
-              unit = "kt/PJ",
-              emis = 56.1
-            )
+            emis = list(comm = "CO2",
+              unit = "kt/PJ", emis = 56.1)
           )
 
   - title: '`autoplot()` - compare fuels'
@@ -311,7 +357,7 @@ panels:
     break: column
     items:
       - text: 'One total to report, tax or limit.'
-      - code: |
+      - figure: |
           GHG <- newCommodity(
             name = "GHG",
             desc = "Greenhouse gases, CO2e",
@@ -323,8 +369,13 @@ panels:
               unit = "kt/kt"
             )
           )
-          GHG@agg[, c("comm", "agg")]
-        output: 5
+          draw(GHG)
+        w: 4.0
+        h: 2.3
+        height: 24mm
+        show_code: true
+        show_draw: true
+        alt: The aggregate GHG and its members
 
   - title: '7. `@cluster` - tiers of a resource'
     items:
@@ -345,7 +396,7 @@ panels:
   - title: '8. Tiers with own data'
     items:
       - text: 'A **cluster** column in **emis**, **agg** or **property**.'
-      - code: |
+      - figure: |
           COAL <- newCommodity(
             name = "COAL", unit = "PJ",
             cluster = list(
@@ -359,6 +410,13 @@ panels:
               emis = c(94.6, 101)
             )
           )
+          draw(COAL, cluster = "LIG")
+        w: 4.0
+        h: 2.3
+        height: 24mm
+        show_code: true
+        show_draw: true
+        alt: Lignite, the second tier of COAL
 
   - title: '9. `@property` - physical data'
     break: column
@@ -415,6 +473,14 @@ panels:
           REPO <- load_repository("REPO")
         note: '`open_project("path")` first: *Project space*.'
 
+  - title: '`draw()` - one tier'
+    items:
+      - figure: draw(LAND, cluster = "02")
+        w: 4.0
+        h: 2.3
+        height: 26mm
+        alt: The second tier of LAND
+
   - title: '`commodity_balance()` - after solving'
     break: column
     items:
@@ -442,8 +508,8 @@ panels:
             theme(legend.position = "bottom",
                   legend.box = "vertical")
         w: 4.4
-        h: 4.6
-        height: 61mm
+        h: 6.1
+        height: 81mm
         show_code: true
         alt: Electricity of all TOPIA regions by process and year, with demand
 
