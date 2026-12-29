@@ -175,7 +175,7 @@ setup: |
   scheme <- function(name) {
     obj <- getObject(repo, name = name, drop = TRUE)
     small <- methods::is(obj, "storage") || nrow(obj@group) > 0
-    draw(obj, area = "fill", box_width = 0.51, box_height = 0.7, box_lwd = 2,
+    draw(obj, area = "fill", box_width = 0.51, box_height = 0.62, box_lwd = 2,
          process_name_fontsize = 11, process_desc_fontsize = 7.5,
          label_size = if (small) 5.4 else 6)
     grid::upViewport(0)
