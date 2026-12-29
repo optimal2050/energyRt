@@ -1212,9 +1212,11 @@ ghost_options <- function(alpha = 0.45, alpha_min = 0.12, scale = 0.72,
 #'   member is drawn with its own values; the family is never merged into one
 #'   label.
 #' @param cluster_style how to show the cluster axis: `"rail"` (the default) a
-#'   strip of ticks with the selection filled, `"deck"` slivers at the box edge
-#'   suggesting a stack of cards (not for a commodity or a
-#'   weather), or `"none"`.
+#'   row of joined ticks in the colour of the border, the selection the
+#'   darkest (of more than ten clusters, the ends and those around the
+#'   selection, with dots for the rest), `"deck"` slivers at the box edge
+#'   suggesting a stack of cards (not for a commodity or a weather), or
+#'   `"none"`.
 #' @param variant_name whether the title carries the vintage and the cluster
 #'   drawn, the name the solver uses (`EGAS_VIN2035`). `FALSE` (the default)
 #'   writes the name of the object; the vintage and the cluster are marked
@@ -1433,7 +1435,8 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
   if (!is.na(cell$cluster)) {
     .draw_cluster_axis(v$clusters, match(cell$cluster, v$clusters),
                        style = cluster_style, below = stamp_y,
-                       box_width = box_width)
+                       box_width = box_width,
+                       col = .draw_border(object, list(...)$box_border))
   }
   invisible(TRUE)
 }
@@ -1522,34 +1525,72 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
 
 # The default: one tick per cluster in a centred band, the selection filled and
 # taller, with a caption naming it and giving its position. The ticks carry no
-# text of their own, so 50 clusters simply pack tighter instead of turning into
-# overlapping labels -- which is the whole reason clusters are not fanned out
-# like vintages.
+# text of their own. More than ten clusters are cut to nine places by
+# `.rail_places()`, with dots for the ones left out.
 #' @noRd
-.draw_cluster_rail <- function(levels, pick, y, width = 0.34, prefix = NULL) {
+.draw_cluster_rail <- function(levels, pick, y, width = 0.34, prefix = NULL,
+                               col = "royalblue4") {
   n <- length(levels)
   if (n < 2L) return(invisible(NULL))
+  if (!grid::is.unit(y)) y <- grid::unit(y, "npc")
+  places <- .rail_places(n, pick)
+  k <- length(places)
   # Ticks are spaced across the band, but capped so a 2-cluster rail does not
   # become two marks half a page apart.
-  span <- min(width, 0.03 * n)
-  x <- if (n == 1L) 0.5 else seq(0.5 - span / 2, 0.5 + span / 2, length.out = n)
-  tw <- min(grid::unit(2.2, "mm"), grid::unit(span / max(n - 1L, 1L) * 0.6, "npc"))
-  for (i in seq_len(n)) {
-    sel <- i == pick
+  span <- min(width, 0.03 * k)
+  x <- seq(0.5 - span / 2, 0.5 + span / 2, length.out = k)
+  step <- span / (k - 1L)
+  tw <- min(grid::unit(2.2, "mm"), grid::unit(step * 0.6, "npc"))
+  # the selection in the colour of the box's border, the others in a tint of
+  # it, joined by a line
+  tint <- grDevices::colorRampPalette(c("white", col))(101)[41]
+  dots <- is.na(places)
+  joined <- which(!dots[-k] & !dots[-1L])
+  grid::grid.segments(x0 = grid::unit(x[joined], "npc"), y0 = y,
+                      x1 = grid::unit(x[joined + 1L], "npc"), y1 = y,
+                      gp = grid::gpar(col = tint, lwd = 1))
+  if (any(dots)) {
+    grid::grid.circle(
+      x = grid::unit(as.vector(outer(c(-0.28, 0, 0.28) * step, x[dots], "+")),
+                     "npc"),
+      y = y, r = grid::unit(0.3, "mm"),
+      gp = grid::gpar(fill = tint, col = NA))
+  }
+  for (i in which(!dots)) {
+    sel <- places[i] == pick
     grid::grid.rect(
-      x = grid::unit(x[i], "npc"), y = grid::unit(y, "npc"),
+      x = grid::unit(x[i], "npc"), y = y,
       width = tw,
       height = grid::unit(if (sel) 3.4 else 2.0, "mm"),
-      gp = grid::gpar(fill = if (sel) "grey15" else "grey78", col = NA)
+      gp = grid::gpar(fill = if (sel) col else tint, col = NA)
     )
   }
   grid::grid.text(
     paste0(.cluster_stamp_label(levels[pick], prefix), "  (", pick, " of ", n, ")"),
-    x = grid::unit(0.5, "npc"), y = grid::unit(y - 0.035, "npc"),
+    x = grid::unit(0.5, "npc"),
+    y = y - max(grid::unit(0.035, "npc"), grid::unit(7, "pt")),
     just = c("centre", "top"),
     gp = grid::gpar(fontsize = 8, col = "grey45")
   )
   invisible(NULL)
+}
+
+# The clusters shown on the rail, in order, `NA` where some are left out. Up to
+# `most` clusters are all shown. Of more, `size` places are used: the selection
+# near its position in the sequence, its neighbours, and both ends.
+#' @noRd
+.rail_places <- function(n, pick, most = 10L, size = 9L) {
+  if (n <= most) return(seq_len(n))
+  before <- pick - 1L
+  after <- n - pick
+  left <- if (before <= 3L) before else if (after <= 3L) size - 1L - after else
+    min(max(round(before / (n - 1) * (size - 1L)), 3L), size - 4L)
+  right <- size - 1L - left
+  c(if (before <= left) seq_len(before) else
+      c(1L, NA, pick - rev(seq_len(left - 2L))),
+    pick,
+    if (after <= right) pick + seq_len(after) else
+      c(pick + seq_len(right - 2L), NA, n))
 }
 
 # The alternative: slivers peeking from the box's LOWER-RIGHT CORNER, like the
@@ -1588,7 +1629,8 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
 # Draw the cluster axis in the requested style, below the vintage stamps.
 #' @noRd
 .draw_cluster_axis <- function(levels, pick, style = "rail", below = NULL,
-                               box_width = 0.46, prefix = NULL) {
+                               box_width = 0.46, prefix = NULL,
+                               col = "royalblue4") {
   if (identical(style, "none") || length(levels) < 2L) return(invisible(NULL))
   if (identical(style, "deck")) {
     # the slivers themselves are drawn earlier (under the box); only the
@@ -1603,7 +1645,13 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
     )
     return(invisible(NULL))
   }
-  .draw_cluster_rail(levels, pick, y = .cluster_axis_y(below), prefix = prefix)
+  # Under the vintage labels by the height of their text and half a tick, in
+  # points: a long rail reaches below the label of the selected vintage.
+  y <- grid::unit(.cluster_axis_y(below), "npc")
+  if (!is.null(below) && is.finite(below)) {
+    y <- min(y, grid::unit(below, "npc") - grid::unit(16, "pt"))
+  }
+  .draw_cluster_rail(levels, pick, y = y, prefix = prefix, col = col)
 }
 
 # Where the cluster axis sits: clear of the vintage stamps when there are any,
@@ -3092,6 +3140,16 @@ setMethod("draw", "trade", draw.trade)
 # fill and border of a commodity and of an aggregate (`@agg`)
 .draw_comm_col <- list(comm = c(fill = "#FEF5E7", border = "#B9770E"),
                        agg = c(fill = "#F4ECF7", border = "#7D3C98"))
+
+# Border colour of the box of one object: the one given, or its class's.
+#' @noRd
+.draw_border <- function(object, given = NULL) {
+  if (!is.null(given)) return(given)
+  switch(class(object)[1],
+    commodity = .draw_comm_col[[if (nrow(object@agg)) "agg" else "comm"]][["border"]],
+    weather = "darkgreen",
+    "royalblue4")
+}
 
 # One commodity (one tier of it): a circle with its basic parameters, the
 # commodities it adds up as small circles on the left, its emissions leaving

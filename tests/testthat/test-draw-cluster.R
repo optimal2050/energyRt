@@ -127,16 +127,74 @@ test_that("the rail draws one tick per cluster and marks exactly one", {
     grid::grid.ls(print = FALSE)$name
   }
   expect_equal(sum(grepl("rect", rail(4L, 1L))), 4L)
-  expect_equal(sum(grepl("rect", rail(11L, 6L))), 11L)
+  expect_equal(sum(grepl("rect", rail(10L, 6L))), 10L)
+  # of more than ten, nine places, two of them dots
+  expect_equal(sum(grepl("rect", rail(30L, 15L))), 7L)
   # the caption names the selection and its position
   expect_equal(sum(grepl("text", rail(11L, 6L))), 1L)
 })
 
+test_that("a long rail keeps the ends and the selection in its place", {
+  places <- energyRt:::.rail_places
+  expect_equal(places(10L, 4L), 1:10)
+  expect_equal(places(30L, 1L), c(1:7, NA, 30))
+  expect_equal(places(30L, 15L), c(1, NA, 13, 14, 15, 16, 17, NA, 30))
+  expect_equal(places(30L, 30L), c(1, NA, 24:30))
+  for (n in c(11L, 12L, 30L, 200L)) for (pick in seq_len(n)) {
+    p <- places(n, pick)
+    shown <- p[!is.na(p)]
+    expect_true(length(p) == 9L && !is.unsorted(shown, strictly = TRUE) &&
+                  all(c(1L, pick, n) %in% shown), info = paste(pick, "of", n))
+    # dots stand for clusters left out, never for none
+    gap <- which(is.na(p))
+    expect_true(all(p[gap + 1L] - p[gap - 1L] > 1L), info = paste(pick, "of", n))
+    expect_equal(sum(diff(shown) > 1L), length(gap))
+  }
+})
+
+test_that("the rail takes the colour of the border", {
+  fills <- function(object, ...) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off(), add = TRUE)
+    draw(object, ...)
+    g <- lapply(unique(grid::grid.ls(print = FALSE)$name), grid::grid.get)
+    unlist(lapply(g, function(x) if (inherits(x, "rect")) x$gp$fill))
+  }
+  expect_true("royalblue4" %in% fills(dc_tech(1L, 4L)))
+  expect_true("tomato" %in% fills(dc_tech(1L, 4L), box_border = "tomato"))
+  tiers <- data.frame(cluster = c("01", "02"))
+  land <- newCommodity("LAND", cluster = tiers)
+  expect_true(.draw_border(land) %in% fills(land))
+  wind <- newWeather("WWIN", timeframe = "ANNUAL", cluster = tiers,
+                     weather = data.frame(cluster = tiers$cluster, wval = 1:2 / 2))
+  expect_true("darkgreen" %in% fills(wind))
+})
+
+test_that("a long rail stays clear of the vintage label", {
+  for (height in c(3, 5, 8)) {
+    grDevices::pdf(NULL, width = 5, height = height)
+    draw(dc_tech(2L, 10L))
+    pt <- function(u) grid::convertHeight(u, "pt", valueOnly = TRUE)
+    g <- lapply(unique(grid::grid.ls(print = FALSE)$name), grid::grid.get)
+    label <- Filter(function(x) inherits(x, "text") && any(grepl("^VIN", x$label)) &&
+                      identical(x$gp$fontsize, 9), g)[[1]]
+    ticks <- Filter(function(x) inherits(x, "rect") &&
+                      identical(x$gp$fill, "royalblue4"), g)
+    top <- max(vapply(ticks, function(x) pt(x$y) + pt(x$height) / 2, 0))
+    expect_lt(top, pt(label$y) - pt(grid::grobHeight(label)))
+    grDevices::dev.off()
+  }
+})
+
 test_that("the rail stays inside the viewport however many clusters", {
-  # the band is capped, so 50 clusters pack tighter rather than running off-page
   for (n in c(2L, 4L, 11L, 50L)) {
-    span <- min(0.34, 0.03 * n)
-    x <- seq(0.5 - span / 2, 0.5 + span / 2, length.out = n)
+    grDevices::pdf(NULL)
+    grid::grid.newpage()
+    energyRt:::.draw_cluster_rail(sprintf("%02d", seq_len(n)), 1L, y = 0.1)
+    g <- lapply(unique(grid::grid.ls(print = FALSE)$name), grid::grid.get)
+    x <- unlist(lapply(g, function(a) if (inherits(a, "rect"))
+      grid::convertX(a$x, "npc", valueOnly = TRUE)))
+    grDevices::dev.off()
     expect_true(all(x > 0 & x < 1), info = paste("n =", n))
   }
 })

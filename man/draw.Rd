@@ -138,9 +138,11 @@ label.}
 named list of overrides.}
 
 \item{cluster_style}{how to show the cluster axis: \code{"rail"} (the default) a
-strip of ticks with the selection filled, \code{"deck"} slivers at the box edge
-suggesting a stack of cards (not for a commodity or a
-weather), or \code{"none"}.}
+row of joined ticks in the colour of the border, the selection the
+darkest (of more than ten clusters, the ends and those around the
+selection, with dots for the rest), \code{"deck"} slivers at the box edge
+suggesting a stack of cards (not for a commodity or a weather), or
+\code{"none"}.}
 
 \item{brackets}{for a technology: when to draw the marks tying the flows
 inside the box, around the grouped inputs, all inputs (\code{use}), all outputs
