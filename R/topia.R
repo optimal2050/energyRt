@@ -46,8 +46,10 @@
 #'     `timeslice` and `wval` (capacity factor, 0-1; for `WLOAD` the load
 #'     relative to the average hour of its year). `timeslice` holds the labels
 #'     of the table's calendar and `region` the province codes. The one dataset, `sample`, is the measured
-#'     graded hourly series on `d365_h24` -- wind in `HI`/`MD`/`LO`, solar in
-#'     `FL`/`TH`. The `d365_h24_1dps` table holds the rows of the hourly one
+#'     graded hourly series on `d365_h24` -- wind in `01` (exposed coast and
+#'     ridge), `02` (open country) and `03` (inland terrain), solar in `01`
+#'     (fixed tilt) and `02` (single-axis tracking). The `d365_h24_1dps`
+#'     table holds the rows of the hourly one
 #'     on the timeslices of that sample (one day per season), so it carries
 #'     the same grades.}
 #'   \item{demand}{relative electricity-load shapes of 2025 by province and timeslice,

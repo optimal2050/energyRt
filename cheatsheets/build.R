@@ -235,7 +235,7 @@ eval_dir <- NULL
 # `fixture: <name>`: objects made by cheatsheets/fixtures/<name>.R (a solve,
 # say), shared by every sheet that names it. The script runs once and its
 # objects are cached in _build/fixtures/<name>/, keyed on the script and the
-# package sources; it gets `fixture_dir` (its own folder) to work in, and so
+# package sources and data; it gets `fixture_dir` (its own folder) to work in, and so
 # does the sheet's setup. Fixture code is not on the sheet and covers nothing.
 fixture_mem <- new.env()
 load_fixture <- function(name) {
@@ -244,7 +244,7 @@ load_fixture <- function(name) {
   if (!file.exists(src)) stop("fixture `", name, "`: no file ", src, call. = FALSE)
   fx_dir <- file.path(build_dir, "fixtures", name)
   inputs <- c(src, file.path(pkg_root, "DESCRIPTION"),
-              list.files(file.path(pkg_root, "R"), full.names = TRUE))
+              list.files(file.path(pkg_root, c("R", "data")), full.names = TRUE))
   key <- paste(unname(tools::md5sum(inputs)), collapse = "")
   rds <- file.path(fx_dir, "objects.rds")
   key_file <- file.path(fx_dir, "key.txt")

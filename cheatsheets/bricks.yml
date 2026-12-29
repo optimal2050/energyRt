@@ -104,7 +104,7 @@ bands:
                     weather = subset(
                       topia$weather$d365_h24_1dps,
                       resource == "WSOL" &
-                      cluster == "FL" & wyear == 2025 &
+                      cluster == "01" & wyear == 2025 &
                       region %in% c("R02", "R03"),
                       c(region, wyear, timeslice, wval)))
 

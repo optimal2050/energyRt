@@ -4027,8 +4027,8 @@ print.aggregation_plan <- function(x, ...) {
 
 # Which objects must move together: the series, everything that references
 # them, every tiered object those reference, and everything referencing THOSE.
-# Stopping short at any step splits a market -- a plant on `LANDW_CLHI` whose
-# land supply now provides `LANDW_CLHI_R07` has no land at all.
+# Stopping short at any step splits a market -- a plant on `LANDW_CL01` whose
+# land supply now provides `LANDW_CL01_R07` has no land at all.
 #' @noRd
 .agg_wx_closure <- function(objs, seeds) {
   wx_links <- function(o) {

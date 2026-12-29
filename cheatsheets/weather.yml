@@ -76,7 +76,7 @@ bands:
                     calendar = D365) +
                     ggplot2::labs(subtitle = NULL, y = "factor")
                 show_call: false
-                caption: '`autoplot(T_SOL, style = "line", ...)`: the days of the year over the hours, a colour per tier (`FL` fixed tilt, `TH` tracking)'
+                caption: '`autoplot(T_SOL, style = "line", ...)`: the days of the year over the hours, a colour per tier (`01` fixed tilt, `02` tracking)'
             ncol: 4
             w: 4.4
             h: 3.6

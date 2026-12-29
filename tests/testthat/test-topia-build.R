@@ -400,8 +400,8 @@ test_that("a sample of the hourly year keeps the annual energy", {
 test_that("the measured grades survive a sample", {
   k <- build_topia(calendar = "d365_h24_1dps", quiet = TRUE)
   ob <- getObject(k$repo)
-  expect_setequal(unique(ob$WSOL@weather$cluster), c("FL", "TH"))
-  expect_setequal(unique(ob$WWIN@weather$cluster), c("HI", "MD", "LO"))
+  expect_setequal(unique(ob$WSOL@weather$cluster), c("01", "02"))
+  expect_setequal(unique(ob$WWIN@weather$cluster), c("01", "02", "03"))
   expect_gt(nrow(ob$WHYD@weather), 0L)
 })
 
@@ -470,7 +470,7 @@ test_that("max_vintages = 1 leaves one un-vintaged member per process", {
     v <- k$repo[[nm]]@vintage
     expect_equal(nrow(v), 1L, info = nm)
     # the label must be NA, not one of the three years: a single row labelled
-    # "2030" still mints ESOL_VIN2030_CLFL and saves nothing
+    # "2030" still mints ESOL_VIN2030_CL01 and saves nothing
     expect_true(is.na(v$vintage[1]), info = nm)
   }
   # nothing else moved
@@ -488,9 +488,9 @@ test_that("a cap merges by the declared space rule of each column", {
   # A capacity weight here would hand the merged cost to the 2015 cohort
   # alone and price all new solar at 650.
   i0 <- r0[["ESOL"]]@invcost
-  fl <- i0$invcost[as.character(i0$cluster) == "FL"]
+  fl <- i0$invcost[as.character(i0$cluster) == "01"]
   expect_equal(k$repo[["ESOL"]]@invcost$invcost[
-    as.character(k$repo[["ESOL"]]@invcost$cluster) == "FL"],
+    as.character(k$repo[["ESOL"]]@invcost$cluster) == "01"],
     mean(fl))
   expect_equal(nrow(k$repo[["ESOL"]]@invcost), 2L) # one per cluster
 
@@ -633,6 +633,29 @@ test_that("a merged series is weighted by the resource, not by grade count", {
   # and NOT the plain mean of the grades, which is the easy mistake: the land
   # areas behind them are very unequal
   expect_false(isTRUE(all.equal(got, mean(x$wval))))
+})
+
+# Covers the R API: build_topia(clusters=)
+test_that("the merged series does not depend on labels shared by resources", {
+  ob <- getObject(topia$modules$electricity$repo)
+  rename <- function(o) {
+    for (sl in methods::slotNames(o)) {
+      d <- methods::slot(o, sl)
+      if (!is.data.frame(d) || !nrow(d) || !"cluster" %in% names(d)) next
+      i <- !is.na(d$cluster)
+      d$cluster <- as.character(d$cluster)
+      d$cluster[i] <- paste0("S", d$cluster[i])
+      methods::slot(o, sl) <- d
+    }
+    o
+  }
+  ob2 <- ob
+  for (nm in c("WSOL", "ESOL")) ob2[[nm]] <- rename(ob2[[nm]])
+  a <- .tb_cl_drop(ob, TRUE)
+  b <- .tb_cl_drop(ob2, TRUE)
+  for (nm in c("WSOL", "ESOL", "WWIN", "EWIN", "LANDW", "RES_LANDW")) {
+    expect_equal(a[[nm]], b[[nm]], info = nm)
+  }
 })
 
 # Covers the R API: build_topia(clusters=)

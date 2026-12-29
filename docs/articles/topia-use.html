@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9035</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9036</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -99,7 +99,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>TOPIA II: running scenarios</h1>
             
-            <h4 data-toc-skip class="date">2026-12-28</h4>
+            <h4 data-toc-skip class="date">2026-12-29</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/optimal2050/energyRt/blob/HEAD/vignettes/topia-use.Rmd" class="external-link"><code>vignettes/topia-use.Rmd</code></a></small>
       <div class="d-none name"><code>topia-use.Rmd</code></div>
@@ -571,9 +571,9 @@ between zones remain.</p>
 <code><a href="../reference/build_topia.html">build_topia()</a></code> cuts along the variant dimensions.
 <code>max_vintages = 1</code> keeps one member per process in place of
 three build-year cohorts. <code>clusters = FALSE</code> keeps one wind
-resource and one solar type per province in place of the grades
-<code>HI</code>, <code>MD</code>, <code>LO</code> and the types
-<code>FL</code>, <code>TH</code>.</p>
+resource and one solar type per province in place of the wind grades
+<code>01</code> to <code>03</code> and the solar types <code>01</code>
+and <code>02</code>.</p>
 <div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod_1vin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_topia.html">build_topia</a></span><span class="op">(</span>max_vintages <span class="op">=</span> <span class="fl">1</span>, as <span class="op">=</span> <span class="st">"model"</span>, name <span class="op">=</span> <span class="st">"TOPIA_1VIN"</span><span class="op">)</span></span>
 <span><span class="va">mod_1cl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_topia.html">build_topia</a></span><span class="op">(</span>clusters <span class="op">=</span> <span class="cn">FALSE</span>, as <span class="op">=</span> <span class="st">"model"</span>, name <span class="op">=</span> <span class="st">"TOPIA_1CL"</span><span class="op">)</span></span>

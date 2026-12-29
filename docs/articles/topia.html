@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9035</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9036</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -364,22 +364,22 @@ Stock, investment windows and operating life of every process.
 </p>
 </div>
 <p>Wind and solar sites come in grades. A province offers wind in up to
-three grades (<code>HI</code>, <code>MD</code>, <code>LO</code>) and
-solar in two mountings (<code>FL</code> fixed, <code>TH</code>
-tracking), each with its own hourly series and its own land. Land, and
-not a capacity bound, is what limits how much can be built on a
-grade.</p>
+three grades (<code>01</code> exposed coast and ridge, <code>02</code>
+open country, <code>03</code> inland terrain) and solar in two mountings
+(<code>01</code> fixed tilt, <code>02</code> tracking), each with its
+own hourly series and its own land. Land, and not a capacity bound, is
+what limits how much can be built on a grade.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">grades</span>, <span class="va">region</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R01"</span>, <span class="st">"R10"</span>, <span class="st">"R11"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    resource region cluster    ann_cf avail cells</span></span>
-<span><span class="co">#&gt; 18     WSOL    R01      FL 0.1247703    54    12</span></span>
-<span><span class="co">#&gt; 1      WWIN    R01      HI 0.6271208    29    12</span></span>
-<span><span class="co">#&gt; 14     WWIN    R01      MD 0.3867426    18    12</span></span>
-<span><span class="co">#&gt; 27     WSOL    R10      FL 0.1356600   209    12</span></span>
-<span><span class="co">#&gt; 3      WWIN    R10      HI 0.5654671    61    12</span></span>
-<span><span class="co">#&gt; 28     WSOL    R11      FL 0.1306185   273    12</span></span>
-<span><span class="co">#&gt; 4      WWIN    R11      HI 0.5979233    67    12</span></span>
-<span><span class="co">#&gt; 16     WWIN    R11      MD 0.4332940   118    12</span></span></code></pre></div>
+<span><span class="co">#&gt; 18     WSOL    R01      01 0.1247703    54    12</span></span>
+<span><span class="co">#&gt; 1      WWIN    R01      01 0.6271208    29    12</span></span>
+<span><span class="co">#&gt; 14     WWIN    R01      02 0.3867426    18    12</span></span>
+<span><span class="co">#&gt; 27     WSOL    R10      01 0.1356600   209    12</span></span>
+<span><span class="co">#&gt; 3      WWIN    R10      01 0.5654671    61    12</span></span>
+<span><span class="co">#&gt; 28     WSOL    R11      01 0.1306185   273    12</span></span>
+<span><span class="co">#&gt; 4      WWIN    R11      01 0.5979233    67    12</span></span>
+<span><span class="co">#&gt; 16     WWIN    R11      02 0.4332940   118    12</span></span></code></pre></div>
 <p><code>ann_cf</code> is the capacity factor of the grade’s series over
 the year, and <code>avail</code> counts the weather cells behind it,
 from which the model derives the land in square kilometres.</p>
@@ -660,7 +660,7 @@ process.</p>
 <span><span class="co">#&gt;   owner_type owner report    object class template formats size_mb created file </span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> project    <span style="color: #BB0000;">NA</span>    report_E… ECOA   tech… generic  html      0.612 2026-1… C:/U…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> project    <span style="color: #BB0000;">NA</span>    report_T… TOPIA… model model    html      0.952 2026-1… C:/U…</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> project    <span style="color: #BB0000;">NA</span>    report_T… TOPIA… model model    html      0.951 2026-1… C:/U…</span></span></code></pre></div>
 <div class="figure">
 <img src="topia_files/figure-html/report-pages-1.png" class="r-plt" alt="Two report pages side by side: the datasheet of ECOA and the report of the model of zone Z4." width="2400"><p class="caption">
 First pages of the report of the coal plant and of the model of one

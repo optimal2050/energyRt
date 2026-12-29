@@ -338,7 +338,7 @@ LANDW <- newCommodity(
   # measured wind grades -- a region holds land in a tier only where its own
   # cells reach that grade.
   cluster = data.frame(
-    cluster = c("HI", "MD", "LO"),
+    cluster = c("01", "02", "03"),
     desc = c("exposed coast and ridge", "open country", "inland terrain"),
     order = 1:3
   )
@@ -644,7 +644,7 @@ number of weather cells behind each grade, turned into square kilometres.
 # wider than open inland terrain, so it buys its yield with land.
 WIND_KM2_PER_CELL <- 10
 SOL_KM2_PER_CELL <- 1
-WIND_KM2_PER_GW <- c(HI = 120, MD = 95, LO = 70)   # as `EWIN`'s aeff
+WIND_KM2_PER_GW <- c("01" = 120, "02" = 95, "03" = 70)   # as `EWIN`'s aeff
 SOL_KM2_PER_GW <- 20
 
 grades <- as.data.frame(topia$grades) |>
@@ -656,7 +656,7 @@ land_w <- grades |>
             ava.up = round(avail * WIND_KM2_PER_CELL, 1))
 
 land_s <- grades |>
-  filter(resource == "WSOL", cluster == "FL") |>
+  filter(resource == "WSOL", cluster == "01") |>
   transmute(region, ava.up = round(avail * SOL_KM2_PER_CELL, 1))
 
 # what that land is worth in GW, which is the number to sanity-check
@@ -673,7 +673,7 @@ knitr::kable(
 
 A region appears only in the grades its own cells reach: the island and the
 north coast have no inland tier at all, the becalmed interior has nothing but
-inland terrain, and only the exposed coast carries `HI`. That is the whole
+inland terrain, and only the exposed coast carries grade `01`. That is the whole
 point of grading the land rather than the turbine -- where a region may build
 is decided before any cost is compared.
 
@@ -684,17 +684,17 @@ is decided before any cost is compared.
 # not exist -- which is an error at interpolation, not a silent zero.
 win_cl <- tibble::tribble(
   ~cluster,                     ~desc, ~order,
-     "HI", "exposed coast and ridge",      1,
-     "MD",            "open country",      2,
-     "LO",          "inland terrain",      3
+     "01", "exposed coast and ridge",      1,
+     "02",            "open country",      2,
+     "03",          "inland terrain",      3
 ) |>
   inner_join(distinct(land_w, cluster, region), by = "cluster") |>
   select(cluster, desc, region, order)
 
 sol_cl <- tibble::tribble(
   ~cluster,                 ~desc, ~order,
-     "FL",                   "fixed tilt",      1,
-     "TH", "horizontal single-axis track",      2
+     "01",                   "fixed tilt",      1,
+     "02", "horizontal single-axis track",      2
 ) |>
   inner_join(
     grades |> filter(resource == "WSOL") |> distinct(cluster, region),
@@ -1310,17 +1310,18 @@ with 1 GW of legacy solar; the legacy wind fleet differs by region and grade.
 Both decline to zero by 2050.
 
 `EWIN` carries its site grades as clusters, and the grades reach through
-every object the wind chain touches. `WWIN` holds a profile per grade: `HI`
-is the exposed ridge and coast as measured, `LO` the open inland terrain,
+every object the wind chain touches. `WWIN` holds a profile per grade: `01`
+is the exposed ridge and coast as measured, `03` the inland terrain,
 weaker and steadier. `LANDW` is declared in the same tiers, so the
 commodity becomes one balance per grade and ridgeline cannot be spent on an
 inland farm; `RES_LANDW` gives each tier its own budget, the exposed land
 being the scarce one. `EWIN` then carries its own cost and land intensity per
 grade, and a reference to `WWIN` or `LANDW` resolves to the matching tier by
-cluster name.
+cluster name. The numbers belong to one resource: `01` of `ESOL` is the fixed
+tilt and has nothing to do with `01` of `EWIN`.
 
-The grades are not simply better and worse. `HI` yields more energy per GW
-and occupies more land per GW, and its land is the scarce kind; `LO` is weaker
+The grades are not simply better and worse. `01` yields more energy per GW
+and occupies more land per GW, and its land is the scarce kind; `03` is weaker
 but plentiful. Which one a region builds is a question about its terrain.
 
 ```{r tech-solar}
@@ -1328,7 +1329,7 @@ but plentiful. Which one a region builds is a question about its terrain.
 # and has no legacy fleet.
 sol_cap <- data.frame(
   vintage = "2015",
-  cluster = "FL",
+  cluster = "01",
   region = rep(regions, times = 2),
   year = rep(c(2025, 2050), each = length(regions)),
   stock = rep(c(1, 0), each = length(regions))
@@ -1370,13 +1371,13 @@ ESOL <- newTechnology(
   # tracking field is spread wider.
   cluster = sol_cl,
   invcost = data.frame(
-    cluster = rep(c("FL", "TH"), each = 3),
+    cluster = rep(c("01", "02"), each = 3),
     vintage = rep(c("2015", "2030", "2045"), times = 2),
     invcost = convert("USD/kW", "MUSD/GW",
                       c(650, 450, 350, 780, 540, 420))
   ),
   fixom = data.frame(
-    cluster = rep(c("FL", "TH"), each = 3),
+    cluster = rep(c("01", "02"), each = 3),
     vintage = rep(c("2015", "2030", "2045"), times = 2),
     fixom = c(12, 10, 9, 15, 13, 11)
   ),
@@ -1385,7 +1386,7 @@ ESOL <- newTechnology(
     unit = "km2"
   ),
   aeff = data.frame(
-    cluster = rep(c("FL", "TH"), each = 3),
+    cluster = rep(c("01", "02"), each = 3),
     vintage = rep(c("2015", "2030", "2045"), times = 2),
     acomm = "LANDS",
     cap2ainp = c(20, 16, 14, 28, 23, 20) # km2 of land per GW standing
@@ -1396,12 +1397,12 @@ ESOL <- newTechnology(
 draw(ESOL)
 
 # A clustered technology cannot broadcast one stock across its clusters, so
-# each grade is named. Every region inherits 1 GW of inland (`LO`) turbines;
+# each grade is named. Every region inherits 1 GW of inland (`03`) turbines;
 # the three windy regions also inherit a fleet on the exposed ridges and coast,
 # which is where turbines were actually built first.
 #
-# The `HI` fleet has to FIT: `HI` land is 30 km2 per GW of the region's wind
-# siting budget and an `HI` farm takes 120 km2 per GW, so the ceiling is a
+# The `01` fleet has to FIT: `01` land is 30 km2 per GW of the region's wind
+# siting budget and an `01` farm takes 120 km2 per GW, so the ceiling is a
 # quarter of that budget -- 3.5 GW in `R10`, 2.5 in `R12`, 0.75 in `R11`. The
 # inherited fleet is set below each ceiling so the later vintages have room to
 # build; filling it would leave the exposed grade nowhere to grow.
@@ -1414,23 +1415,23 @@ draw(ESOL)
 # plant that can never run.
 win_stock <- tibble::tribble(
   ~region, ~cluster, ~stock,
-  "R10",   "HI",       2.5,
-  "R11",   "HI",       2.0,
-  "R12",   "HI",       1.5,
-  "R09",   "HI",       1.0,
-  "R01",   "HI",       0.4,
-  "R11",   "MD",       0.5,
-  "R12",   "MD",       0.4,
-  "R02",   "MD",       0.3,
-  "R01",   "MD",       0.2,
-  "R03",   "LO",       0.8,
-  "R04",   "LO",       0.8,
-  "R06",   "LO",       0.6,
-  "R08",   "LO",       0.6,
-  "R07",   "LO",       0.4,
-  "R09",   "LO",       0.4,
-  "R05",   "LO",       0.2,
-  "R02",   "LO",       0.2
+  "R10",   "01",       2.5,
+  "R11",   "01",       2.0,
+  "R12",   "01",       1.5,
+  "R09",   "01",       1.0,
+  "R01",   "01",       0.4,
+  "R11",   "02",       0.5,
+  "R12",   "02",       0.4,
+  "R02",   "02",       0.3,
+  "R01",   "02",       0.2,
+  "R03",   "03",       0.8,
+  "R04",   "03",       0.8,
+  "R06",   "03",       0.6,
+  "R08",   "03",       0.6,
+  "R07",   "03",       0.4,
+  "R09",   "03",       0.4,
+  "R05",   "03",       0.2,
+  "R02",   "03",       0.2
 ) |>
   semi_join(land_w, by = c("region", "cluster"))
 
@@ -1442,7 +1443,7 @@ win_cap <- bind_rows(
 
 knitr::kable(
   win_stock |> tidyr::pivot_wider(names_from = cluster, values_from = stock),
-  caption = "Base-year wind fleet by grade, GW"
+  caption = "Base-year wind fleet by grade, GW: 01 exposed coast and ridge, 02 open country, 03 inland terrain"
 )
 
 EWIN <- newTechnology(
@@ -1482,7 +1483,7 @@ EWIN <- newTechnology(
     unit = "km2"
   ),
   aeff = data.frame(
-    cluster = rep(c("HI", "MD", "LO"), each = 3),
+    cluster = rep(c("01", "02", "03"), each = 3),
     vintage = rep(c("2015", "2030", "2045"), times = 3),
     acomm = "LANDW",
     # the windier grade needs wider spacing, so it buys its yield with land
@@ -1920,7 +1921,7 @@ cost. `cap2act` converts corridor capacity from GW to GWh. The upper triangle
 is enough: a pair is one object, declared in both directions inside it.
 
 Existing capacity is 3 GW on most corridors and 8 GW where **both** endpoints
-carry the `HI` wind grade. The windy east is meshed more strongly than the
+carry the wind grade `01`. The windy east is meshed more strongly than the
 rest because that is where the wind is: a grid gets built out to collect it.
 The rule is read off the resource data rather than listed by hand, so it
 follows the grades wherever a rebuild puts them. Its practical effect is that
@@ -1932,7 +1933,7 @@ forecast rather than an observation of a fleet that exists.
 pairs <- which(links & upper.tri(links), arr.ind = TRUE)
 
 hi_wind <- unique(as.character(
-  win_cl$region[win_cl$cluster == "HI"]
+  win_cl$region[win_cl$cluster == "01"]
 ))
 elc_stock <- function(a, b) if (all(c(a, b) %in% hi_wind)) 8 else 3
 
@@ -2129,7 +2130,7 @@ plot_trade_network(repo_transmission, map = gs, level = "zone")
 ```
 
 A single corridor draws on its own. `R10`-`R11` is the one worth looking at:
-both its endpoints carry the `HI` wind grade, so it is one of the three built
+both its endpoints carry the wind grade `01`, so it is one of the three built
 out to 8 GW rather than 3.
 
 ```{r trade-plot-one, eval = requireNamespace("sf", quietly = TRUE), fig.height = 4}

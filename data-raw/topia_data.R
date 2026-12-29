@@ -34,13 +34,12 @@ topia_sample <- readRDS(.sample_rds)
 # ── 2. the dataset on each calendar, in one table each ───────────────────────
 # `cluster` names the resource grade (wind) or the mounting (solar) a series
 # belongs to; a series with no grades (hydro) carries NA.
-# The solar mountings carry the merra2ools array-type codes: `FL` a fixed
-# tilted array, `TH` a horizontal single-axis tracker (merra2ools writes them
-# lower case, `fl` / `th`; upper case here so they read like the wind grades
-# beside them). The sample was written with the older `FIX` / `TRK`,
-# so it is relabelled as it is read rather than regenerated: the series are
-# unchanged.
-.SOL_MOUNTING <- c(FIX = "FL", TRK = "TH")
+# The clusters are numbered within each resource, the best grade first. Wind:
+# `01` exposed coast and ridge, `02` open country, `03` inland terrain. Solar:
+# `01` a fixed tilted array, `02` a horizontal single-axis tracker. The sample
+# is written with letter codes and is relabelled as it is read.
+.CLUSTER_NO <- c(HI = "01", MD = "02", LO = "03",
+                 FL = "01", TH = "02", FIX = "01", TRK = "02")
 
 .keep_w <- c("dataset", "calendar", "resource", "region", "cluster",
              "wyear", "timeslice", "wval")
@@ -50,8 +49,8 @@ topia_sample <- readRDS(.sample_rds)
   x$dataset <- tag
   if (!"cluster" %in% names(x)) x$cluster <- NA_character_
   cl <- as.character(x$cluster)
-  hit <- !is.na(cl) & cl %in% names(.SOL_MOUNTING)
-  if (any(hit)) x$cluster[hit] <- unname(.SOL_MOUNTING[cl[hit]])
+  stopifnot(all(is.na(cl) | cl %in% names(.CLUSTER_NO)))
+  x$cluster <- unname(.CLUSTER_NO[cl])
   x
 }
 
@@ -60,12 +59,11 @@ topia_sample <- readRDS(.sample_rds)
 # built from, and the cells AVAILABLE in that grade -- which is what the
 # model's buildable potential is sized from.
 topia_grades <- as.data.frame(topia_sample$grades)
-# the grades table names the same mountings and is relabelled with them, or
+# the grades table names the same clusters and is relabelled with them, or
 # the model's cluster roster joins against labels the weather no longer uses
 # and comes out empty
-.gcl <- as.character(topia_grades$cluster)
-.ghit <- !is.na(.gcl) & .gcl %in% names(.SOL_MOUNTING)
-if (any(.ghit)) topia_grades$cluster[.ghit] <- unname(.SOL_MOUNTING[.gcl[.ghit]])
+stopifnot(all(topia_grades$cluster %in% names(.CLUSTER_NO)))
+topia_grades$cluster <- unname(.CLUSTER_NO[as.character(topia_grades$cluster)])
 
 # The sampled calendar's table is the hourly one on the timeslices the sample
 # keeps: a sample of d365_h24 has its timeslice names, so the rows carry over

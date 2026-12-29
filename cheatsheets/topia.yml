@@ -134,8 +134,8 @@ setup: |
   profiles <- function(region) {
     one <- function(p, source) {
       w <- p$weather
-      w <- w[(w$resource == "WSOL" & w$cluster == "FL") |
-               (w$resource == "WWIN" & w$cluster == "HI"), ]
+      w <- w[(w$resource == "WSOL" & w$cluster == "01") |
+               (w$resource == "WWIN" & w$cluster == "01"), ]
       rbind(data.frame(what = "load", timeslice = p$demand$timeslice,
                        value = p$demand$load, source = source),
             data.frame(what = c(WSOL = "solar", WWIN = "wind")[as.character(w$resource)],

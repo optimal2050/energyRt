@@ -407,8 +407,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * A resource tier no object references is no longer materialized as a
   commodity, so a region subset that narrows a graded technology (TOPIA's
-  `EWIN` to `HI`/`MD`) stops warning about the tier it left behind
-  (`LANDW_CLLO`).
+  `EWIN` to `01`/`02`) stops warning about the tier it left behind
+  (`LANDW_CL03`).
 
 * A spatial sample at interpolation is the same operation as the verb:
   `interpolate_model(geoscale = )` keeps the coarse declarations a whole group
@@ -992,6 +992,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   the same region and timeslice (hourly matching, not unbundling).
 
 ## Breaking changes
+
+* TOPIA's weather clusters are numbered: wind `01`, `02`, `03` (were `HI`, `MD`, `LO`), solar `01`, `02` (were `FL`, `TH`), as in `EWIN_VIN2030_CL01`. Change filters such as `cluster == "HI"`; the data are the same.
 
 * A weather series with values by model `year` is no longer interpolated linearly: each value holds until the next one given (`back.prev.forw`). Set `interpolation = list(wval = "back.inter.forw")` on the object for a linear change. A model year left without a value is an error; it read as 0.
 

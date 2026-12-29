@@ -35,8 +35,8 @@ test_that("the roster is the one the weather objects declare", {
   p <- topia_simulate(calendar = "s4_h24")
   got <- unique(paste(p$weather$resource,
                       ifelse(is.na(p$weather$cluster), "", p$weather$cluster)))
-  expect_setequal(got, c("WHYD ", "WSOL FL", "WSOL TH",
-                         "WWIN HI", "WWIN MD", "WWIN LO"))
+  expect_setequal(got, c("WHYD ", "WSOL 01", "WSOL 02",
+                         "WWIN 01", "WWIN 02", "WWIN 03"))
   expect_true(all(p$weather$wval >= 0 & p$weather$wval <= 1))
   expect_false(anyNA(p$weather$wval))
   expect_false(anyNA(p$demand$load))
@@ -50,9 +50,9 @@ test_that("a grade is a different resource, not another ceiling", {
     lapply(split(z, z$cluster), function(v) v$wval / mean(v$wval))
   }
   w <- shp("WWIN", "R01")
-  expect_false(isTRUE(all.equal(w$HI, w$MD, tolerance = 1e-3)))
+  expect_false(isTRUE(all.equal(w[["01"]], w[["02"]], tolerance = 1e-3)))
   s <- shp("WSOL", "R02")
-  expect_false(isTRUE(all.equal(s$FL, s$TH, tolerance = 1e-3)))
+  expect_false(isTRUE(all.equal(s[["01"]], s[["02"]], tolerance = 1e-3)))
 })
 
 test_that("clusters = FALSE gives one ungraded series per resource", {
@@ -62,11 +62,11 @@ test_that("clusters = FALSE gives one ungraded series per resource", {
 })
 
 test_that("a roster given by hand is honoured", {
-  ros <- data.frame(resource = "WWIN", cluster = "HI", region = "R10",
+  ros <- data.frame(resource = "WWIN", cluster = "01", region = "R10",
                     stringsAsFactors = FALSE)
   p <- topia_simulate(regions = "R10", calendar = "s4_h24", clusters = ros)
   expect_equal(unique(p$weather$resource), "WWIN")
-  expect_equal(unique(p$weather$cluster), "HI")
+  expect_equal(unique(p$weather$cluster), "01")
   expect_error(topia_simulate(clusters = data.frame(a = 1)), "data.frame of")
 })
 

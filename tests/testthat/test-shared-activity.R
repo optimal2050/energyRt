@@ -16,16 +16,16 @@ test_that("the vintages of a pinned plant get a base and keep their capacity sid
   pv <- sc@modInp@sets$variant
   pv <- pv[pv$class == "technology", , drop = FALSE]
   base <- pv[pv$role %in% "base", , drop = FALSE]
-  expect_equal(base$name, "ESOL_CLFL")
-  vr <- pv[pv$carrier %in% "ESOL_CLFL", , drop = FALSE]
+  expect_equal(base$name, "ESOL_CL01")
+  vr <- pv[pv$carrier %in% "ESOL_CL01", , drop = FALSE]
   expect_setequal(vr$vintage, c("2015", "2030", "2045"))
   expect_equal(vr$weight, c(1, 1, 1))
   m <- as.data.frame(get_data_slot(sc@modInp@parameters[["mTechVariant"]]))
   expect_setequal(m[[2]], vr$name)
-  expect_true(all(m[[1]] == "ESOL_CLFL"))
+  expect_true(all(m[[1]] == "ESOL_CL01"))
   # the base carries the output, the variants none
   out <- as.data.frame(get_data_slot(sc@modInp@parameters[["mTechOutComm"]]))
-  expect_true("ESOL_CLFL" %in% out$tech)
+  expect_true("ESOL_CL01" %in% out$tech)
   expect_false(any(vr$name %in% out$tech))
   # a capacity variant has no activity and no availability row
   for (nm in c("mvTechAct", "meqTechAfUp", "meqTechAfFx")) {
@@ -37,7 +37,7 @@ test_that("the vintages of a pinned plant get a base and keep their capacity sid
   expect_true(all(vr$name %in% ai$tech))
   # a base holds no capacity of its own: nothing of it ages out
   po <- as.data.frame(get_data_slot(sc@modInp@parameters[["mvTechPhaseOut"]]))
-  expect_false("ESOL_CLFL" %in% po$tech)
+  expect_false("ESOL_CL01" %in% po$tech)
 })
 
 test_that("a technology can keep all or some of its vintages apart", {
@@ -85,14 +85,14 @@ test_that("a vintage named in an activity term of a constraint keeps its own act
   mod <- suppressMessages(build_topia(preset = "tiny", as = "model",
                                       name = "SA", quiet = TRUE))
   cns <- newConstraint("SA_OUT", eq = "<=", rhs = 1e6,
-    term1 = list(variable = "vTechOut", for.sum = list(tech = "ESOL_VIN2045_CLFL")))
+    term1 = list(variable = "vTechOut", for.sum = list(tech = "ESOL_VIN2045_CL01")))
   pv <- getVariants(add(mod, cns), class = "technology", base_process = TRUE)
   pv <- pv[pv$base == "ESOL", ]
   expect_true(is.na(pv$carrier[pv$vintage %in% "2045"]))
   expect_equal(sum(!is.na(pv$carrier)), 2L)
   # a capacity term leaves the group whole
   cap <- newConstraint("SA_CAP", eq = "<=", rhs = 1e6,
-    term1 = list(variable = "vTechCap", for.sum = list(tech = "ESOL_VIN2045_CLFL")))
+    term1 = list(variable = "vTechCap", for.sum = list(tech = "ESOL_VIN2045_CL01")))
   pv <- getVariants(add(mod, cap), class = "technology", base_process = TRUE)
   expect_equal(sum(!is.na(pv$carrier[pv$base == "ESOL"])), 3L)
 })
@@ -121,9 +121,9 @@ test_that("sharing the activity leaves the optimum and the capacities unchanged"
   # the base's capacity is the sum of its variants'; it is an effective
   # capacity, so capacity results show the variants only
   cb <- val(b, "vTechCap")
-  expect_false("ESOL_CLFL" %in% cb$tech)
+  expect_false("ESOL_CL01" %in% cb$tech)
   raw <- as.data.frame(get_data_slot(b@modOut@variables[["vTechCap"]]))
-  base <- raw[raw$tech == "ESOL_CLFL", ]
+  base <- raw[raw$tech == "ESOL_CL01", ]
   vars <- cb[grepl("^ESOL_VIN", cb$tech), ]
   tot <- tapply(vars$value, vars$year, sum)
   expect_equal(base$value[order(base$year)],
@@ -152,7 +152,7 @@ test_that("sharing the activity leaves the optimum and the capacities unchanged"
   }))
   # annual totals, as levcost() reads them
   o <- suppressMessages(getData(b, "vTechOut", merge = TRUE, timeframe = "lowest", process = FALSE))
-  o <- o[o$tech == "ESOL_CLFL", ]
+  o <- o[o$tech == "ESOL_CL01", ]
   expect_equal(shared_out, as.numeric(tapply(o$value, o$year, sum)[yrs]),
                tolerance = 1e-6)
 })

@@ -231,7 +231,7 @@ NULL
 # crossed only at 2030, or a tier that exists only after expansion, is
 # visible here and cannot be seen in the declarations.
 #
-# Names are already expanded (`EWIN_VIN2015_CLHI`, `LANDW_CLHI`), so the
+# Names are already expanded (`EWIN_VIN2015_CL01`, `LANDW_CL01`), so the
 # tiers separate themselves and no cluster matching is needed.
 # Every data query here goes through the package's own accessors, never
 # through a slot. `get_data_slot()` resolves a parameter whether its table is

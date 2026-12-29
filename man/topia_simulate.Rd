@@ -50,7 +50,7 @@ hourly values each: the endpoints the shapes are blended between.}
 \item{residential}{residential share of load by zone, named.}
 
 \item{wind_grade, solar_halflen}{the cluster shape parameters, named by
-cluster.}
+cluster: \code{"01"}, \code{"02"}, \code{"03"} for wind, \code{"01"}, \code{"02"} for solar.}
 
 \item{hydro_cf}{annual mean inflow factor, used where the measured set has
 no hydro series for a province.}

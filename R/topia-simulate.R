@@ -68,8 +68,8 @@
 #          tied to daytime heating than inland terrain
 #   solar  the half-length of the solar day: tracking holds output near the
 #          peak for longer than a fixed tilt
-.SIM_WIN_GRADE <- c(HI = 0.25, MD = 0, LO = -0.25)
-.SIM_SOL_HALFLEN <- c(FL = 6.1, TH = 7.3)
+.SIM_WIN_GRADE <- c("01" = 0.25, "02" = 0, "03" = -0.25)
+.SIM_SOL_HALFLEN <- c("01" = 6.1, "02" = 7.3)
 
 .SIM_HYD_CF <- 0.354        # fallback annual mean inflow factor
 .SIM_SOL_HALFLEN_DEF <- 6.1 # a mounting the table does not name
@@ -291,7 +291,7 @@
 #' @param load_season_res,load_season_ind twelve monthly multipliers each.
 #' @param residential residential share of load by zone, named.
 #' @param wind_grade,solar_halflen the cluster shape parameters, named by
-#'   cluster.
+#'   cluster: `"01"`, `"02"`, `"03"` for wind, `"01"`, `"02"` for solar.
 #' @param hydro_cf annual mean inflow factor, used where the measured set has
 #'   no hydro series for a province.
 #' @param jitter relative amplitude of a deterministic perturbation applied to

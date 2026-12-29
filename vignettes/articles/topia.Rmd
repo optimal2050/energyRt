@@ -146,7 +146,7 @@ TOPIA <- build_topia(calendar = "d365_h24_1dps", as = "model")
 autoplot(TOPIA)
 ```
 
-Wind and solar sites come in grades. A province offers wind in up to three grades (`HI`, `MD`, `LO`) and solar in two mountings (`FL` fixed, `TH` tracking), each with its own hourly series and its own land. Land, and not a capacity bound, is what limits how much can be built on a grade.
+Wind and solar sites come in grades. A province offers wind in up to three grades (`01` exposed coast and ridge, `02` open country, `03` inland terrain) and solar in two mountings (`01` fixed tilt, `02` tracking), each with its own hourly series and its own land. Land, and not a capacity bound, is what limits how much can be built on a grade.
 
 ```{r grades}
 subset(topia$grades, region %in% c("R01", "R10", "R11"))

@@ -797,7 +797,7 @@
 #     `aggregate_model_regions()`.
 #
 # `k = 1` relabels to `NA`, not to one named year: a single row labelled
-# "2030" still mints `ESOL_VIN2030_CLFL` at interpolation and saves nothing.
+# "2030" still mints `ESOL_VIN2030_CL01` at interpolation and saves nothing.
 # An un-vintaged member is one whose `@vintage` carries a single `NA` row.
 
 # Key columns are matched, not merged. Everything else must carry a declared
@@ -1070,10 +1070,12 @@
 # therefore worth about a third of what a vintage cap is worth, and is here
 # for the simplest-possible TOPIA rather than for speed alone.
 #
-# WHICH clusters, read off the model instead of named: a label that appears in
-# some `weather` object's roster. On the shipped model that is the wind grades
-# `HI`/`MD`/`LO` and the solar types `FL`/`TH`, reaching `LANDW`,
-# `RES_LANDW`, `WWIN`, `WSOL`, `EWIN` and `ESOL`.
+# WHICH clusters, read off the model instead of named: the labels of a
+# clustered `weather` object, within its own chain -- the series, the process
+# that reads it, and the land pool and land supply behind that process
+# (`.agg_wx_closure()`). On the shipped model the chains are `WWIN`, `EWIN`,
+# `LANDW`, `RES_LANDW` and `WSOL`, `ESOL`. Labels are compared inside a chain
+# only: `01` is the exposed coast for wind and the fixed tilt for solar.
 #
 # What it deliberately LEAVES: `SUP_COA` / `SUP_GAS` / `SUP_BIO`'s `S1`/`S2`
 # /`S3`. Those are a supply cost curve, not weather -- open cast, shallow
@@ -1103,10 +1105,10 @@
 }
 
 # One weight per `(cluster, region)`: the potential or the fleet declared for
-# it anywhere in the model, which is what makes a merged series a
+# it anywhere in the chain, which is what makes a merged series a
 # resource-weighted average rather than a plain mean of grades of very
-# unequal size. On the shipped model R01 carries 200 units of `HI` land and
-# 130 of `MD`, so its merged wind series is (200 HI + 130 MD) / 330.
+# unequal size. On the shipped model R01 carries 200 units of `01` land and
+# 130 of `02`, so its merged wind series is (200 `01` + 130 `02`) / 330.
 #' @noRd
 .tb_cl_weights <- function(ob) {
   cell <- function(sl, cols) {
@@ -1156,12 +1158,20 @@
 # region.
 #' @noRd
 .tb_cl_drop <- function(ob, quiet) {
-  labs <- .tb_cl_weather_labels(ob)
-  if (!length(labs)) return(ob)
-  wt <- .tb_cl_weights(ob)
-  said <- character(0)
+  labs <- list()
+  wts <- list()
   for (nm in names(ob)) {
+    if (nm %in% names(labs) || !methods::is(ob[[nm]], "weather")) next
+    if (!length(.tb_cl_weather_labels(ob[nm]))) next
+    chain <- .agg_wx_closure(ob, nm)
+    labs[chain] <- list(.tb_cl_weather_labels(ob[chain]))
+    wts[chain] <- list(.tb_cl_weights(ob[chain]))
+  }
+  if (!length(labs)) return(ob)
+  said <- character(0)
+  for (nm in intersect(names(ob), names(labs))) {
     o <- ob[[nm]]
+    wt <- wts[[nm]]
     cls <- class(o)[1]
     # every cluster this object declares; it is collapsed only when all of
     # them are weather's, so a supply cost curve is never touched
@@ -1172,7 +1182,7 @@
       own <- c(own, as.character(d$cluster))
     }
     own <- unique(own[!is.na(own) & nzchar(own)])
-    if (!length(own) || !all(own %in% labs)) next
+    if (!length(own) || !all(own %in% labs[[nm]])) next
     map <- stats::setNames(rep(NA_character_, length(own)), own)
     for (sl in methods::slotNames(o)) {
       d <- tryCatch(methods::slot(o, sl), error = function(e) NULL)

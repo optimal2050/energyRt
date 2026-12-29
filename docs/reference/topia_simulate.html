@@ -154,7 +154,7 @@ hourly values each: the endpoints the shapes are blended between.</p></dd>
 
 <dt id="arg-wind-grade-solar-halflen">wind_grade, solar_halflen<a class="anchor" aria-label="anchor" href="#arg-wind-grade-solar-halflen"></a></dt>
 <dd><p>the cluster shape parameters, named by
-cluster.</p></dd>
+cluster: <code>"01"</code>, <code>"02"</code>, <code>"03"</code> for wind, <code>"01"</code>, <code>"02"</code> for solar.</p></dd>
 
 
 <dt id="arg-hydro-cf">hydro_cf<a class="anchor" aria-label="anchor" href="#arg-hydro-cf"></a></dt>
@@ -218,9 +218,9 @@ per resource with <code>cluster</code> <code>NA</code>, which no graded technolo
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu">topia_simulate</span><span class="op">(</span>regions <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R01"</span>, <span class="st">"R10"</span><span class="op">)</span>, calendar <span class="op">=</span> <span class="st">"d365_h24_1dps"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">weather</span>, <span class="fl">3</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   resource cluster region timeslice wval</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     WSOL      FL    R01  d015_h00    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     WSOL      FL    R01  d015_h01    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     WSOL      FL    R01  d015_h02    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     WSOL      01    R01  d015_h00    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     WSOL      01    R01  d015_h01    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3     WSOL      01    R01  d015_h02    0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># an alternative: no seasonality in the wind</span></span></span>
 <span class="r-in"><span><span class="va">p2</span> <span class="op">&lt;-</span> <span class="fu">topia_simulate</span><span class="op">(</span>regions <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R01"</span>, <span class="st">"R10"</span><span class="op">)</span>, wind_season <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">12</span><span class="op">)</span><span class="op">)</span></span></span>

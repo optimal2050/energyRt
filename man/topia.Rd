@@ -36,8 +36,10 @@ one table per calendar, \code{topia$weather$d365_h24} and
 \code{timeslice} and \code{wval} (capacity factor, 0-1; for \code{WLOAD} the load
 relative to the average hour of its year). \code{timeslice} holds the labels
 of the table's calendar and \code{region} the province codes. The one dataset, \code{sample}, is the measured
-graded hourly series on \code{d365_h24} -- wind in \code{HI}/\code{MD}/\code{LO}, solar in
-\code{FL}/\code{TH}. The \code{d365_h24_1dps} table holds the rows of the hourly one
+graded hourly series on \code{d365_h24} -- wind in \code{01} (exposed coast and
+ridge), \code{02} (open country) and \code{03} (inland terrain), solar in \code{01}
+(fixed tilt) and \code{02} (single-axis tracking). The \code{d365_h24_1dps}
+table holds the rows of the hourly one
 on the timeslices of that sample (one day per season), so it carries
 the same grades.}
 \item{demand}{relative electricity-load shapes of 2025 by province and timeslice,

@@ -133,11 +133,13 @@ topia_calendars <- c(en_calendars, unit_calendars)
 # build-out rather than empty: the windy coast has part of its best sites
 # standing, the sun belt has fixed-tilt solar, and nothing stands where the
 # resource is poor. Tracking is new in the horizon and has no legacy fleet.
-.TOPIA_WIN_STOCK <- c(R10.HI = 2.5, R11.HI = 2.0, R12.HI = 1.5, R09.HI = 1.0,
-                      R01.HI = 0.4, R11.MD = 0.5, R12.MD = 0.4, R02.MD = 0.3)
-.TOPIA_SOL_STOCK <- c(R03.FL = 2.0, R02.FL = 1.5, R05.FL = 0.8,
-                      R06.FL = 0.8, R07.FL = 0.6, R08.FL = 0.6,
-                      R04.FL = 0.5)
+# The grades are `01` to `03` for wind and `01`, `02` for solar.
+.TOPIA_WIN_STOCK <- c(
+  "R10.01" = 2.5, "R11.01" = 2.0, "R12.01" = 1.5, "R09.01" = 1.0,
+  "R01.01" = 0.4, "R11.02" = 0.5, "R12.02" = 0.4, "R02.02" = 0.3)
+.TOPIA_SOL_STOCK <- c(
+  "R03.01" = 2.0, "R02.01" = 1.5, "R05.01" = 0.8, "R06.01" = 0.8,
+  "R07.01" = 0.6, "R08.01" = 0.6, "R04.01" = 0.5)
 
 build_topia <- function(regions = .topia_regions[1:3],
                          calendar = "d365_h24_1dps",
@@ -248,9 +250,9 @@ build_topia <- function(regions = .topia_regions[1:3],
                 data.frame(timeslice = sl$timeslice, exp.up = 10 * sl$share)))
 
   # ---- weather ----
-  # One weather object per resource GRADE. Wind comes in site grades -- `HI`
-  # coastal, `MD`, `LO` inland -- and solar in two mountings on the same
-  # ground, fixed tilt and single-axis tracking. Each is a series of its own,
+  # One weather object per resource GRADE. Wind comes in site grades -- `01`
+  # coastal, `02`, `03` inland -- and solar in two mountings on the same
+  # ground, `01` fixed tilt and `02` single-axis tracking. Each is a series of its own,
   # built from different cells or a different mounting, never a scaled copy of
   # one shape: scaling leaves the grades correlated at 1.000 and the model
   # then sees no reason to hold more than one.
