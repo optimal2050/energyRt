@@ -1,26 +1,24 @@
-# Sheet: TOPIA, the example model. Page 1: what is in it -- the maps, the
-# hierarchy, time, network, resources, profiles. Page 2: every technology and
-# storage, how to build, solve, price and compare. The full kit and model are built in the sheet (no solve);
-# solved figures come from the `topia` fixture (zone Z3, one real day per
-# season, BASE, CO2CAP and CO2TAX). The build-and-solve blocks are shown, not run.
+# Sheet: TOPIA, the example model. Page 1: the model -- maps, hierarchy, time,
+# network, resources, profiles, supply, every technology and storage. Page 2:
+# which version to run -- sizes, solvers and solve times, what makes it
+# smaller, load and weather profiles, how to build and solve it, the scenarios.
+# The sizes and rounded times are entered by hand: after a change of the data or
+# the model, measure again and edit the table, model_times() and scenario_mix().
 # Layout: four equal columns; every figure is drawn 5 in wide and fills its
-# column, so the text in the figures has one size. Each page is two bands; a
-# double panel takes two columns (2.0468fr is two columns and the gutter), 10.23 in
-# wide. `h` and `height` in a band are set so that its panels end on one line.
+# column, so the text in the figures has one size. A double panel takes two
+# columns (2.0468fr is two columns and the gutter), 10.23 in wide. `h` and
+# `height` in a band are set so that its panels end on one line.
 # Model code: one named argument per line. Code lines: <= 42 characters.
 title: TOPIA, the example model
-subtitle: 'A country of 12 provinces in 5 zones, shipped with the package: what is in it, and how to build, cut, solve and compare it'
+subtitle: 'A country of 12 provinces in 5 zones, shipped with the package: what is in it, which version to run and with what solver'
 accent: '#1F618D'
 pages: 2
 base: 7.2
 names_only: true
-fixture: topia
 setup: |
-  open_project(file.path(fixture_dir, "project"))
   library(ggplot2)
   TOPIA_KIT <- build_topia()
   TOPIA <- build_topia(as = "model")
-  TOPIA_Z3 <- mod
   repo <- TOPIA_KIT$repo
   # the zones in the colours geoscales gives them by default, from the model's map
   zone_fill <- geoscales:::.geo_region_fills(topia$geoscales$honeycomb, "zone")$zone
@@ -34,11 +32,16 @@ setup: |
     g[c("province", "zone")]
   }
 
-  # the four layouts, each scaled to the same land area
-  four_maps <- function() {
+  # the four layouts, each scaled to the same land area, and the key to the names
+  country_maps <- function() {
+    town <- c(R01 = "Geysia", R02 = "Metropia", R03 = "Solaria", R04 = "Nuclia",
+              R05 = "Alpinia", R06 = "Coalia", R07 = "Torrentia", R08 = "Lignia",
+              R09 = "Silvania", R10 = "Industria", R11 = "Windia", R12 = "Maritia")
+    zone <- c(Z1 = "Caldera", Z2 = "Capital", Z3 = "Highlands",
+              Z4 = "Lowlands", Z5 = "Coastlands")
     at <- list(squares = c(0, 1), honeycomb = c(1, 1),
                island = c(0, 0), continent = c(1, 0))
-    step <- c(2.05, 1.36)
+    step <- c(2.02, 1.36)
     one <- function(l) {
       g <- provinces(l)
       a <- sf::st_geometry(g)
@@ -46,7 +49,8 @@ setup: |
       b <- sf::st_bbox(a)
       mid <- c(b[["xmin"]] + b[["xmax"]], b[["ymin"]] + b[["ymax"]]) / 2
       a <- a - mid + at[[l]] * step
-      xy <- sf::st_coordinates(suppressWarnings(sf::st_point_on_surface(a)))
+      xy <- sf::st_coordinates(sf::st_centroid(sf::st_inscribed_circle(
+        sf::st_set_crs(a, NA), dTolerance = 0.001)))
       sf::st_sf(province = g$province, zone = g$zone,
                 x = xy[, 1], y = xy[, 2], geometry = a)
     }
@@ -54,13 +58,26 @@ setup: |
     lab <- data.frame(layout = names(at),
                       x = vapply(at, function(v) v[1] * step[1], 0),
                       y = vapply(at, function(v) v[2] * step[2] + 0.66, 0))
+    z <- provinces("honeycomb")
+    key <- do.call(rbind, lapply(names(zone), function(k) {
+      p <- sort(as.character(z$province[z$zone == k]))
+      data.frame(zone = k, code = c(k, p), name = c(zone[[k]], town[p]),
+                 head = c(TRUE, rep(FALSE, length(p))))
+    }))
+    key$y <- 2.02 - (seq_len(nrow(key)) - 1) * 0.169
     ggplot(map) +
-      geom_sf(aes(fill = zone), colour = "white", linewidth = 0.3) +
-      geom_text(aes(x, y, label = province), size = 2.4, colour = "grey15") +
-      geom_text(aes(x, y, label = layout), data = lab, size = 3.6, fontface = "bold") +
-      scale_fill_manual(values = zone_fill, name = NULL) +
-      theme_void(base_size = 11) +
-      theme(legend.position = "bottom")
+      geom_sf(aes(fill = zone), colour = "black", linewidth = 0.15) +
+      geom_text(aes(x, y, label = province), size = 3.05, colour = "grey10") +
+      geom_text(aes(x, y, label = layout), data = lab, size = 4, colour = "grey25") +
+      geom_tile(aes(3.33, y, fill = zone), data = key[key$head, ], colour = "black",
+                linewidth = 0.15, width = 0.13, height = 0.13) +
+      geom_text(aes(3.45, y, label = paste(code, name)), data = key[key$head, ],
+                size = 3.9, colour = "grey10", hjust = 0) +
+      geom_text(aes(3.45, y, label = paste(code, name)), data = key[!key$head, ],
+                size = 3.9, colour = "grey25", hjust = 0) +
+      scale_fill_manual(values = zone_fill, guide = "none") +
+      coord_sf(xlim = c(-1.12, 4.3), ylim = c(-0.73, 2.08), expand = FALSE) +
+      theme_void(base_size = 11)
   }
 
   # what each province or zone holds, from the objects of the model
@@ -83,7 +100,7 @@ setup: |
                            held("EHYD", "capacity", "stock")), "#0072B2"),
       "Biomass, PJ" = list(held("SUP_BIO", "supply", "ava.up"), "#4DAF6B"),
       "Solar land, km2" = list(held("RES_LANDS", "supply", "ava.up"), "#F2B701"),
-      "Wind land, km2" = list(held("RES_LANDW", "supply", "ava.up"), "#5BA3CF"),
+      "Wind land, 1000 km2" = list(held("RES_LANDW", "supply", "ava.up") / 1000, "#5BA3CF"),
       "Geothermal, GW" = list(held("EGEO", "capacity", "cap.up", at = 2030), "#C8643C"),
       "Coal, PJ" = list(held("SUP_COA", "supply", "ava.up"), "#8C8C8C"),
       "Gas, PJ" = list(held("SUP_GAS", "supply", "ava.up"), "#9E82C4"),
@@ -119,15 +136,14 @@ setup: |
       }))
     ggplot(d) +
       geom_sf(aes(fill = fill), colour = "white", linewidth = 0.3) +
-      geom_text(aes(x, y, label = val, colour = ink), data = lab, size = 3.4, vjust = 0.95) +
-      geom_text(aes(x, y, label = key, colour = ink), data = lab, size = 2.4, vjust = -0.7) +
+      geom_text(aes(x, y, label = val, colour = ink), data = lab, size = 3) +
       scale_fill_identity() +
       scale_colour_identity() +
-      facet_wrap(~resource, ncol = 4) +
+      facet_wrap(~resource, ncol = 6) +
       theme_void(base_size = 11) +
-      theme(strip.text = element_text(face = "bold", margin = margin(b = 2, t = 3)),
+      theme(strip.text = element_text(size = 11, colour = "grey25", margin = margin(b = 2, t = 3)),
             strip.clip = "off", panel.spacing.y = unit(5, "pt"),
-            panel.spacing.x = unit(0.25, "in"))
+            panel.spacing.x = unit(0.06, "in"))
   }
 
   # the shipped series and the generated ones, side by side
@@ -141,11 +157,11 @@ setup: |
             data.frame(what = c(WSOL = "solar", WWIN = "wind")[as.character(w$resource)],
                        timeslice = w$timeslice, value = w$wval, source = source))
     }
-    d <- rbind(one(topia_profiles(region), "measured"),
+    d <- rbind(one(topia_profiles(region), "realistic"),
                one(topia_simulate(region), "generated"))
     d$day <- sub("_.*", "", d$timeslice)
     d$hour <- as.integer(sub(".*_h", "", d$timeslice))
-    d$source <- factor(d$source, c("measured", "generated"))
+    d$source <- factor(d$source, c("realistic", "generated"))
     ggplot(d, aes(hour, value, colour = source)) +
       geom_line(linewidth = 0.7) +
       facet_grid(what ~ day, scales = "free_y") +
@@ -157,52 +173,186 @@ setup: |
             panel.grid.minor = element_blank())
   }
 
+  # the trade map with thinner arrows and smaller dots
+  network_map <- function(k = 0.82) {
+    p <- gg_trade_map(repo, map = TOPIA_KIT$geoscale) +
+      labs(title = NULL, caption = NULL) +
+      theme(legend.position = "bottom", legend.title = element_blank())
+    for (i in seq_along(p$layers)) {
+      l <- p$layers[[i]]
+      if (!is.null(l$geom_params$arrow)) {
+        l$aes_params$linewidth <- l$aes_params$linewidth * k
+        l$geom_params$arrow$length <- l$geom_params$arrow$length * k
+      } else if (identical(l$aes_params$size, 1.6)) {
+        l$aes_params$size <- 1.6 * k
+      }
+    }
+    p
+  }
+
   # the full year and two of its samples
   calendars_figure <- function() {
     cal <- en_calendars
     bare <- function(name, ...) {
       autoplot(cal[[name]], ...) + labs(title = name, subtitle = NULL, x = NULL) +
-        theme(legend.position = "none", plot.title = element_text(size = 11, face = "bold"))
+        theme(legend.position = "none", plot.title = element_text(size = 12, colour = "grey25"),
+              axis.text = element_text(size = 11), axis.title = element_text(size = 11))
     }
+    no_axis <- theme(axis.title.x = element_blank(), axis.text.x = element_blank(),
+                     axis.ticks.x = element_blank())
     patchwork::wrap_plots(
-      bare("d365_h24"),
-      bare("d365_h24_1wps", reference = cal$d365_h24),
+      bare("d365_h24") + no_axis,
+      bare("d365_h24_1wps", reference = cal$d365_h24) + no_axis,
       bare("d365_h24_1dpm", reference = cal$d365_h24),
       ncol = 1)
   }
 
-  # one drawing in a light frame, which keeps all of them on one scale
-  scheme <- function(name) {
+  # one drawing on a canvas that just holds it: the box is 1.99 by 1.56 in, with
+  # `below` inches under it, so that all drawings share one scale
+  scheme <- function(name, below = 0.24) {
     obj <- getObject(repo, name = name, drop = TRUE)
     small <- methods::is(obj, "storage") || nrow(obj@group) > 0
-    draw(obj, area = "fill", box_width = 0.51, box_height = 0.62, box_lwd = 2,
-         process_name_fontsize = 11, process_desc_fontsize = 7.5,
-         label_size = if (small) 5.4 else 6)
-    grid::upViewport(0)
-    grid::grid.rect(gp = grid::gpar(col = "grey85", fill = NA))
+    size <- c(3.9, 2.6)
+    g <- grid::grid.grabExpr(
+      draw(obj, area = "fill", box_width = 1.99 / size[1],
+           box_height = 1.56 / size[2], box_lwd = 2,
+           process_name_fontsize = 11, process_desc_fontsize = 7.5,
+           label_size = if (small) 5.4 else 6),
+      width = size[1], height = size[2])
+    grid::grid.newpage()
+    grid::pushViewport(grid::viewport(
+      x = grid::unit(1.955, "in"), y = grid::unit(below + 1.56 / 2, "in"),
+      width = grid::unit(size[1], "in"), height = grid::unit(size[2], "in")))
+    grid::grid.draw(g)
     invisible()
   }
-  cmp <- compare_scenarios(list(BASE = BASE, CO2CAP = CO2CAP, CO2TAX = CO2TAX))
+
+  # solver time against the size: a band around the power curve through the
+  # measured times, on linear axes; a drawing, not a measurement
+  model_times <- function() {
+    d <- data.frame(n = seq(0, 90, by = 0.5))
+    d$t <- 24 * (d$n / 28.5)^1.4 / 60
+    mark <- data.frame(n = c(5.9, 28.5, 85), label = c("Z3, year", "12 provinces,\nyear",
+                                                      "3 weather\nyears"))
+    mark$t <- c(0.1, 0.4, 1.3)
+    ggplot(d, aes(n, t)) +
+      geom_ribbon(aes(ymin = t / 1.5, ymax = t * 1.5), fill = "#1F618D", alpha = 0.3) +
+      geom_point(data = mark, size = 2.1, colour = "#1F618D") +
+      geom_text(aes(label = label), data = mark, size = 3.4, lineheight = 0.9,
+                hjust = c(0.3, 0.6, 1.15), vjust = c(-1.6, -0.9, 0.4)) +
+      scale_x_continuous(breaks = seq(0, 90, 30), labels = paste(seq(0, 90, 30), "M"),
+                         expand = expansion(c(0.01, 0.02))) +
+      scale_y_continuous(breaks = 0:3, labels = c("0", "1 h", "2 h", "3 h"),
+                         expand = expansion(c(0.01, 0.04))) +
+      labs(x = "non-zeros", y = NULL) +
+      theme_bw(base_size = 11) +
+      theme(panel.grid.minor = element_blank())
+  }
+
+  # the shapes of topia_profile() on the hours of four seasons
+  shapes <- function() {
+    d <- do.call(rbind, lapply(c("step", "sine", "cosine", "hex"), function(k) {
+      p <- topia_profile(k, calendar = "s4_h24")
+      data.frame(shape = k, hour = seq_len(nrow(p)), value = p$value)
+    }))
+    d$shape <- factor(d$shape, unique(d$shape))
+    ggplot(d, aes(hour, value)) +
+      geom_area(fill = "#1F618D", alpha = 0.18) +
+      geom_line(colour = "#1F618D", linewidth = 0.8) +
+      facet_wrap(~shape, nrow = 1) +
+      scale_x_continuous(breaks = NULL) +
+      scale_y_continuous(breaks = c(0, 1)) +
+      labs(x = NULL, y = NULL) +
+      theme_bw(base_size = 11) +
+      theme(panel.grid.minor = element_blank())
+  }
+
+  # the full-year scenarios in 2050: generation, capacity, storage, curtailed and
+  # unserved electricity (the last in 2030 and 2040: none in 2050)
+  scenario_mix <- function() {
+    source <- c("wind", "solar", "hydro", "nuclear", "biomass, geothermal", "gas", "coal")
+    other <- c("batteries", "hydrogen", "curtailed", "unserved")
+    what <- c("generation, TWh", "capacity, GW", "storage, GWh", "curtailed, TWh",
+              "unserved 2030-40, GWh")
+    x <- list(
+      REF = c(210.7, 161.5, 54.9, 33.3, 3.2, 53.1, 34.3,
+        53.5, 109.1, 18, 4, 0.5, 22.1, 5.2,
+        140.3, 489.5,
+        14.1, 2.7),
+      CO2CAP = c(226.3, 186.1, 54.3, 33.3, 3.2, 35.7, 20.6,
+        59.6, 126.1, 18, 4, 0.5, 18.1, 5.6,
+        189, 593.4,
+        20.9, 0.5),
+      CO2TAX = c(250.7, 198.1, 54, 33.3, 4.8, 26.8, 2.5,
+        69.4, 134.5, 18, 4, 0.8, 16.1, 4.8,
+        220.2, 764.7,
+        33.3, 1.5),
+      EARLY_RET = c(253.9, 182.2, 54.2, 33.3, 15.2, 11.4, 17.9,
+        72.7, 123, 18, 4, 3.4, 5, 3.8,
+        336.4, 272.7,
+        31, 21.1),
+      GREEN_H2 = c(210.8, 160.7, 54.9, 33.3, 3.2, 52.5, 35.1,
+        53.5, 108.6, 18, 4, 0.5, 22.3, 5.2,
+        138.1, 559.9,
+        13.9, 2.6),
+      FINANCE = c(178.1, 139.6, 55.3, 33.3, 3.2, 88.2, 43.8,
+        42.2, 93.8, 18, 4, 0.4, 26.3, 6,
+        111.3, 108.4,
+        6.6, 1.3))
+    d <- do.call(rbind, lapply(names(x), function(n) {
+      data.frame(scenario = n, what = rep(what, c(7, 7, 2, 1, 1)),
+                 part = c(source, source, other), value = x[[n]])
+    }))
+    d$scenario <- factor(d$scenario, rev(names(x)))
+    d$part <- factor(d$part, rev(c(source, other)))
+    d$label <- ifelse(d$value > 0.055 * ave(d$value, d$what, d$scenario, FUN = sum),
+                      ifelse(d$value < 10, format(d$value, trim = TRUE, nsmall = 1),
+                             round(d$value)), "")
+    fill <- c(wind = "#8CC3E3", solar = "#F7D154", hydro = "#4F9FD0", nuclear = "#FFB84D",
+              "biomass, geothermal" = "#7CC592", gas = "#B9A5D6", coal = "#A6A6A6",
+              batteries = "#7FD1C2", hydrogen = "#E8A0BF", curtailed = "#D9C7A3",
+              unserved = "#E57368")
+    one <- function(w) {
+      k <- d[d$what == w, ]
+      single <- w %in% what[4:5]
+      if (single) k$label <- format(k$value, trim = TRUE, nsmall = 1)
+      p <- ggplot(k, aes(value, scenario, fill = part)) +
+        geom_col(width = 0.75, colour = "white", linewidth = 0.3, show.legend = !single) +
+        scale_fill_manual(values = fill, breaks = intersect(c(source, other), k$part),
+                          name = NULL) +
+        labs(x = NULL, y = NULL, title = w) +
+        guides(fill = guide_legend(nrow = 1)) +
+        theme_bw(base_size = 11) +
+        theme(legend.position = "top", legend.margin = margin(0, 0, -6, 0),
+              legend.key.size = unit(11, "pt"),
+              plot.title = element_text(size = 11, face = "bold", hjust = 0.5),
+              panel.grid.minor = element_blank(), panel.grid.major.y = element_blank())
+      p <- if (single) {
+        p + geom_text(aes(label = label), hjust = -0.15, size = 3.2) +
+          scale_x_continuous(expand = expansion(mult = c(0, 0.3)))
+      } else {
+        p + geom_text(aes(label = label), position = position_stack(0.5), size = 3.2) +
+          scale_x_continuous(expand = expansion(mult = c(0, 0.02)))
+      }
+      if (w != what[1]) p <- p + theme(axis.text.y = element_blank())
+      if (w == what[2]) p <- p + theme(legend.position = "none")
+      p
+    }
+    patchwork::wrap_plots(lapply(what, one), nrow = 1, widths = c(3.6, 3, 2, 1.1, 1.1))
+  }
 
 # Page 1
 bands:
-  - panels:
-      - title: The country
+  - widths: [1.5fr, 0.83fr, 0.83fr, 0.86fr]
+    panels:
+      - title: The country, four maps of the same provinces
         items:
-          - figure: four_maps()
+          - figure: country_maps()
             show_call: false
-            w: 5
-            h: 4.2
-            height: 144.0pt
-            alt: The twelve provinces of TOPIA on four maps of equal land area, squares, honeycomb, island and continent, coloured by zone
-          - text: 'One model, one set of data. The four layouts, `topia$geoscales`, differ in the shapes only: the same provinces, zones, lines and numbers. The model carries `honeycomb`; the argument `layout` sets another.'
-          - table:
-              - ['`Z1` Caldera', '`R01` Geysia, an island: no line']
-              - ['`Z2` Capital', '`R02` Metropia, `R03` Solaria']
-              - ['`Z3` Highlands', '`R04` Nuclia, `R05` Alpinia, `R06` Coalia']
-              - ['`Z4` Lowlands', '`R07` Torrentia, `R08` Lignia, `R09` Silvania, `R10` Industria']
-              - ['`Z5` Coastlands', '`R11` Windia, `R12` Maritia']
-            columns: '(auto, 1fr)'
+            w: 7.6
+            h: 3.94
+            alt: The twelve provinces of TOPIA on four maps of equal land area, squares, honeycomb, island and continent, coloured by zone, with the names of zones and provinces
+          - text: '`topia$geoscales`: the maps differ in shape only.'
 
       - title: Space, the geoscale
         items:
@@ -210,114 +360,63 @@ bands:
               geoscales::gg_geoscale(topia$geoscales$honeycomb,
                 type = "stack", labels = TRUE)
             show_call: false
-            w: 5
-            h: 4
+            w: 4.3
+            h: 2.86
+            height: 138pt
             alt: The geoscale of TOPIA as three planes, the nation, five zones and twelve provinces, with their names
-          - code: |
-              geoscales::gg_geoscale(
-                topia$geoscales$honeycomb,
-                type = "stack",
-                labels = TRUE)
-            eval: false
           - text: 'Electricity, land, sun and wind belong to the province, coal and gas to the zone, the CO2 cap to the nation.'
 
       - title: Time, the calendar
         items:
           - figure: calendars_figure()
             show_call: false
-            w: 5
-            h: 5.21
-            height: 193.7pt
+            w: 4.1
+            h: 3.79
             alt: The hourly calendar of TOPIA and two of its samples, one week per season and one day per month
-          - code: |
-              cal <- en_calendars
-              autoplot(cal$d365_h24_1wps,
-                       reference = cal$d365_h24)
-            eval: false
+          - text: '8,760 hours, or a sample of them: 1 day per season (`_1dps`), 1 or 3 days per month (`_1dpm`, `_3dpm`), 1 week per season or month (`_1wps`, `_1wpm`).'
 
       - title: The network
         items:
-          - figure: gg_trade_map(repo, map = TOPIA_KIT$geoscale) + labs(title = NULL, caption = NULL) + theme(legend.position = "bottom", legend.title = element_blank())
+          - figure: network_map()
             show_call: false
-            w: 5
-            h: 4
-            height: 145.4pt
+            w: 4.1
+            h: 2.67
+            height: 126pt
             alt: Coal and gas routes between the zones and electricity lines between the provinces of TOPIA
-          - code: |
-              gg_trade_map(TOPIA_KIT$repo,
-                           map = TOPIA_KIT$geoscale)
-            eval: false
           - table:
               - ['', '**routes**', '**stock**', '**loss**']
-              - ['`ELC`', '14 lines', '3 GW; 8 from `R09` to `R12`', '3%']
+              - ['`ELC`', '14 lines', '3 GW; `R09`-`R12` 8', '3%']
               - ['`COA`', '`Z4`-`Z3`, `Z4`-`Z5`', '60 PJ/year', '1%']
               - ['`GAS`', '`Z2` to `Z3`, one way', '40 PJ/year', '2%']
             columns: '(auto, 1fr, auto, auto)'
-          - text: 'Electricity flows between provinces, coal and gas between zones. One trade object per line, such as `TBD_ELC_R02_R03`; all can be expanded.'
 
-  - widths: [2.0468fr, 1fr, 1fr]
+  - widths: [1.15fr, 1fr]
     panels:
       - title: Resources by province
         items:
           - figure: resource_maps()
             show_call: false
             w: 10.23
-            h: 6.4
-            height: 247.5pt
+            h: 3.24
             alt: Twelve maps of TOPIA with the load, solar and wind capacity factors and land, hydro, geothermal and nuclear capacity, biomass, waste, coal and gas of each province or zone
-          - text: '2025, a year; CF: capacity factor of the best grade. Coal and gas are pooled in the zone. Hydro and nuclear: the stock; geothermal: the limit on new plants, from 2030. All waste is burnt.'
+          - text: '2025, a year; CF: capacity factor of the best grade. Hydro, nuclear: the stock; geothermal: the limit on new plants, from 2030.'
 
-      - title: Load and weather
+      - title: Investment windows and existing stock
         items:
-          - figure: profiles("R10")
+          - figure: |
+              autoplot(TOPIA) + labs(title = NULL, x = NULL) +
+                guides(fill = guide_legend(nrow = 1), colour = guide_legend(nrow = 1)) +
+                theme(legend.position = "top", legend.box = "horizontal",
+                      legend.margin = margin(0, 0, -6, 0), legend.location = "plot",
+                      legend.key.size = unit(8, "pt"), legend.text = element_text(size = 8.5),
+                      axis.text.y = element_text(size = 8))
             show_call: false
-            w: 5
-            h: 4.14
-            alt: Load, solar and wind of province R10 on the four sampled days, measured and generated
-          - table:
-              - ['**measured**', '`topia_profiles()`: the default; `wyear =` 2019, 2022, 2025, one or several']
-              - ['**generated**', '`topia_simulate()`: smooth, at the measured level; seasons and days are arguments']
-              - ['**one shape**', '`topia_profile()`: step, sine, cosine, hex']
-              - ['**your own**', 'a table of the same columns']
-            columns: '(auto, 1fr)'
-          - code: |
-              GEN <- topia_simulate()
-              TOPIA_GEN <- build_topia(
-                calendar = "d365_h24_1dps",
-                weather = GEN$weather,
-                demand = GEN$demand,
-                as = "model"
-              )
+            w: 8
+            h: 2.915
+            alt: Existing stock and the years each technology vintage can be built and operates
 
-      - title: Supply and its cost
-        items:
-          - table:
-              - ['`SUP_COA`', '`Z4`, 3 × 100 PJ', '1.4, 1.8, 2.6']
-              - ['`SUP_GAS`', '`Z2`, 3 × 120 PJ', '3.2, 4.0, 5.6']
-              - ['`SUP_BIO`', 'every province, 3 steps', '3.6 to 14.3']
-              - ['`SUP_WST`', 'every province, all burnt', 'free']
-              - ['`SUP_NUC`', '`R04`', '0.9']
-              - ['`IMP_COA`', 'every zone', '3.5']
-              - ['`IMP_GAS`', 'every zone', '9']
-              - ['`EXP_H2`', '`R01`, `R09` to `R12`, from 2027', '0.09 per GWh']
-            columns: '(auto, 1fr, auto)'
-          - text: 'MUSD/PJ in 2025. A step is a cluster (`S1`, `S2`, `S3`) of the supply; the coal and gas steps change with the year.'
-          - figure: autoplot(getObject(repo, name = "SUP_COA", drop = TRUE))
-            show_call: false
-            w: 5
-            h: 3.93
-            height: 149.2pt
-            alt: The three steps of the domestic coal supply, quantity against cost
-          - code: |
-              SUP_COA <- getObject(TOPIA_KIT$repo,
-                name = "SUP_COA",
-                drop = TRUE)
-              autoplot(SUP_COA)
-            eval: false
-
-  # Page 2
   - panels:
-      - title: The system, technologies and storage
+      - title: Technologies and storage
         items:
           - gallery:
               - figure: scheme("ECOA")
@@ -338,161 +437,241 @@ bands:
               - figure: scheme("H2PEM")
                 show_call: false
                 alt: Electrolyser with its inputs, outputs and parameters
-              - figure: scheme("ESOL")
+              - figure: scheme("ESOL", below = 0.51)
+                h: 2.42
                 show_call: false
                 alt: Solar plant with its inputs, outputs and parameters
-              - figure: scheme("EWIN")
+              - figure: scheme("EWIN", below = 0.51)
+                h: 2.42
                 show_call: false
                 alt: Wind farm with its inputs, outputs and parameters
-              - figure: scheme("EHYD")
+              - figure: scheme("EHYD", below = 0.51)
+                h: 2.42
                 show_call: false
                 alt: Run-of-river plant with its inputs, outputs and parameters
-              - figure: scheme("STG_HYD")
+              - figure: scheme("STG_HYD", below = 0.51)
+                h: 2.42
                 show_call: false
                 alt: Hydro reservoir with its inputs, outputs and parameters
-              - figure: scheme("STG_ELC")
+              - figure: scheme("STG_ELC", below = 0.51)
+                h: 2.42
                 show_call: false
                 alt: Battery with its inputs, outputs and parameters
-              - figure: scheme("STG_H2")
+              - figure: scheme("STG_H2", below = 0.51)
+                h: 2.42
                 show_call: false
                 alt: Hydrogen store with its inputs, outputs and parameters
             ncol: 6
-            w: 3.9
-            h: 2.58
-          - text: '`draw(getObject(TOPIA_KIT$repo, name = "ECOA", drop = TRUE))`. Red: main commodities, blue: land, green: weather, flame: CO2 from combustion. Behind the latest vintage are the earlier ones; the squares are the clusters. Base year 2025, milestones 2030, 2040, 2050.'
+            trim: false
+            w: 3.74
+            h: 2.15
+          - text: 'Red: main commodities, blue: land, green: weather, flame: CO2 from combustion. Behind the latest vintage are the earlier ones; the squares are the clusters. Base year 2025, milestones 2030, 2040, 2050.'
 
-  - widths: [1fr, 1fr, 2.0468fr]
+  # Page 2
+  - widths: [2.0468fr, 1fr, 1fr]
     panels:
-      - stack:
-          - title: Build
-            items:
-              - code: |
-                  TOPIA_KIT <- build_topia()
-                  names(TOPIA_KIT)
-                output: 4
-                output_width: 42
-              - code: |
-                  create_project("topia_project")
+      - title: Model size by region, calendar and weather years
+        items:
+          - table:
+              - ['`regions`', '`calendar`', '`wyear`', '**hours a year**', '**rows**', '**variables**', '**non-zeros**', '**solver**', '**solver time**']
+              - ['`R01`, two plants', '`_1dps`', '1', '96', '2,062', '1,782', '6,893', 'HiGHS, GLPK', 'seconds']
+              - ['`R01`', '`_1dps`', '1', '96', '6,755', '5,069', '23,898', 'HiGHS, GLPK', 'seconds']
+              - ['`Z3`, 3 provinces', '`_1dps`', '1', '96', '17,333', '14,555', '65,887', 'HiGHS, GLPK', 'seconds']
+              - ['all 12', '`_1dps`', '1', '96', '86,274', '69,195', '317 k', 'cuOpt', 'seconds']
+              - ['all 12', '`_1dpm`', '1', '288', '256 k', '203 k', '941 k', 'cuOpt', 'seconds']
+              - ['all 12', '`_1wps`', '1', '672', '594 k', '472 k', '2.2 M', 'cuOpt', 'seconds']
+              - ['`Z3`, 3 provinces', '`d365_h24`', '1', '8,760', '1.6 M', '1.3 M', '5.9 M', 'cuOpt', 'minutes']
+              - ['all 12', '`_1wps`', '3', '672', '1.8 M', '1.4 M', '6.6 M', 'cuOpt', 'minutes']
+              - ['all 12', '`d365_h24`', '1', '8,760', '7.7 M', '6.1 M', '28.5 M', 'cuOpt', '~1/2 hour']
+              - ['all 12', '`d365_h24`', '3', '8,760', '23.0 M', '18.4 M', '85.1 M', 'cuOpt', 'over 1 hour']
+            columns: '(1fr, 46pt, 30pt, auto, auto, auto, auto, auto, auto)'
+          - text: '`REF`, 2030 to 2050, after the base year. `_1dps` is short for `d365_h24_1dps`. Presets in `solver_options`: `mm_highs`, `glpk`; cuOpt on a local GPU `mm_cuopt_wsl`, in the cloud `mmcloud_stable3`.'
 
-                  TOPIA_Z4 <- build_topia(
-                    regions = "Z4",
-                    calendar = "d365_h24_1dps",
-                    as = "model"
-                  )
-                eval: false
+      - title: Solver time by model size, schematic
+        items:
+          - figure: model_times()
+            show_call: false
+            w: 3.8
+            h: 2.07
+            alt: Schematic band of the solver time growing faster than the number of non-zeros, on linear axes
+
+      - title: Supply and its cost
+        items:
+          - table:
+              - ['**object**', '**where, how much**', '**cost**']
+              - ['`SUP_COA`', '`Z4`, 3 × 100 PJ', '1.4, 1.8, 2.6']
+              - ['`SUP_GAS`', '`Z2`, 3 × 120 PJ', '3.2, 4.0, 5.6']
+              - ['`SUP_BIO`', 'every province, 3 steps', '3.6 to 14.3']
+              - ['`SUP_WST`', 'every province, all burnt', 'free']
+              - ['`SUP_NUC`', '`R04`', '0.9']
+              - ['`RES_HYD`', '`R05`, `R07`, river inflow', 'free']
+              - ['`IMP_COA`', 'every zone', '3.5']
+              - ['`IMP_GAS`', 'every zone', '9']
+              - ['`VOLL`', 'every province, unserved load', '10 per GWh']
+              - ['`EXP_H2`', '`R01`, `R09` to `R12`, from 2027', '0.09 per GWh']
+            columns: '(auto, 1fr, auto)'
+          - text: 'MUSD/PJ in 2025. A step is a cluster (`S1`, `S2`, `S3`) of the supply; the coal and gas steps change with the year.'
+
+  - panels:
+      - stack:
+          - title: Size reduction by argument
+            items:
+              - table:
+                  - ['**argument**', '**what stays**', '**non-zeros**']
+                  - ['`calendar`', '`_1wps`: 672 hours', '−92%']
+                  - ['', '`_1dpm`: 288 hours', '−97%']
+                  - ['', '`_1dps`: 96 hours', '−99%']
+                  - ['`regions`', '`"Z3"`: 3 provinces', '−79%']
+                  - ['`modules`', '`"-hydrogen"`', '−27%']
+                  - ['`thermal_limits`', '`FALSE`: no minimum load, no ramps', '−15%']
+                  - ['`max_vintages`', '`1` per technology', '−4%']
+                  - ['`clusters`', '`FALSE`: one wind, one solar class', '−1%']
+                columns: '(auto, 1fr, auto)'
+              - text: '`calendar`, `regions`: against the full year of 12 provinces. The others: against 12 provinces on four days.'
+          - title: Other arguments of build_topia()
+            items:
               - table:
                   - ['`as`', '`"kit"` the list of parts, `"model"` ready to solve, `"repository"` the objects']
-                  - ['`regions`', 'provinces, whole zones, `"TOPIA"`, or a count']
-                  - ['`calendar`', '`"d365_h24"` or its sample: `_1dps`, `_1dpm`, `_3dpm`, `_1wps`, `_1wpm`']
+                  - ['`preset`', '`"full"`, `"zone"` (Z3), `"island"` (R01), `"tiny"` (R01, two plants)']
+                  - ['`wyear`', '`2019`, `2022`, `2025`, one or several']
                   - ['`horizon`', '`"BY2025_50_by10"`, `"BY2025_2050_by5"`, `"BY2025"`, or an object']
-                  - ['`preset`', '`"full"`, `"zone"` (Z3), `"island"` (R01), `"tiny"` (R01, two plants, for GLPK)']
-                columns: '(auto, 1fr)'
-          - title: Reduce
-            items:
-              - table:
                   - ['`techs`', 'names to keep, `"-ENUC"` to drop; `"vre"`, `"thermal"`']
                   - ['`modules`', 'commodities, supply, weather, generators, storage, hydrogen, transmission, fuel_trade, demand']
-                  - ['`clusters`', '`FALSE`: one wind and one solar class']
-                  - ['`max_vintages`', '`1`: one vintage per technology']
                   - ['`storage_duration`', 'a number, `c(lo, up)` or `"free"`']
-                  - ['`thermal_limits`', '`FALSE`: no minimum load or ramps']
                   - ['`levers`', '`TRUE`, `FALSE`, or names']
                 columns: '(auto, 1fr)'
-              - text: '`model_size()` counts rows and columns before solving.'
-      - stack:
-          - title: Solve
-            items:
-              - code: |
-                  REF <- solve_model(
-                    object = TOPIA_Z4,
-                    name = "REF",
-                    solver = solver_options$mm_highs
-                  )
-                eval: false
-                note: 'All years in one problem.'
-              - code: |
-                  BY2025 <- interpolate_model(TOPIA_Z4,
-                    name = "BY2025",
-                    horizon_segment = "base_year")
-                  BY2025 <- solve_scenario(BY2025)
 
-                  REF <- interpolate_model(TOPIA_Z4,
-                    name = "REF",
-                    base_year_scenario = BY2025)
-                  REF <- solve_scenario(REF)
-                eval: false
-              - text: 'Or 2025 first: its solution enters the projection as stock.'
-          - title: Shipped scenarios
-            items:
-              - table:
-                  - ['`CO2CAP`', '`CO2_CAP`', 'a national cap on CO2 in each year']
-                  - ['`CO2TAX`', '`CT_CO2`', 'a CO2 price, 20 USD/t in 2025 to 80 in 2050']
-                  - ['`EARLY_RET`', '`EARLY_RET`', 'limits on coal and gas capacity in 2030, 2040, 2050']
-                  - ['`GREEN_H2`', '`GREEN_H2`', 'the electrolyser within renewable generation, per region and timeslice']
-                  - ['`FINANCE`', '`FINANCE`', 'investment money in three tiers, dearer above a level']
-                columns: '(auto, auto, 1fr)'
-              - text: 'Scenario, object of the kit, content. The object is added at interpolation, the model stays as it is:'
-              - code: |
-                  CO2CAP <- interpolate_model(TOPIA_Z4,
-                    TOPIA_KIT$CO2_CAP,
-                    name = "CO2CAP",
-                    base_year_scenario = BY2025)
-                  CO2CAP <- solve_scenario(CO2CAP)
-                eval: false
-              - text: 'Articles: [the country](https://energyRt.org/articles/topia.html), [building the model](https://energyRt.org/articles/topia-build.html), [running scenarios](https://energyRt.org/articles/topia-use.html).'
-      - stack:
-          - title: Investment windows and levelized cost
-            items:
-              - side:
-                  - - figure: |
-                        autoplot(TOPIA) + labs(title = NULL, x = NULL) +
-                          guides(fill = guide_legend(ncol = 2), colour = guide_legend(ncol = 2)) +
-                          theme(legend.position = "bottom", legend.box = "horizontal",
-                                legend.justification = "left", legend.location = "plot",
-                                legend.text = element_text(size = 8), legend.key.height = unit(9, "pt"),
-                                legend.margin = margin(0, 0, 0, 0))
-                      show_call: false
-                      w: 5
-                      h: 4.55
-                      alt: Existing stock and the years each technology vintage can be built and operates
-                    - code: |
-                        TOPIA <- build_topia(as = "model")
-                        autoplot(TOPIA)
-                      eval: false
-                  - - code: |
-                        lc <- levcost(TOPIA_Z3,
-                          comm = "ELC",
-                          classes = "technology")
-                    - figure: autoplot(lc) + labs(title = NULL, x = NULL, y = "MUSD / GWh", fill = NULL) + theme(legend.position = "top")
-                      show_call: false
-                      w: 5
-                      h: 3.745
-                      alt: Levelized cost of electricity of each technology and vintage in zone Z3, split into investment, fixed O&M and input cost
-                    - code: autoplot(lc)
-                      eval: false
-                      note: 'Zone `Z3`, before solving; fuels at the cheapest price in the zone. More on *Levelized cost*.'
-          - title: Compare scenarios
-            items:
-              - side:
-                  - - code: |
-                        cmp <- compare_scenarios(
-                          list(BASE = BASE,
-                            CO2CAP = CO2CAP,
-                            CO2TAX = CO2TAX))
-                        autoplot(cmp, "emissions")
-                        autoplot(cmp, "fuel",
-                          region = "R06")
-                      eval: false
-                    - text: 'Zone `Z3`, four days a year. Also `"generation"`, `"capacity"`, `"cost"`, `"delta"`.'
-                  - - figure: autoplot(cmp, "emissions") + labs(x = NULL, y = "CO2, kt") + theme(legend.position = "top")
-                      show_call: false
-                      w: 3.27
-                      h: 2.1
-                      alt: CO2 emissions of the three scenarios in 2030, 2040 and 2050
-                  - - figure: autoplot(cmp, "fuel", region = "R06") + labs(caption = NULL, x = NULL) + theme(legend.position = "top", legend.title = element_blank(), axis.text.x = element_text(size = 7))
-                      show_call: false
-                      w: 3.27
-                      h: 2.1
-                      alt: Fuel input by technology in province R06 in the three scenarios
+      - title: Load and weather profiles
+        items:
+          - figure: profiles("R10")
+            show_call: false
+            w: 5
+            h: 3.5
+            alt: Load, solar and wind of province R10 on the four sampled days, realistic and generated
+          - figure: shapes()
+            show_call: false
+            w: 5
+            h: 1.3
+            alt: The four shapes of topia_profile, step, sine, cosine and hex
+          - table:
+              - ['`topia_profiles()`', 'realistic, the default; `wyear =` 2019, 2022, 2025, one or several']
+              - ['`topia_simulate()`', 'generated, at the same level']
+              - ['`topia_profile()`', 'one shape: step, sine, cosine, hex']
+            columns: '(auto, 1fr)'
+          - code: |
+              GEN <- topia_simulate()
+              TOPIA_GEN <- build_topia(as = "model",
+                calendar = "d365_h24_1dps",
+                weather = GEN$weather, demand = GEN$demand)
+            eval: false
 
-see_also: [get-started, workflow, results, visualization, space, time]
+      - title: Building and solving
+        items:
+          - code: |
+              create_project("topia_project")
+
+              TOPIA_KIT <- build_topia()
+              TOPIA <- build_topia(
+                regions = "Z3",
+                calendar = "d365_h24_1dps",
+                as = "model"
+              )
+            eval: false
+          - text: 'The kit is the list of parts, the model is ready to solve.'
+          - code: |
+              BY2025 <- interpolate_model(TOPIA,
+                name = "BY2025",
+                horizon_segment = "base_year")
+
+              BY2025 <- solve_scenario(BY2025,
+                solver = solver_options$mm_highs)
+
+              REF <- interpolate_model(TOPIA,
+                name = "REF",
+                base_year_scenario = BY2025)
+              size(REF)
+
+              REF <- solve_scenario(REF,
+                solver = solver_options$mm_highs)
+            eval: false
+          - text: 'The base year is solved first; its solution enters the projection as stock.'
+          - code: |
+              REF <- solve_model(TOPIA,
+                name = "REF",
+                solver = solver_options$mm_highs)
+            eval: false
+          - text: 'Or all years in one problem.'
+          - code: |
+              save_scenario(REF)
+              report(REF)
+              autoplot(REF, "generation")
+            eval: false
+
+      - title: Shipped scenarios
+        items:
+          - table:
+              - ['**scenario**', '**object**', '**what it adds**']
+              - ['`CO2CAP`', '`CO2_CAP`', 'a national cap on CO2 in each year']
+              - ['`CO2TAX`', '`CT_CO2`', 'a CO2 price, 20 USD/t in 2025 to 80 in 2050']
+              - ['`EARLY_RET`', '`EARLY_RET`', 'limits on coal and gas capacity in 2030, 2040, 2050']
+              - ['`GREEN_H2`', '`GREEN_H2`', 'the electrolyser within renewable generation, per region and timeslice']
+              - ['`FINANCE`', '`FINANCE`', 'investment money in three tiers, dearer above a level']
+            columns: '(auto, auto, 1fr)'
+          - text: 'The object of the kit is added at interpolation, the model stays as it is:'
+          - code: |
+              CO2CAP <- interpolate_model(TOPIA,
+                TOPIA_KIT$CO2_CAP,
+                name = "CO2CAP",
+                base_year_scenario = BY2025)
+
+              CO2CAP <- solve_scenario(CO2CAP,
+                solver = solver_options$mm_highs)
+            eval: false
+          - text: 'Several objects in one scenario:'
+          - code: |
+              CAP_RET <- interpolate_model(TOPIA,
+                TOPIA_KIT$CO2_CAP,
+                TOPIA_KIT$EARLY_RET,
+                name = "CAP_RET",
+                base_year_scenario = BY2025)
+
+              CAP_RET <- solve_scenario(CAP_RET,
+                solver = solver_options$mm_highs)
+              report(CAP_RET)
+            eval: false
+          - text: 'Articles: [the country](https://energyRt.org/articles/topia.html), [building the model](https://energyRt.org/articles/topia-build.html), [running scenarios](https://energyRt.org/articles/topia-use.html).'
+
+  - widths: [3.1404fr, 1fr]
+    panels:
+      - title: The scenarios in 2050
+        items:
+          - figure: scenario_mix()
+            show_call: false
+            w: 16
+            h: 3.2
+            alt: Generation, capacity and storage of TOPIA in 2050 by scenario, curtailed electricity in 2050 and unserved electricity in 2030 and 2040
+
+      - title: Comparing scenarios
+        items:
+          - code: |
+              cmp <- compare_scenarios(
+                list(REF = REF, CO2CAP = CO2CAP))
+              autoplot(cmp, "generation")
+              autoplot(cmp, "fuel", region = "R06")
+              report(cmp)
+            eval: false
+          - table:
+              - ['`"objective"`', 'the default']
+              - ['`"generation"`, `"fuel"`', 'by technology']
+              - ['`"capacity"`, `"new_capacity"`', 'by technology']
+              - ['`"emissions"`, `"cost"`', 'by scenario']
+              - ['`"delta"`', 'the largest differences']
+            columns: '(auto, 1fr)'
+          - table:
+              - ['`base =`', 'the scenario to compare with']
+              - ['`level =`', '`"annual_region"`, `"annual_total"`']
+              - ['`inputs =`', '`TRUE`: the inputs too']
+              - ['`runs =`', 'several runs of one scenario']
+            columns: '(auto, 1fr)'
+
+see_also: [get-started, workflow, results, levcost, solvers, space, time]
