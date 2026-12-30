@@ -366,11 +366,10 @@ setGeneric(
 .report_levcost_params <- c("comm", "group", "repo", "price", "exclude", "fuel_costs",
                             "autocomplete", "discount", "base_year",
                             "horizon", "calendar", "region", "weather",
-                            "frontier", "solver", "method", "full_output",
+                            "timeframe", "cycles", "route", "utilisation",
+                            "classes", "frontier", "solver", "method",
                             "verbose", "cache", "cache_dir",
-                            "levies", "mix", "tax", "subsidy", "emis_costs",
-                            # instance selectors, forwarded to levcost()
-                            "vintage", "cluster")
+                            "levies", "mix", "tax", "subsidy", "emis_costs")
 
 # =========================================================================== #
 # Report context: where a process report gets its world from.
@@ -1034,11 +1033,7 @@ setMethod(
     # Levelized cost of storage (LCOS): energyRt >= 0.89 computes levcost()
     # for `storage`, so the section is built exactly as for technology --
     # `levcost = TRUE` runs it here using the levcost arguments passed in `...`.
-    .levcost_params <- c("comm", "group", "repo", "price", "exclude",
-                         "fuel_costs", "discount",
-                         "base_year", "horizon", "calendar", "region",
-                         "weather", "solver", "method", "full_output",
-                         "verbose", "vintage", "cluster")
+    .levcost_params <- .report_levcost_params
     dots0   <- list(...)
     dots0$by_variant <- NULL   # consumed, see the technology method
     lc_dots <- dots0[intersect(names(dots0), .levcost_params)]
@@ -1259,13 +1254,6 @@ Levelized cost section will be omitted.")
 # Report a technology from a container: reuse the technology datasheet, injecting
 # the levelized cost computed for that container / solved scenario. Give the
 # technology via `name = ` (in `...`).
-.report_lc_params <- c("comm", "group", "repo", "autocomplete", "price",
-                       "exclude", "fuel_costs",
-                       "levies", "mix", "tax", "subsidy", "emis_costs",
-                       "discount", "base_year", "horizon", "calendar",
-                       "region", "weather", "frontier", "solver", "method",
-                       "full_output", "verbose", "cache", "cache_dir")
-
 # The reported process plus its topology-group peers, each priced with the
 # same arguments (cache-backed). NULL when the process has fewer than two
 # priced peers; a peer that fails to price is dropped.
@@ -1354,8 +1342,8 @@ Levelized cost section will be omitted.")
   obj <- found[[1]]
   cls <- class(obj)[1]
 
-  lc_dots     <- dots[intersect(names(dots), .report_lc_params)]
-  render_dots <- dots[setdiff(names(dots), .report_lc_params)]
+  lc_dots     <- dots[intersect(names(dots), .report_levcost_params)]
+  render_dots <- dots[setdiff(names(dots), .report_levcost_params)]
   if (is.null(lc_dots$verbose)) lc_dots$verbose <- FALSE
 
   if (cls %in% c("technology", "storage")) {

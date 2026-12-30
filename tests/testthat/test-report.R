@@ -119,6 +119,20 @@ test_that("storage report renders an LCOS section (levcost for storage)", {
   expect_false(grepl(">NA</td>", h, fixed = TRUE))
 })
 
+test_that("one list of levcost arguments serves every report path", {
+  p <- .report_levcost_params
+  expect_true(all(c("timeframe", "cycles", "route", "utilisation", "classes",
+                    "levies", "tax", "subsidy", "cache") %in% p))
+  expect_false(any(c("full_output", "vintage", "cluster") %in% p))
+  skip_if_no_pandoc()
+  # a storage report passes them on and does not take them for render options
+  expect_no_warning(f <- suppressMessages(
+    report(.rep_vint_storage(), format = "html", open = FALSE,
+           file = tempfile(pattern = "rep_stg_args_"), levcost = TRUE,
+           cycles = 200, levies = FALSE, cache = FALSE, verbose = FALSE)))
+  expect_true(file.exists(f))
+})
+
 test_that(".proc_info_df reads modern storage parts and costs", {
   stg <- .rep_vint_storage()
   info <- energyRt:::.proc_info_df(stg)
