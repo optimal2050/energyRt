@@ -44,6 +44,15 @@ NULL
   if (length(v) == 0) "" else paste(unique(v), collapse = ", ")
 }
 
+# The object's own unit (`@units`, through `getUnit()`), "" when none.
+#' @noRd
+.unit_chr_report <- function(x) {
+  u <- tryCatch(getUnit(x), error = function(e) NA_character_)
+  u <- as.character(u)
+  u <- u[!is.na(u) & nzchar(u)]
+  if (length(u) == 0) "" else u[1]
+}
+
 # One `setting | value` row (the .report_model idiom).
 #' @noRd
 .el_pair <- function(k, v) {
@@ -157,7 +166,7 @@ NULL
 .el_params_supply <- function(object, want) {
   info <- do.call(rbind, list(
     .el_pair("commodity", .slot_chr_report(object, "commodity")),
-    .el_pair("unit", .slot_chr_report(object, "unit")),
+    .el_pair("unit", .unit_chr_report(object)),
     .el_pair("regions", .slot_chr_report(object, "region")),
     .el_pair("weather", paste(unique(as.character(
       tryCatch(object@weather$weather, error = function(e) character(0)))),
@@ -198,7 +207,7 @@ NULL
   } else ""
   info <- do.call(rbind, list(
     .el_pair("commodity", .slot_chr_report(object, "commodity")),
-    .el_pair("unit", .slot_chr_report(object, "unit")),
+    .el_pair("unit", .unit_chr_report(object)),
     .el_pair("regions", .slot_chr_report(object, "region")),
     .el_pair("annual demand", tot)))
   list(info_df = .report_drop_empty_cols(info),
@@ -222,7 +231,7 @@ NULL
   }, error = function(e) "")
   info <- do.call(rbind, list(
     .el_pair("commodity", .slot_chr_report(object, "commodity")),
-    .el_pair("unit", .slot_chr_report(object, "unit")),
+    .el_pair("unit", .unit_chr_report(object)),
     .el_pair("price/cost", price_rng)))
   list(info_df = .report_drop_empty_cols(info),
        flow_df = if (want("flow_df")) .el_slot_df(object, slot_name),
@@ -239,7 +248,7 @@ NULL
     FREE = "limtype FREE: no limit on the balance, surplus and shortage allowed",
     NULL)
   info <- do.call(rbind, list(
-    .el_pair("unit", .slot_chr_report(object, "unit")),
+    .el_pair("unit", .unit_chr_report(object)),
     .el_pair("timeframe", .slot_chr_report(object, "timeframe")),
     .el_pair("geoframe", .slot_chr_report(object, "geoframe")),
     .el_pair("limtype", lim),
@@ -265,7 +274,7 @@ NULL
     if (length(v) > 0) paste(signif(range(v), 4), collapse = " - ") else ""
   } else ""
   info <- do.call(rbind, list(
-    .el_pair("unit", .slot_chr_report(object, "unit")),
+    .el_pair("unit", .unit_chr_report(object)),
     .el_pair("timeframe", .slot_chr_report(object, "timeframe")),
     .el_pair("regions", .slot_chr_report(object, "region")),
     .el_pair("default value", .slot_chr_report(object, "defVal")),

@@ -17,7 +17,8 @@ levcost_trade_(
   solver = solver_options$glpk,
   method = c("auto", "analytic", "solve"),
   levies = TRUE,
-  emis_costs = NULL,
+  tax = NULL,
+  subsidy = NULL,
   verbose = isVerbose(),
   ...
 )
@@ -44,7 +45,7 @@ component \code{export} (negative).}
 \item{repo}{Commodity, supply, tax and subsidy objects. A supply gives the
 price of an input that is not in \code{price}.}
 
-\item{discount, base_year, horizon, solver, method, levies, emis_costs, verbose}{As in
+\item{discount, base_year, horizon, solver, method, levies, tax, subsidy, verbose}{As in
 \code{\link[=levcost]{levcost()}} for a technology.}
 
 \item{...}{Ignored, for signature compatibility with the technology method.}

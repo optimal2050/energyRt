@@ -17,7 +17,8 @@ levcost_storage_(
   solver = solver_options$glpk,
   method = c("auto", "analytic", "solve"),
   levies = TRUE,
-  emis_costs = NULL,
+  tax = NULL,
+  subsidy = NULL,
   verbose = isVerbose(),
   ...
 )
@@ -40,7 +41,7 @@ year of the horizon. Named values price the auxiliary inputs too (\verb{@aeff},
 \item{repo}{Commodity, supply, tax and subsidy objects. A supply gives the
 price of an input that is not in \code{price}; without either it is \code{0}.}
 
-\item{discount, base_year, horizon, region, solver, method, levies, emis_costs, verbose}{As in \code{\link[=levcost]{levcost()}} for a technology.}
+\item{discount, base_year, horizon, region, solver, method, levies, tax, subsidy, verbose}{As in \code{\link[=levcost]{levcost()}} for a technology.}
 
 \item{...}{Ignored, for signature compatibility with the technology method.}
 }

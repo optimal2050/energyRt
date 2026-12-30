@@ -1,5 +1,6 @@
 # Taxes and subsidies in levcost(): the levies of `repo` or of the container
-# that reach the technology enter its cost as `tax` and `subsidy`.
+# that reach the technology enter its cost as a component named after the
+# commodity charged, or as `tax` and `subsidy` on its activity and capacity.
 
 ll_coa <- function(emis = 0.1) newCommodity("COA", timeframe = "ANNUAL",
   emis = data.frame(comm = "CO2", emis = emis))
@@ -25,7 +26,8 @@ test_that("a tax on an emission is a component of the cost", {
   tax <- newTax("TCO2", comm = "CO2", tax = data.frame(bal = 50))
   lc <- ll_cost(ll_tech(), repo = list(ll_coa(), tax))
   # 0.01 PJ of coal per GWh x 0.1 kt/PJ x 50
-  expect_equal(ll_part(lc, "tax"), 0.05, tolerance = 1e-6)
+  expect_equal(ll_part(lc, "CO2"), 0.05, tolerance = 1e-6)
+  expect_equal(ll_part(lc, "tax"), 0)
   expect_equal(unname(lc$levcost_npv - base$levcost_npv), 0.05, tolerance = 1e-6)
   expect_equal(sum(lc$cost_breakdown_npv$value), unname(lc$levcost_npv),
                tolerance = 1e-6)
@@ -39,17 +41,17 @@ test_that("a tax reaches an emission through its aggregate", {
   lc <- ll_cost(ll_tech(), repo = list(
     ll_coa(), newCommodity("GHG", agg = data.frame(comm = "CO2", agg = 2)),
     newTax("TGHG", comm = "GHG", tax = data.frame(bal = 50))))
-  expect_equal(ll_part(lc, "tax"), 0.1, tolerance = 1e-6)
+  expect_equal(ll_part(lc, "GHG"), 0.1, tolerance = 1e-6)
 })
 
 test_that("a removed emission and a subsidy are credits", {
   skip_if_no_solver()
   lc <- ll_cost(ll_tech(combustion = -0.9), repo = list(
     ll_coa(), newTax("TCO2", comm = "CO2", tax = data.frame(bal = 50))))
-  expect_equal(ll_part(lc, "tax"), -0.045, tolerance = 1e-6)
+  expect_equal(ll_part(lc, "CO2"), -0.045, tolerance = 1e-6)
   lc <- ll_cost(ll_tech(), repo = list(newSubsidy(
     "S", process = "ECOA", comm = "ELC", subsidy = data.frame(out = 0.01))))
-  expect_equal(ll_part(lc, "subsidy"), -0.01, tolerance = 1e-6)
+  expect_equal(ll_part(lc, "ELC"), -0.01, tolerance = 1e-6)
 })
 
 test_that("a levy on another process or commodity is left out", {
@@ -85,14 +87,17 @@ test_that("a model's taxes are charged by region and by variant", {
   mod <- ll_model()
   price <- function(...) suppressWarnings(suppressMessages(
     levcost(mod, ..., cache = FALSE, verbose = FALSE)))
-  expect_equal(ll_part(price(name = "ECOA", region = "R1"), "tax"), 0.05,
+  expect_equal(ll_part(price(name = "ECOA", region = "R1"), "CO2"), 0.05,
                tolerance = 1e-6)
-  expect_equal(ll_part(price(name = "ECOA", region = "R2"), "tax"), 0.1,
+  expect_equal(ll_part(price(name = "ECOA", region = "R2"), "CO2"), 0.1,
                tolerance = 1e-6)
   for (run in c("single", "sequential")) {
     v <- price(name = "EVIN", run = run)
+    # the tax on the activity of the vintage `a`, and the one on CO2
     expect_equal(vapply(v, ll_part, numeric(1), "tax", USE.NAMES = FALSE),
-                 c(0.06, 0.05), tolerance = 1e-6, info = run)
+                 c(0.01, 0), tolerance = 1e-6, info = run)
+    expect_equal(vapply(v, ll_part, numeric(1), "CO2", USE.NAMES = FALSE),
+                 c(0.05, 0.05), tolerance = 1e-6, info = run)
   }
 })
 
@@ -113,15 +118,16 @@ test_that("a storage pays the levies on its flows and its parts", {
                        method = "analytic", cache = FALSE, verbose = FALSE)$levcost_npv,
                lc$levcost_npv)
   # charged per unit delivered, and the levy its supply passes on
-  expect_equal(ll_part(lc, "tax"), 0.11 / 0.81 + 0.01, tolerance = 1e-6)
-  expect_equal(ll_part(lc, "subsidy"), -0.02, tolerance = 1e-6)
+  # the tax and the subsidy on ELC, in one component
+  expect_equal(ll_part(lc, "ELC"), 0.11 / 0.81 + 0.01 - 0.02, tolerance = 1e-6)
   off <- price(method = "analytic", levies = FALSE)
   expect_equal(unname(lc$levcost_npv - off$levcost_npv), 0.11 / 0.81 - 0.01,
                tolerance = 1e-6)
   # a part pays every year for its capacity, and for a new one when it is replaced
   cap <- list(newTax("C", process = "STG", tax = data.frame(stg.cap = 1, inp.ncap = 5)))
   own <- price(method = "analytic", extra = cap)
-  yr <- own$cost_yearly$tax - lc$cost_yearly$tax
+  expect_null(lc$cost_yearly$tax)
+  yr <- own$cost_yearly$tax
   expect_equal(yr[1], yr[4])
   expect_equal(yr[2], yr[3])
   expect_gt(yr[1], yr[2])
@@ -142,8 +148,10 @@ test_that("a trade pays where it leaves, where it arrives and for its capacity",
   lc <- levcost(tr, repo = repo, horizon = newHorizon(2025:2029), method = "analytic",
                 cache = FALSE, verbose = FALSE)
   flow <- 8.76 * 0.1 + 8.76 * 0.9 * 0.01
-  expect_equal(lc$cost_yearly$tax, flow + 3 + 8 * c(1, 0, 0, 1, 0), tolerance = 1e-6)
-  expect_equal(lc$cost_yearly$total, lc$cost_yearly$eac + lc$cost_yearly$tax)
+  expect_equal(lc$cost_yearly$ELC, rep(flow, 5), tolerance = 1e-6)
+  expect_equal(lc$cost_yearly$tax, 3 + 8 * c(1, 0, 0, 1, 0), tolerance = 1e-6)
+  expect_equal(lc$cost_yearly$total,
+               lc$cost_yearly$eac + lc$cost_yearly$tax + lc$cost_yearly$ELC)
 })
 
 test_that("a variant of a storage or a trade pays its own levies", {
@@ -155,9 +163,10 @@ test_that("a variant of a storage or a trade pays its own levies", {
   repo <- list(
     newTax("A", process = "STG", vintage = "b", comm = "ELC", tax = data.frame(out = 1)),
     newTax("B", process = "TR", vintage = "b", tax = data.frame(cap = 1)))
-  tax <- function(o) vapply(levcost(o, repo = repo, cache = FALSE, verbose = FALSE),
-                            ll_part, numeric(1), "tax", USE.NAMES = FALSE)
-  expect_equal(tax(stg), c(0, 1), tolerance = 1e-6)
+  tax <- function(o, k = "tax") vapply(
+    levcost(o, repo = repo, cache = FALSE, verbose = FALSE),
+    ll_part, numeric(1), k, USE.NAMES = FALSE)
+  expect_equal(tax(stg, "ELC"), c(0, 1), tolerance = 1e-6)
   # a rate without a region is due at both ends
   expect_equal(tax(tr), c(0, 2), tolerance = 1e-6)
 })
@@ -175,7 +184,7 @@ test_that("a rate by timeslice is left out of a storage with a warning", {
 test_that("a tax on consuming the output is the buyer's", {
   price <- function(...) ll_part(suppressWarnings(levcost(
     ll_tech(), repo = list(newTax("A", comm = "ELC", tax = data.frame(...))),
-    price = c(COA = 3), cache = FALSE, verbose = FALSE)), "tax")
+    price = c(COA = 3), cache = FALSE, verbose = FALSE)), "ELC")
   skip_if_no_solver()
   expect_equal(price(inp = 1), 0)
   expect_equal(price(inp = 1, out = 2), 2, tolerance = 1e-6)
@@ -215,8 +224,10 @@ test_that("the levies of a solved scenario's processes add up to the model's", {
   part <- function(k) sum(unlist(lapply(res, function(l) l$cost_yearly[[k]])))
   model <- function(v) sum(getData(scen, v, merge = TRUE)$value)
   expect_gt(part("tax"), 0)
-  expect_equal(part("tax"), model("vTaxCost"), tolerance = 1e-6)
-  expect_equal(part("subsidy"), model("vSubsCost"), tolerance = 1e-6)
+  # on GHG, on COA and on ELC, and on the activity and the capacity
+  expect_equal(part("tax") + part("GHG") + part("COA") + part("ELC"),
+               model("vTaxCost") + model("vSubsCost"), tolerance = 1e-6)
+  expect_equal(part("ELC"), model("vSubsCost"), tolerance = 1e-6)
   tr <- res[[3]]
   expect_equal(tr$cost_yearly$total, tr$cost_yearly$eac + tr$cost_yearly$tax)
   expect_equal(sum(tr$cost_breakdown_npv$value), unname(tr$levcost_npv))

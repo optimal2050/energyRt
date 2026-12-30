@@ -50,8 +50,6 @@ test_that("the scenario folder carries names verbatim, dash-separated", {
 # `en` is the ONLY permitted namespace prefix. Package initials and project
 # names (`ert`, `ideea`) are banned everywhere a name is claimed: exported
 # functions, S3 class tags and methods, CSS classes, LaTeX colour names.
-# Whitelist: report_vehicle.Rmd still carries the IDEEA vocabulary it was
-# ported with -- drop the exemption when that template is converted.
 
 test_that("no foreign package-initial prefixes in code or exports", {
   banned <- "\\b(ert|ideea)[-_][A-Za-z0-9]"
@@ -79,11 +77,9 @@ test_that("no foreign package-initial prefixes in code or exports", {
   }))
   expect_equal(hits, NULL, label = "R/ free of ert_/ideea_ names")
 
-  # shipped templates (report_vehicle.Rmd exempt for now)
-  tpl <- setdiff(
-    list.files(file.path(pkg, "inst", "templates"), pattern = "[.]Rmd$",
-               full.names = TRUE),
-    file.path(pkg, "inst", "templates", "report_vehicle.Rmd"))
+  # shipped templates
+  tpl <- list.files(file.path(pkg, "inst", "templates"), pattern = "[.]Rmd$",
+                    full.names = TRUE)
   hits_t <- unlist(lapply(tpl, function(f) {
     x <- strip(readLines(f, warn = FALSE))
     if (any(grepl(banned, x))) basename(f) else NULL

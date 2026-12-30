@@ -3340,33 +3340,6 @@ autoplot.trade <- function(object, map = NULL, ...) {
             geometry = sf::st_sfc(geom, crs = crs))
 }
 
-
-energy_palettes <- list(
-  "default" = c(
-    "Coal" = "#4B4B4B",
-    "Gas" = "#1F78B4",
-    "Oil" = "#FF7F00",
-    "Nuclear" = "#A6CEE3",
-    "Renewables" = "#33A02C",
-    "Hydro" = "#6A3D9A",
-    "Solar" = "#FDBF6F",
-    "Wind" = "#CAB2D6"
-  ),
-  "renewables_focus" = c(
-    "Solar" = "#FDBF6F",
-    "Wind" = "#CAB2D6",
-    "Hydro" = "#6A3D9A",
-    "Other" = "#B2DF8A"
-  ),
-  "high_contrast" = c(
-    "Coal" = "#000000",
-    "Gas" = "#E31A1C",
-    "Oil" = "#FF7F00",
-    "Nuclear" = "#6A3D9A",
-    "Renewables" = "#33A02C"
-  )
-)
-
 # -- plot() -------------------------------------------------------------------
 # `plot()` delegates to `autoplot()` for every class that has one, so whichever
 # verb a user reaches for works and `autoplot()` stays the single implementation.
@@ -3387,16 +3360,6 @@ energy_palettes <- list(
 #' @name plot
 #' @exportMethod plot
 NULL
-
-# One implementation for every plot() method: draw, hand the figure back
-# invisibly.
-#' @noRd
-.plot_via_autoplot <- function(x, ...) {
-  check_package("ggplot2")
-  p <- ggplot2::autoplot(x, ...)
-  print(p)
-  invisible(p)
-}
 
 # One implementation for every plot() method: draw, hand the figure back
 # invisibly.

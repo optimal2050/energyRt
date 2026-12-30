@@ -63,11 +63,11 @@ not computed analytically. A process pays what is levied on its inputs
 consumption of its output is the buyer's.}
 \item{\code{levies}}{Logical, default \code{TRUE}. \code{FALSE} leaves
 out the taxes and subsidies of \code{repo}, of the container or of the
-solved scenario. User costs and \code{emis_costs} stay.}
+solved scenario. User costs, \code{tax} and \code{subsidy} stay.}
 \item{\code{mix}}{Named shares of the products in \code{comm}, in one unit,
 e.g. \code{c(ELC = 0.6, HEA = 0.4)}; see \emph{Several products}.}
-\item{\code{emis_costs}}{Named prices of emissions per unit of the
-emission, e.g. \code{c(CO2 = 50)}; see \emph{Policy costs}.}
+\item{\code{tax}, \code{subsidy}}{Named rates per unit of a
+commodity, e.g. \code{tax = c(CO2 = 50)}; see \emph{Policy costs}.}
 \item{\code{price}}{Prices of inputs, named by commodity; see
 \emph{Prices of inputs}. Auxiliary commodities consumed by the process
 (aux inputs) are priced the same way; unnamed ones are supplied at zero
@@ -302,18 +302,28 @@ commodities it makes, in one unit; the others are listed in
 
 \describe{
 \item{taxes and subsidies}{of \code{repo}, of the container or of the solved
-scenario are the components \code{tax} and \code{subsidy};
-\code{levies = FALSE} leaves them out.}
+scenario are a component named after the commodity they are charged on,
+such as \code{CO2}, a tax and a subsidy on it added up; those on the
+activity or the capacity of a process are the components \code{tax} and
+\code{subsidy}. A levy on several commodities, or on a commodity and a
+capacity, of a technology is in \code{tax} or \code{subsidy} too.
+\code{levies = FALSE} leaves them out. The cost of a system keeps the
+two components \code{tax} and \code{subsidy}.}
 \item{user costs}{(\code{\link[=newCosts]{newCosts()}}), from the same places, are the component
 \code{user}. A cost on a variable that names no process is left out, with
 a message. A storage counts those on its input, its output and its
 capacities; a trade counts them in a solved scenario only.}
-\item{the price of an emission}{\code{emis_costs = c(CO2 = 50)} is the
-component \code{emission}, the price times the net emissions of the
-process: of the fuels it burns, by the emission factors of their
-commodities, and of its auxiliary flows. It is added to any tax the model
-has on the same emission. A burnt fuel whose commodity is not in
-\code{repo}, or an emission that nothing there has, is an error.}
+\item{a rate on a commodity}{\code{tax = c(CO2 = 50)} charges the rate
+on what the process releases of the commodity, less what it takes in:
+the emissions of the fuels it burns, by the emission factors of their
+commodities, its outputs and its auxiliary flows. A process that takes
+the commodity in earns the rate. It is added to any tax the model has on
+the same commodity, in the component of that commodity. A burnt fuel
+whose commodity is not in \code{repo}, or a commodity that nothing there
+has, is an error. \code{subsidy = c(ELC = 20)} pays the rate on what the
+process makes of the commodity, in its component. Other
+bases need a tax or subsidy object in \code{repo}. \code{emis_costs}
+is the former name of \code{tax}.}
 }
 
 A \emph{grouped} input is priced like any other: \code{vTechInp} carries the
@@ -366,7 +376,7 @@ autoplot(lc, type = "npv")
 
 # Electricity and heat as one product, at a price of CO2
 levcost(my_chp, comm = c("ELC", "HEA"), mix = c(ELC = 0.4, HEA = 0.6),
-        repo = list(coal), emis_costs = c(CO2 = 50))
+        repo = list(coal), tax = c(CO2 = 50))
 
 # List of technologies (each solved independently):
 lc_list <- levcost(list(tech1, tech2), discount = 0.07)

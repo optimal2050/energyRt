@@ -368,7 +368,7 @@ setGeneric(
                             "horizon", "calendar", "region", "weather",
                             "frontier", "solver", "method", "full_output",
                             "verbose", "cache", "cache_dir",
-                            "levies", "mix", "emis_costs",
+                            "levies", "mix", "tax", "subsidy", "emis_costs",
                             # instance selectors, forwarded to levcost()
                             "vintage", "cluster")
 
@@ -1261,7 +1261,7 @@ Levelized cost section will be omitted.")
 # technology via `name = ` (in `...`).
 .report_lc_params <- c("comm", "group", "repo", "autocomplete", "price",
                        "exclude", "fuel_costs",
-                       "levies", "mix", "emis_costs",
+                       "levies", "mix", "tax", "subsidy", "emis_costs",
                        "discount", "base_year", "horizon", "calendar",
                        "region", "weather", "frontier", "solver", "method",
                        "full_output", "verbose", "cache", "cache_dir")
@@ -1329,8 +1329,7 @@ Levelized cost section will be omitted.")
     .say("report(): give the element `name = ` to report.")
     return(invisible(NULL))
   }
-  # element lookup across ALL classes (was technology-only via
-  # .levcost_find_tech); `class = ` in ... narrows/disambiguates
+  # element lookup across all classes; `class = ` in ... narrows/disambiguates
   cls_flt <- dots[["class"]]
   dots[["class"]] <- NULL
   found <- tryCatch(
@@ -2223,7 +2222,7 @@ Levelized cost section will be omitted.")
   comm_df <- if (length(comms) > 0) do.call(rbind, lapply(comms, function(x) {
     em <- if (nrow(x@emis) > 0)
       paste(x@emis$comm, x@emis$emis, x@emis$unit, collapse = "; ") else ""
-    data.frame(name = x@name, unit = slot_chr(x, "unit"),
+    data.frame(name = x@name, unit = .unit_chr_report(x),
                timeframe = x@timeframe[1], geoframe = gf_of(x@name), emissions = em,
                desc = slot_chr(x, "desc"), stringsAsFactors = FALSE)
   })) else NULL
@@ -3548,7 +3547,8 @@ report_templates <- function(class = NULL) {
   name <- if (nzchar(object@name)) object@name else "(unnamed)"
   desc <- if (nzchar(object@desc)) object@desc else ""
 
-  # role slots declare comm/unit/cap2act; there is no @units slot
+  # `@units` names the capacity and activity units; the role slots declare
+  # comm/cap2act and, in objects saved before, the unit
   role1 <- function(df, col) {
     if (is.data.frame(df) && col %in% names(df) && nrow(df) > 0) {
       v <- df[[col]][!is.na(df[[col]])]
@@ -3556,7 +3556,10 @@ report_templates <- function(class = NULL) {
     } else NA
   }
   cap2act <- suppressWarnings(as.numeric(role1(object@output, "cap2act")))
-  units_act <- role1(object@output, "unit")
+  units_cap <- as.character(.slot_val_report(object@units, "capacity", ""))
+  if (is.na(units_cap)) units_cap <- ""
+  units_act <- .slot_val_report(object@units, "activity", NA)
+  if (is.na(units_act) || !nzchar(units_act)) units_act <- role1(object@output, "unit")
   if (is.na(units_act)) units_act <- ""
 
   .ls1 <- function(col) {
@@ -3631,7 +3634,7 @@ report_templates <- function(class = NULL) {
     name        = name,
     desc        = desc,
     cap2act     = if (is.finite(cap2act)) cap2act else NA_real_,
-    units_cap   = "",
+    units_cap   = units_cap,
     units_act   = as.character(units_act),
     units_costs = "",
     olife       = olife_val,

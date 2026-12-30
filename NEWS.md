@@ -48,7 +48,9 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `levcost()` counts the user costs (`newCosts()`) of `repo`, of the model or of the solved scenario as the component `user`; it left them out.
 
-* `levcost(emis_costs = c(CO2 = 50))` adds the cost of emissions at a given price, the component `emission`.
+* `levcost(tax = c(CO2 = 50))` charges a rate on what a process releases of a commodity, less what it takes in; a process that takes the commodity in earns the rate. `subsidy = c(ELC = 20)` pays a rate on what it makes.
+
+* `levcost()` of a process gives the taxes and subsidies on a commodity as a component named after it, such as `CO2`, and the figures draw a bar for each; `tax` and `subsidy` hold those on its activity and capacity. They were the components `tax`, `subsidy` and `emission`, whatever was charged.
 
 * `levcost(comm = )` of a repository or a model prices only the processes that make the commodity; a storage or a trade of another one was priced under its name.
 

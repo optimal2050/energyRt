@@ -162,13 +162,8 @@ test_that("generic docx renders as a real Word document", {
   expect_gte(length(media), 2L)
 })
 
-test_that("vehicle and summary templates still render (shared fixes)", {
+test_that("summary template still renders (shared fixes)", {
   skip_if_no_pandoc()
-  fv <- .rep_render(.rep_vint_tech(), "vehicle", "html")
-  expect_true(file.exists(fv))
-  h <- paste(readLines(fv, warn = FALSE), collapse = "\n")
-  expect_false(grepl(">NA</td>", h, fixed = TRUE))
-  expect_match(h, "900")                     # per-vintage invcost shown
   fs <- .rep_render(.rep_vint_tech(), "summary", "html")
   expect_true(file.exists(fs))
 })
@@ -220,7 +215,7 @@ test_that(".report_drop_empty_cols prunes columns and rows", {
 test_that("report_templates lists shipped templates with classes", {
   tt <- report_templates()
   expect_true(all(c("name", "class", "title", "path") %in% names(tt)))
-  expect_true(all(c("generic", "summary", "vehicle") %in%
+  expect_true(all(c("generic", "summary") %in%
                     tt$name[tt$class == "process"]))
   expect_true("model" %in% tt$name[tt$class == "model"])
   expect_true("scenario" %in% tt$name[tt$class == "scenario"])

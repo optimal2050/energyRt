@@ -185,3 +185,22 @@ test_that("the demand report carries the weather links", {
   tpl <- readLines(system.file("templates", "report_demand.Rmd", package = "energyRt"))
   expect_true(any(grepl("^  weather_df:", tpl)))
 })
+
+test_that("the sheets show the unit declared in @units", {
+  fx <- .re_fixtures()
+  unit_of <- function(info) info$value[info$setting == "unit"]
+  all_w <- function(x) TRUE
+  expect_equal(unit_of(energyRt:::.el_params_supply(fx$supply, all_w)$info_df), "GWh")
+  expect_equal(unit_of(energyRt:::.el_params_demand(fx$demand, all_w)$info_df), "GWh")
+  expect_equal(unit_of(energyRt:::.el_params_commodity(fx$commodity, all_w)$info_df), "GWh")
+  expect_equal(unit_of(energyRt:::.el_params_weather(fx$weather, all_w)$info_df), "1")
+  imp <- newImport("IMP_GAS", commodity = "GAS", unit = "PJ",
+                   import = data.frame(price = 12))
+  expect_equal(
+    unit_of(energyRt:::.el_params_flowio(imp, all_w, "import")$info_df), "PJ")
+  stg <- newStorage("STG", commodity = "ELC",
+                    units = data.frame(capacity = "GW", activity = "GWh"))
+  p <- energyRt:::.storage_report_params_generic(stg)
+  expect_equal(p$units_cap, "GW")
+  expect_equal(p$units_act, "GWh")
+})
