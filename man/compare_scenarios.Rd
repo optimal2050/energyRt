@@ -75,8 +75,8 @@ against the base via \code{\link[=compare_inputs]{compare_inputs()}}.}
 
 \item{type}{chart type: \code{"objective"} (bars per scenario), one of the
 \code{\link[=getMix]{getMix()}} types (\code{"generation"}, \code{"capacity"}, \code{"new_capacity"},
-\code{"fuel"}), \code{"emissions"}, \code{"cost"} (role-driven cost breakdown per
-scenario), or \code{"delta"} (largest value differences).}
+\code{"fuel"}), \code{"emissions"}, \code{"cost"} (the cost components of
+\code{\link[=getCosts]{getCosts()}} per scenario), or \code{"delta"} (largest value differences).}
 
 \item{comm, region, year}{filters forwarded to \code{\link[=getMix]{getMix()}}.}
 

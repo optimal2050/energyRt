@@ -307,8 +307,7 @@ such as \code{CO2}, a tax and a subsidy on it added up; those on the
 activity or the capacity of a process are the components \code{tax} and
 \code{subsidy}. A levy on several commodities, or on a commodity and a
 capacity, of a technology is in \code{tax} or \code{subsidy} too.
-\code{levies = FALSE} leaves them out. The cost of a system keeps the
-two components \code{tax} and \code{subsidy}.}
+\code{levies = FALSE} leaves them out.}
 \item{user costs}{(\code{\link[=newCosts]{newCosts()}}), from the same places, are the component
 \code{user}. A cost on a variable that names no process is left out, with
 a message. A storage counts those on its input, its output and its

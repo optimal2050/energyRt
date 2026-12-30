@@ -75,11 +75,12 @@ test_that("the components add up to the total cost and to the objective", {
   obj <- getData(sys_scen(), "vObjective", merge = TRUE)$value
   expect_equal(unname(t$levcost_npv), obj, tolerance = 1e-6)
   expect_equal(sum(t$cost_breakdown_npv$value), obj, tolerance = 1e-6)
-  expect_setequal(t$cost_breakdown_npv$component,
-                  c("eac", "fixom", "input", "export", "tax", "user"))
+  # the taxes on GHG and on COA by commodity, the one on a process as `tax`
+  expect_equal(t$cost_breakdown_npv$component,
+               c("eac", "fixom", "input", "export", "COA", "GHG", "tax", "user"))
   expect_equal(sum(t$by_process$value), sum(sys_var("vTotalCost")), tolerance = 1e-6)
   # every tax and user cost has found its process
-  lev <- t$by_process[t$by_process$component %in% c("tax", "user"), ]
+  lev <- t$by_process[t$by_process$component %in% c("COA", "GHG", "tax", "user"), ]
   expect_false(anyNA(lev$process))
   expect_output(print(t), "total cost of the system")
 })
@@ -180,6 +181,29 @@ test_that("the cost tables of a report add up to the total cost", {
   p <- ggplot2::autoplot(cmp, type = "cost")
   expect_equal(sum(p$data$value[p$data$scenario == "A"]),
                sum(sys_var("vTotalCost")), tolerance = 1e-6)
+  expect_true(all(c("COA", "GHG") %in% p$data$component))
+})
+
+test_that("getCosts() gives the costs of a scenario by component", {
+  skip_if_no_solver()
+  s <- sys_scen()
+  d <- getCosts(s)
+  expect_named(d, c("scenario", "year", "component", "value"))
+  expect_equal(as.numeric(tapply(d$value, d$year, sum)), sys_var("vTotalCost"),
+               tolerance = 1e-6)
+  expect_equal(unique(d$component),
+               c("eac", "fixom", "input", "export", "COA", "GHG", "tax", "user"))
+  obj <- getData(s, "vObjective", merge = TRUE)$value
+  expect_equal(sum(getCosts(s, by = "component", discount = TRUE)$value), obj,
+               tolerance = 1e-6)
+  all <- getCosts(s, by = NULL)
+  expect_true(all(c("region", "process", "comm") %in% names(all)))
+  expect_equal(sum(all$value), sum(d$value), tolerance = 1e-9)
+  expect_false("GHG" %in% getCosts(s, levies = FALSE)$component)
+  two <- getCosts(list(A = s, B = s), by = "component")
+  expect_setequal(two$scenario, c("A", "B"))
+  expect_error(getCosts(s, by = "tech"), "`by` takes")
+  expect_error(getCosts(1), "a scenario")
 })
 
 test_that("a solved process pays what the scenario paid for its fuel", {

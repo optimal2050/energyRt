@@ -50,7 +50,13 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `levcost(tax = c(CO2 = 50))` charges a rate on what a process releases of a commodity, less what it takes in; a process that takes the commodity in earns the rate. `subsidy = c(ELC = 20)` pays a rate on what it makes.
 
-* `levcost()` of a process gives the taxes and subsidies on a commodity as a component named after it, such as `CO2`, and the figures draw a bar for each; `tax` and `subsidy` hold those on its activity and capacity. They were the components `tax`, `subsidy` and `emission`, whatever was charged.
+* `levcost()` gives the taxes and subsidies on a commodity as a component named after it, such as `CO2`, and the figures draw a bar for each; `tax` and `subsidy` hold those on the activity and capacity of a process. They were the components `tax`, `subsidy` and `emission`, whatever was charged.
+
+* `levcost()` of a solved scenario counts a tax or subsidy given by year for the processes that pay it, in the average cost of a commodity too; it stayed without a process and out of that cost where the commodity has timeslices.
+
+* `getCosts()` gives the costs of a solved scenario, or of several, by component, year, region and process; with `discount = TRUE` they add up to the objective.
+
+* The cost tables and charts of a scenario report and of `compare_scenarios()` show the components of `getCosts()`, with a bar for each taxed commodity, in place of the names of the cost variables.
 
 * `levcost(comm = )` of a repository or a model prices only the processes that make the commodity; a storage or a trade of another one was priced under its name.
 

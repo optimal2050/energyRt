@@ -101,8 +101,7 @@
 #'     activity or the capacity of a process are the components \code{tax} and
 #'     \code{subsidy}. A levy on several commodities, or on a commodity and a
 #'     capacity, of a technology is in \code{tax} or \code{subsidy} too.
-#'     \code{levies = FALSE} leaves them out. The cost of a system keeps the
-#'     two components \code{tax} and \code{subsidy}.}
+#'     \code{levies = FALSE} leaves them out.}
 #'   \item{user costs}{([newCosts()]), from the same places, are the component
 #'     \code{user}. A cost on a variable that names no process is left out, with
 #'     a message. A storage counts those on its input, its output and its
@@ -8751,10 +8750,6 @@ levcost_trade_ <- function(
   vTaxCost = "tax", vSubsCost = "subsidy", vTotalUserCosts = "user",
   vDummyImportCost = "unserved", vDummyExportCost = "unserved")
 
-.SYSTEM_COMPONENT_ORDER <- c("eac", "fixom", "varom", "retirement", "input",
-                             "import", "export", "trade", "tax", "subsidy",
-                             "emission", "user", "shortfall", "unserved")
-
 .syscost_schema <- function() data.frame(
   region = character(), year = integer(), component = character(),
   process = character(), comm = character(), value = numeric(),
@@ -8846,7 +8841,8 @@ levcost_trade_ <- function(
 
 # `vTaxCost` (`side = "Tax"`) or `vSubsCost` (`"Sub"`) by process: each rate of
 # the cost equation on the flow or capacity it is charged on. What the rates do
-# not reproduce stays without a process.
+# not reproduce stays without a process. A cost charged on a commodity is the
+# component of that commodity; the rest keeps the component of `total`.
 #' @noRd
 .syscost_levies <- function(scen, total, side = c("Tax", "Sub")) {
   side <- match.arg(side)
@@ -8860,7 +8856,9 @@ levcost_trade_ <- function(
     if (!nrow(r)) return(NULL)
     names(r)[names(r) == "value"] <- "rate"
     r$year <- as.integer(as.character(r$year))
-    r
+    # a column that names nothing, as the timeslice of a yearly rate, holds for
+    # every value of it
+    r[!vapply(r, function(x) all(is.na(x)), logical(1))]
   }
   wgt <- as.data.frame(.vs_par(scen, "pTimesliceWeight"))
   names(wgt)[names(wgt) == "value"] <- "wgt"
@@ -8876,6 +8874,7 @@ levcost_trade_ <- function(
     data.frame(region = as.character(m$region), year = m$year,
                process = as.character(m$process),
                comm = ifelse(is.na(m$process), comm, NA_character_),
+               levied = rep(comm, nrow(m)),
                value = sgn * m$rate * m$value, stringsAsFactors = FALSE)
   }
   out <- list()
@@ -8910,18 +8909,19 @@ levcost_trade_ <- function(
       out[[length(out) + 1L]] <- charge(r, d)
     }
   }
-  .syscost_reconcile(do.call(rbind, out), total)
+  .syscost_reconcile(do.call(rbind, out), total, by = "levied")
 }
 
 # Rows by process beside the solver's `total`, whose remainder by region and
-# year is a row without a process.
+# year is a row without a process. `by` is a column of `rows` that names the
+# component of a row, where it is not that of `total`.
 #' @noRd
-.syscost_reconcile <- function(rows, total) {
+.syscost_reconcile <- function(rows, total, by = NULL) {
   cp <- total$component[1]
   key <- c("region", "year")
   tot <- .syscost_sum(total, key)
   if (is.null(rows) || !nrow(rows)) return(total)
-  rows <- .syscost_sum(rows, c(key, "process", "comm"))
+  rows <- .syscost_sum(rows, c(key, "process", "comm", by))
   got <- .syscost_sum(rows, key)
   m <- merge(tot, got, by = key, all = TRUE, suffixes = c("", ".got"))
   m$value[is.na(m$value)] <- 0
@@ -8929,11 +8929,17 @@ levcost_trade_ <- function(
   gap <- m$value - m$value.got
   left <- abs(gap) > 1e-6 * pmax(1, abs(m$value))
   if (any(left)) {
-    rows <- rbind(rows, data.frame(region = m$region[left], year = m$year[left],
-                                   process = NA_character_, comm = NA_character_,
-                                   value = gap[left], stringsAsFactors = FALSE))
+    more <- data.frame(region = m$region[left], year = m$year[left],
+                       process = NA_character_, comm = NA_character_,
+                       value = gap[left], stringsAsFactors = FALSE)
+    if (!is.null(by)) more[[by]] <- NA_character_
+    rows <- rbind(rows, more[names(rows)])
   }
   rows$component <- cp
+  if (!is.null(by)) {
+    k <- as.character(rows[[by]])
+    rows$component <- ifelse(is.na(k), cp, k)
+  }
   rows <- rows[rows$value != 0, names(.syscost_schema()), drop = FALSE]
   rownames(rows) <- NULL
   rows
@@ -9169,13 +9175,125 @@ levcost_trade_ <- function(
              stringsAsFactors = FALSE)
 }
 
+.syscost_solved <- function(scen) {
+  isTRUE(scen@status$interpolated) &&
+    identical(tryCatch(scen@modOut@stage, error = function(e) NULL), "solved")
+}
+
+# The terms of the total cost by region, year, component and process; taxes,
+# subsidies and user costs with the processes that pay them.
+#' @noRd
+.syscost_table <- function(scen, levies = TRUE) {
+  cost <- .syscost_terms(scen)
+  if (!isTRUE(levies)) {
+    cost <- cost[!cost$component %in% c("tax", "subsidy"), , drop = FALSE]
+  }
+  is_part <- function(k) cost[cost$component == k, , drop = FALSE]
+  rbind(cost[!cost$component %in% c("tax", "subsidy", "user"), , drop = FALSE],
+        .syscost_levies(scen, is_part("tax"), "Tax"),
+        .syscost_levies(scen, is_part("subsidy"), "Sub"),
+        .syscost_user(scen, is_part("user")))
+}
+
+#' Costs of a solved scenario
+#'
+#' The terms of the total cost of a solved scenario, by component: annualised
+#' investment (`eac`), fixed and variable O&M, the cost of supply (`input`),
+#' imports, exports, trade between regions, early retirement, user costs. A tax
+#' or a subsidy on a commodity is a component named after that commodity; one
+#' on activity or capacity is `tax` or `subsidy`. The values of a year add up to
+#' `vTotalCost`.
+#'
+#' @param scen a solved `scenario`, a named list of them, or the result of
+#'   [compare_scenarios()].
+#' @param by the columns kept, any of `"region"`, `"year"`, `"component"`,
+#'   `"process"`, `"comm"`; the values are summed over the others. `NULL` keeps
+#'   them all.
+#' @param levies logical, count taxes and subsidies.
+#' @param discount logical, weight every year as the objective does (period
+#'   length and discount factor); the values then add up to `vObjective`.
+#' @return A data.frame with `scenario`, the columns of `by` and `value`.
+#'   `process` is `NA` for a cost that is of no process, `comm` is the commodity
+#'   of a supply, an import or an export.
+#' @seealso [levcost()] for the cost per unit of a commodity, [getData()].
+#' @examples
+#' \dontrun{
+#' getCosts(scen)
+#' getCosts(scen, by = "component", discount = TRUE)
+#' getCosts(scen, by = c("year", "process"))
+#' getCosts(list(REF = scen, TAX = scen_tax), by = "component")
+#' }
+#' @export
+getCosts <- function(scen, by = c("year", "component"), levies = TRUE,
+                     discount = FALSE) {
+  cols <- c("region", "year", "component", "process", "comm")
+  if (length(bad <- setdiff(by, cols))) {
+    stop("getCosts(): `by` takes ", paste(cols, collapse = ", "), "; not ",
+         paste(bad, collapse = ", "), ".", call. = FALSE)
+  }
+  if (inherits(scen, "scenarios_cmp")) scen <- scen$scen
+  if (is.list(scen)) {
+    if (is.null(names(scen)) || any(!nzchar(names(scen)))) {
+      names(scen) <- vapply(scen, function(s) s@name, character(1))
+    }
+    res <- lapply(scen, getCosts, by = by, levies = levies, discount = discount)
+    for (nm in names(res)) res[[nm]]$scenario <- rep(nm, nrow(res[[nm]]))
+    res <- do.call(rbind, res)
+    rownames(res) <- NULL
+    return(res)
+  }
+  if (!inherits(scen, "scenario")) {
+    stop("getCosts(): `scen` is a scenario or a list of scenarios.", call. = FALSE)
+  }
+  if (!.syscost_solved(scen)) {
+    stop("getCosts(): the scenario is not solved.", call. = FALSE)
+  }
+  d <- .syscost_table(scen, levies)
+  if (isTRUE(discount)) {
+    w <- .syscost_weights(scen)
+    d$value <- d$value * w$w[match(paste(d$region, d$year),
+                                   paste(w$region, w$year))]
+    d <- d[!is.na(d$value), , drop = FALSE]
+  }
+  by <- if (is.null(by)) cols else intersect(cols, by)
+  d <- as.data.frame(dplyr::summarise(
+    dplyr::group_by(d, dplyr::across(dplyr::all_of(by))),
+    value = sum(.data$value), .groups = "drop"))
+  if ("component" %in% by) {
+    d <- d[order(match(d$component, .levcost_comp_seq(d$component))), , drop = FALSE]
+    if ("year" %in% by) d <- d[order(d$year), , drop = FALSE]
+  }
+  rownames(d) <- NULL
+  cbind(scenario = rep(scen@name, nrow(d)), d, stringsAsFactors = FALSE)
+}
+
+# Stacked bars of cost components over `x`, a column of `d`.
+#' @noRd
+.syscost_plot <- function(d, x = "year", ylab = "Cost") {
+  d <- d[!is.na(d$value) & d$value != 0, , drop = FALSE]
+  cps <- .levcost_comp_seq(d$component)
+  d$component <- factor(d$component, levels = cps)
+  d$x <- factor(d[[x]])
+  ggplot2::ggplot(d, ggplot2::aes(.data$x, .data$value, fill = .data$component)) +
+    ggplot2::geom_col(position = .levcost_stack()) +
+    .system_fill_scale(cps) +
+    ggplot2::labs(x = NULL, y = ylab) +
+    theme_energyRt()
+}
+
+# The axis label of a total cost in the currency of the scenario.
+#' @noRd
+.syscost_ylab <- function(scen) {
+  u <- tryCatch(.syscost_units(scen, NULL)$costs, error = function(e) "")
+  if (nzchar(u)) paste0("Cost [", u, "]") else "Cost"
+}
+
 #' @noRd
 .levcost_system <- function(scen, comm = NULL, scope = c("supply", "system"),
                             by_region = FALSE, discount = NULL, base_year = NULL,
                             levies = TRUE, verbose = TRUE, ...) {
   scope <- match.arg(scope)
-  if (!isTRUE(scen@status$interpolated) ||
-      !identical(tryCatch(scen@modOut@stage, error = function(e) NULL), "solved")) {
+  if (!.syscost_solved(scen)) {
     .say("levcost(): the scenario is not solved -- solve it first.")
     return(invisible(NULL))
   }
@@ -9202,16 +9320,7 @@ levcost_trade_ <- function(
            "has no cost by region; use `scope = \"system\"`.", call. = FALSE)
     }
   }
-  cost <- .syscost_terms(scen)
-  if (!isTRUE(levies)) {
-    cost <- cost[!cost$component %in% c("tax", "subsidy"), , drop = FALSE]
-  }
-  is_part <- function(k) cost[cost$component == k, , drop = FALSE]
-  cost <- rbind(cost[!cost$component %in% c("tax", "subsidy", "user"), ,
-                     drop = FALSE],
-                .syscost_levies(scen, is_part("tax"), "Tax"),
-                .syscost_levies(scen, is_part("subsidy"), "Sub"),
-                .syscost_user(scen, is_part("user")))
+  cost <- .syscost_table(scen, levies)
   # the discount weights are by region: a year's weight is that of its cost
   wt <- .syscost_weights(scen, discount, base_year)
   cost <- merge(cost, wt, by = c("region", "year"), all.x = TRUE)
@@ -9297,9 +9406,7 @@ levcost_trade_ <- function(
 .syscost_result <- function(cost, del, wt, what, units, scope, region = NULL,
                             extra = list()) {
   years <- sort(unique(wt$year))
-  cps <- unique(cost$component)
-  cps <- c(intersect(.SYSTEM_COMPONENT_ORDER, cps),
-           setdiff(cps, .SYSTEM_COMPONENT_ORDER))
+  cps <- .levcost_comp_seq(cost$component)
   tab <- function(v) {
     m <- tapply(v, list(factor(cost$year, years), factor(cost$component, cps)), sum)
     m[is.na(m)] <- 0
@@ -9406,7 +9513,7 @@ levcost_trade_ <- function(
   if (is.null(run_id)) return(compute())
   dir <- .levcost_cache_dir(scen, dots[["cache_dir"]])
   keyed <- args[setdiff(names(args), "verbose")]
-  key <- rlang::hash(list(engine = "levcost/system", ver = 1L, run = run_id,
+  key <- rlang::hash(list(engine = "levcost/system", ver = 2L, run = run_id,
                           comm = comm, args = if (length(keyed)) keyed[order(names(keyed))]))
   if (!isTRUE(dots[["force"]])) {
     hit <- .levcost_cache_read(dir, "system", key, verbose = FALSE)
@@ -9505,9 +9612,7 @@ autoplot.levcost_system <- function(object, type = c("components", "npv", "total
     d <- .syscost_sum(d[!is.na(d$value), , drop = FALSE], "x")
   } else {
     d <- d[!is.na(d$value) & d$value != 0, , drop = FALSE]
-    cps <- unique(as.character(d$component))
-    cps <- c(intersect(.SYSTEM_COMPONENT_ORDER, cps),
-             setdiff(cps, .SYSTEM_COMPONENT_ORDER))
+    cps <- .levcost_comp_seq(d$component)
     d$component <- factor(d$component, levels = cps)
   }
   if (!nrow(d)) {

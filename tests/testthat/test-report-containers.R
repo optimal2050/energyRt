@@ -81,7 +81,8 @@ test_that("scenario report: results, provenance, checks, cost breakdown", {
   expect_match(h, "Problem size")
   expect_match(h, "Solution checks")
   expect_match(h, "Runs")                     # scenario_runs() inventory
-  expect_match(h, "variable")                 # role-driven cost breakdown
+  expect_match(h, "Costs by component and year")
+  expect_false(grepl("vTechEac", h, fixed = TRUE))
   expect_match(h, "Energy balance, 2025")     # a table of the first milestone
   expect_match(h, "Electricity plants")
   expect_false(grepl(">NA</td>", h, fixed = TRUE))

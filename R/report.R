@@ -2878,55 +2878,27 @@ Levelized cost section will be omitted.")
     rbind(ag, data.frame(comm = "TOTAL", total = sum(ag$total)))
   }, error = function(e) NULL) else NULL
 
-  # -- costs, role-driven --------------------------------------------------
-  # The variable catalogue (data-raw/variables.yml) declares what each
-  # variable IS; every solved variable that is a term of the total cost enters
-  # the breakdown by name, so new cost variables appear without touching the
-  # report.
-  cost_vars <- if (want("cost_df") || want("costs_plot") ||
-                   want("cost_total_df")) .system_cost_vars(scen) else character()
-  cost_df <- NULL
-  if (length(cost_vars) > 0) {
-    parts <- lapply(cost_vars, function(v) {
-      d <- gd(v)
-      if (is.null(d) || nrow(d) == 0 || !"value" %in% names(d)) return(NULL)
-      ag <- if ("year" %in% names(d)) stats::aggregate(value ~ year, d, sum)
-        else data.frame(year = NA_integer_, value = sum(d$value, na.rm = TRUE))
-      if (all(ag$value == 0)) return(NULL)
-      cbind(data.frame(variable = v, stringsAsFactors = FALSE), ag)
-    })
-    parts <- Filter(Negate(is.null), parts)
-    if (length(parts) > 0) {
-      cost_df <- do.call(rbind, parts)
-      cost_df$value <- signif(cost_df$value, 5)
-    }
+  # -- costs by component, as getCosts() gives them --------------------------
+  costs <- if (want("cost_df") || want("costs_plot") || want("cost_total_df")) {
+    tryCatch(getCosts(scen), error = function(e) NULL)
   }
-  # fall back to the yearly total when no per-component variable was solved
-  if (is.null(cost_df) && (want("cost_df") || want("cost_total_df"))) {
-    cost <- gd("vTotalCost")
-    cost_df <- if (!is.null(cost) && nrow(cost) > 0) {
-      ag <- stats::aggregate(value ~ year, cost, sum)
-      cbind(data.frame(variable = "vTotalCost", stringsAsFactors = FALSE),
-            data.frame(year = ag$year, value = signif(ag$value, 6)))
-    } else NULL
+  if (!is.null(costs)) costs <- costs[costs$value != 0, , drop = FALSE]
+  if (!NROW(costs)) costs <- NULL
+  comp_lab <- function(k) unname(.levcost_comp_label(k))
+  cost_df <- if (!is.null(costs)) data.frame(
+    component = comp_lab(costs$component), year = costs$year,
+    value = signif(costs$value, 5), stringsAsFactors = FALSE)
+  costs_plot <- if (!is.null(costs) && length(unique(costs$component)) > 1) {
+    tryCatch(.syscost_plot(costs, "year", .syscost_ylab(scen)),
+             error = function(e) NULL)
   }
-  costs_plot <- if (!is.null(cost_df) &&
-                    length(unique(cost_df$variable)) > 1 &&
-                    !all(is.na(cost_df$year))) {
-    tryCatch(
-      ggplot2::ggplot(cost_df,
-                      ggplot2::aes(.data$year, .data$value,
-                                   fill = .data$variable)) +
-        ggplot2::geom_col() +
-        ggplot2::labs(x = NULL, y = "cost", fill = NULL) +
-        theme_energyRt(),
-      error = function(e) NULL)
-  } else NULL
-  cost_total_df <- if (!is.null(cost_df) && want("cost_total_df")) tryCatch({
-    ag <- stats::aggregate(value ~ variable, cost_df, sum)
-    names(ag)[2] <- "total"
-    rbind(ag, data.frame(variable = "TOTAL", total = sum(ag$total)))
-  }, error = function(e) NULL) else NULL
+  cost_total_df <- if (!is.null(costs) && want("cost_total_df")) tryCatch({
+    ag <- .syscost_sum(costs, "component")
+    ag <- ag[match(.levcost_comp_seq(ag$component), ag$component), , drop = FALSE]
+    data.frame(component = c(comp_lab(ag$component), "TOTAL"),
+               total = signif(c(ag$value, sum(ag$value)), 5),
+               stringsAsFactors = FALSE)
+  }, error = function(e) NULL)
 
   # -- variants ------------------------------------------------------------
   variants_df <- if (want("variants_df")) tryCatch({

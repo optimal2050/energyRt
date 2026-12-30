@@ -306,6 +306,7 @@ reference:
   - get_variable
   - get_weather
   - getMix
+  - getCosts
   - objective_weights
   - getObject
   - getUnit

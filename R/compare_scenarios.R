@@ -362,8 +362,8 @@ print.scenarios_cmp <- function(x, top = 10L, ...) {
 #' @param object a `scenarios_cmp` object.
 #' @param type chart type: `"objective"` (bars per scenario), one of the
 #'   [getMix()] types (`"generation"`, `"capacity"`, `"new_capacity"`,
-#'   `"fuel"`), `"emissions"`, `"cost"` (role-driven cost breakdown per
-#'   scenario), or `"delta"` (largest value differences).
+#'   `"fuel"`), `"emissions"`, `"cost"` (the cost components of
+#'   [getCosts()] per scenario), or `"delta"` (largest value differences).
 #' @param comm,region,year filters forwarded to [getMix()].
 #' @param position `"facet"` (stacked mixes, one panel per scenario) or
 #'   `"dodge"` (scenarios side by side, aggregated over process).
@@ -467,29 +467,10 @@ autoplot.scenarios_cmp <- function(object,
   }
 
   if (type == "cost") {
-    parts <- lapply(names(object$scen), function(nm) {
-      s <- object$scen[[nm]]
-      cv <- .system_cost_vars(s)
-      rows <- lapply(cv, function(v) {
-        d <- tryCatch(as.data.frame(
-          getData(s, name = v, merge = TRUE, drop.zeros = FALSE)),
-          error = function(e) NULL)
-        if (is.null(d) || nrow(d) == 0) return(NULL)
-        data.frame(scenario = nm, variable = v,
-                   value = sum(d$value, na.rm = TRUE),
-                   stringsAsFactors = FALSE)
-      })
-      do.call(rbind, Filter(Negate(is.null), rows))
-    })
-    cd <- do.call(rbind, Filter(Negate(is.null), parts))
-    if (is.null(cd) || nrow(cd) == 0) stop("no cost-role variables solved")
-    return(ggplot2::ggplot(cd,
-             ggplot2::aes(.data$scenario, .data$value,
-                          fill = .data$variable)) +
-      ggplot2::geom_col() +
-      .cost_fill_scale(cd$variable) +
-      ggplot2::labs(x = NULL, y = "cost", fill = NULL) +
-      theme_energyRt())
+    cd <- getCosts(object$scen, by = "component")
+    if (!nrow(cd)) stop("no costs in the solutions")
+    cd$scenario <- factor(cd$scenario, levels = names(object$scen))
+    return(.syscost_plot(cd, "scenario", .syscost_ylab(object$scen[[1L]])))
   }
 
   # type == "delta"
@@ -527,47 +508,6 @@ autoplot.scenarios_cmp <- function(object,
   vals <- stats::setNames(c(rep("grey55", length(base)),
                             rep_len(hues, length(other))), c(base, other))
   ggplot2::scale_fill_manual(values = vals[nm], breaks = nm, name = NULL)
-}
-
-# The cost component a cost variable stands for, in the terms of the
-# energypal `costs` palette.
-#' @noRd
-.cost_component <- function(v) {
-  rules <- c("Dummy" = "Penalty", "Tax" = "Taxes", "Subs" = "Subsidies",
-             "Import" = "Imports", "Export" = "Exports", "Trade" = "Network",
-             "Inv$" = "Investment", "Eac$" = "Annualised",
-             "Retirement|Salv" = "Decommissioning", "Fixom" = "FixedOM",
-             "Varom|Actom|Cvarom|Avarom" = "VariableOM", "SupCost" = "Fuel")
-  out <- rep("Other", length(v))
-  for (k in rev(names(rules))) out[grepl(k, v)] <- rules[[k]]
-  out
-}
-
-# The fill of cost variables: each in the colour of its cost component in the
-# energypal `costs` palette, variables of one component in shades of it,
-# ordered from capital to penalties. NULL (the ggplot2 hues) without
-# energypal.
-#' @noRd
-.cost_fill_scale <- function(variable) {
-  if (!requireNamespace("energypal", quietly = TRUE)) return(NULL)
-  v <- sort(unique(as.character(variable)))
-  comp <- .cost_component(v)
-  base <- .carrier_match(comp, "costs")
-  if (all(is.na(base))) return(NULL)
-  base[is.na(base)] <- "#8C8C8C"
-  seq_ids <- tryCatch(
-    as.character(energypal::energypal_table("costs",
-                                            order = "cost_structure")$name),
-    error = function(e) character())
-  o <- order(match(comp, seq_ids), v)
-  v <- v[o]; base <- base[o]
-  col <- base
-  for (b in unique(base)) {
-    i <- which(base == b)
-    if (length(i) > 1L) col[i] <- energypal::energypal_gradient(b, n = length(i))
-  }
-  ggplot2::scale_fill_manual(values = stats::setNames(col, v), breaks = v,
-                             name = NULL)
 }
 
 # Labels of the difference chart. `where` is a run of `key=value` pairs: the
@@ -688,29 +628,13 @@ setMethod("report", "scenarios_cmp",
         NULL
       })
 
-    # role-driven cost breakdown per scenario (variable x year, row-bound)
+    # costs by component and year of each scenario
     cost_df <- tryCatch({
-      parts <- lapply(nms, function(nm) {
-        s <- cmp$scen[[nm]]
-        cv <- .system_cost_vars(s)
-        rows <- lapply(cv, function(v) {
-          d <- tryCatch(as.data.frame(
-            getData(s, name = v, merge = TRUE, drop.zeros = FALSE)),
-            error = function(e) NULL)
-          if (is.null(d) || nrow(d) == 0) return(NULL)
-          ag <- if ("year" %in% names(d))
-            stats::aggregate(value ~ year, d, sum) else
-            data.frame(year = NA_integer_,
-                       value = sum(d$value, na.rm = TRUE))
-          if (all(ag$value == 0)) return(NULL)
-          cbind(data.frame(scenario = nm, variable = v,
-                           stringsAsFactors = FALSE), ag)
-        })
-        do.call(rbind, Filter(Negate(is.null), rows))
-      })
-      out <- do.call(rbind, Filter(Negate(is.null), parts))
-      if (!is.null(out)) out$value <- signif(out$value, 5)
-      out
+      out <- getCosts(cmp$scen)
+      out <- out[out$value != 0, , drop = FALSE]
+      out$component <- unname(.levcost_comp_label(out$component))
+      out$value <- signif(out$value, 5)
+      if (nrow(out)) out
     }, error = function(e) NULL)
 
     # solution checks per scenario

@@ -372,17 +372,6 @@ test_that("a constraint chart draws one path per index of the right-hand side", 
   expect_equal(length(unique(ld$group)), 2L)
 })
 
-test_that("cost variables take the colours of their cost components", {
-  expect_identical(
-    .cost_component(c("vTechInv", "vTechEac", "vTechFixom", "vSupCost",
-                      "vImportRowCost", "vDummyImportCost", "vTaxCost", "vX")),
-    c("Investment", "Annualised", "FixedOM", "Fuel", "Imports", "Penalty",
-      "Taxes", "Other"))
-  skip_if_not_installed("energypal")
-  sc <- .cost_fill_scale(c("vTechFixom", "vTechInv", "vStorageInv"))
-  expect_identical(sc$breaks, c("vStorageInv", "vTechInv", "vTechFixom"))
-})
-
 test_that("the hourly dispatch is drawn as columns or as areas", {
   bars <- data.frame(process = rep(c("A", "STG"), each = 4),
                      hour = rep(0:3, 2),
