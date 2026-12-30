@@ -28,7 +28,7 @@ page](../cheatsheets/thumb/topia.webp)](https://energyRt.org/articles/cheatsheet
 the example model](https://energyRt.org/articles/cheatsheet-topia.md)
 
 A country of 12 provinces in 5 zones, shipped with the package: what is
-in it, and how to build, cut, solve and compare it
+in it, which version to run and with what solver
 
 [PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-topia.pdf)
 
@@ -103,7 +103,7 @@ can do: capacity factors, inflows, resource availability
 page](../cheatsheets/thumb/variants.webp)](https://energyRt.org/articles/cheatsheet-variants.md)[Vintages
 & clusters](https://energyRt.org/articles/cheatsheet-variants.md)
 
-One object, a family of processes: build years (vintages) and parallel
+One object, a family of members: build years (vintages) and parallel
 grades (clusters)
 
 [PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-variants.pdf)

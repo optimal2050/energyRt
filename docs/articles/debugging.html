@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9035</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9036</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -554,7 +554,7 @@ querying the variables:</p>
 <span><span class="co">#&gt; Solution: optimal, objective 5002.5  (run glpk)</span></span>
 <span><span class="co">#&gt; Dummy:    import/export costs 5000</span></span>
 <span><span class="co">#&gt; Duals:    18 constraint(s), 3 variable(s); vertex</span></span>
-<span><span class="co">#&gt; Runs:     glpk  solved, read  (objective 5002.5, 0.7s)</span></span>
+<span><span class="co">#&gt; Runs:     glpk  solved, read  (objective 5002.5, 1.7s)</span></span>
 <span><span class="co">#&gt; Size:     6 Mb</span></span></code></pre></div>
 <p>The price should be well above every real cost in the model, so that
 the slack is used only where nothing else can close the balance. The
@@ -644,7 +644,7 @@ and status for every combination and flags disagreement per solver.</p>
 <span></span>
 <span><span class="va">slack_compared</span><span class="op">$</span><span class="va">summary</span></span>
 <span><span class="co">#&gt;   setting solver   ok seconds objective error</span></span>
-<span><span class="co">#&gt; 1 default   glpk TRUE    1.11    5002.5  &lt;NA&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 default   glpk TRUE    1.12    5002.5  &lt;NA&gt;</span></span></code></pre></div>
 <p>Further solvers are added to the <code>solvers</code> list, for
 example <code>solver_options$mm_highs</code> or
 <code>solver_options$julia_highs</code> where installed.</p>

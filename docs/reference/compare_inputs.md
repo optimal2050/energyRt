@@ -98,7 +98,7 @@ a <- interpolate_model(mod,  name = "REF")
 #> == interpolate_model: REF ============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 18.7 GB
+#> storage:   in memory, auto-switch to disk at 17.5 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -148,16 +148,16 @@ a <- interpolate_model(mod,  name = "REF")
 #> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices
 #> size: scenario 'REF'
 #>   dimensions : 226 parameters, 392 maps, 19 sets
-#>   param rows : 162,225
+#>   param rows : 162,313
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'REF' interpolated  (in memory, 45.8 Mb, 11.0s)
+#> Scenario 'REF' interpolated  (in memory, 45.8 Mb, 11.2s)
 b <- interpolate_model(mod2, name = "DEAR_GAS")
 #> 
 #> == interpolate_model: DEAR_GAS =======================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 18.6 GB
+#> storage:   in memory, auto-switch to disk at 17.3 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -207,7 +207,7 @@ b <- interpolate_model(mod2, name = "DEAR_GAS")
 #> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices
 #> size: scenario 'DEAR_GAS'
 #>   dimensions : 226 parameters, 392 maps, 19 sets
-#>   param rows : 162,225
+#>   param rows : 162,313
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
 #> Scenario 'DEAR_GAS' interpolated  (in memory, 45.8 Mb, 9.8s)

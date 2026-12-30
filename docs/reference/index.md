@@ -450,6 +450,9 @@ Getting tidy data out of a solved scenario.
 - [`getMix()`](https://energyRt.org/reference/getMix.md) : Extract a
   tidy mix (generation, capacity, fuel) from a solved scenario
 
+- [`getCosts()`](https://energyRt.org/reference/getCosts.md) : Costs of
+  a solved scenario
+
 - [`objective_weights()`](https://energyRt.org/reference/objective_weights.md)
   : The objective, weighted and unweighted
 

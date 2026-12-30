@@ -264,23 +264,23 @@ life.](topia_files/figure-html/windows-1.png)
 Stock, investment windows and operating life of every process.
 
 Wind and solar sites come in grades. A province offers wind in up to
-three grades (`HI`, `MD`, `LO`) and solar in two mountings (`FL` fixed,
-`TH` tracking), each with its own hourly series and its own land. Land,
-and not a capacity bound, is what limits how much can be built on a
-grade.
+three grades (`01` exposed coast and ridge, `02` open country, `03`
+inland terrain) and solar in two mountings (`01` fixed tilt, `02`
+tracking), each with its own hourly series and its own land. Land, and
+not a capacity bound, is what limits how much can be built on a grade.
 
 ``` r
 
 subset(topia$grades, region %in% c("R01", "R10", "R11"))
 #>    resource region cluster    ann_cf avail cells
-#> 18     WSOL    R01      FL 0.1247703    54    12
-#> 1      WWIN    R01      HI 0.6271208    29    12
-#> 14     WWIN    R01      MD 0.3867426    18    12
-#> 27     WSOL    R10      FL 0.1356600   209    12
-#> 3      WWIN    R10      HI 0.5654671    61    12
-#> 28     WSOL    R11      FL 0.1306185   273    12
-#> 4      WWIN    R11      HI 0.5979233    67    12
-#> 16     WWIN    R11      MD 0.4332940   118    12
+#> 18     WSOL    R01      01 0.1247703    54    12
+#> 1      WWIN    R01      01 0.6271208    29    12
+#> 14     WWIN    R01      02 0.3867426    18    12
+#> 27     WSOL    R10      01 0.1356600   209    12
+#> 3      WWIN    R10      01 0.5654671    61    12
+#> 28     WSOL    R11      01 0.1306185   273    12
+#> 4      WWIN    R11      01 0.5979233    67    12
+#> 16     WWIN    R11      02 0.4332940   118    12
 ```
 
 `ann_cf` is the capacity factor of the grade’s series over the year, and
@@ -551,7 +551,7 @@ list_reports()
 #>   owner_type owner report    object class template formats size_mb created file 
 #>   <chr>      <chr> <chr>     <chr>  <chr> <chr>    <chr>     <dbl> <chr>   <chr>
 #> 1 project    NA    report_E… ECOA   tech… generic  html      0.612 2026-1… C:/U…
-#> 2 project    NA    report_T… TOPIA… model model    html      0.952 2026-1… C:/U…
+#> 2 project    NA    report_T… TOPIA… model model    html      0.951 2026-1… C:/U…
 ```
 
 ![Two report pages side by side: the datasheet of ECOA and the report of

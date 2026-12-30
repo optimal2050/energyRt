@@ -58,7 +58,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> == interpolate_model: EX =============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 18.5 GB
+#> storage:   in memory, auto-switch to disk at 17.3 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -108,10 +108,10 @@ scen <- interpolate_model(mod, name = "EX")
 #> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices
 #> size: scenario 'EX'
 #>   dimensions : 226 parameters, 392 maps, 19 sets
-#>   param rows : 162,225
+#>   param rows : 162,313
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 45.8 Mb, 9.8s)
+#> Scenario 'EX' interpolated  (in memory, 45.8 Mb, 10.3s)
 
 # drop the approximation context the scenario no longer needs; the
 # parameters themselves are untouched
@@ -119,12 +119,12 @@ size(scen)
 #> size: scenario 'EX'
 #>   memory     : 45.8 Mb
 #>   dimensions : 226 parameters, 392 maps, 19 sets
-#>   param rows : 162,225
+#>   param rows : 162,313
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #>   top parameters by rows:
 #>     pTechCinp2use    23,424
 #>     pTechAf          21,120
-#>     pWeather         19,024
+#>     pWeather         19,112
 #>     pTradeIrVarom    10,772
 #>     pTradeIrEff      10,772
 #>     pTechUse2cact     9,600
@@ -141,12 +141,12 @@ size(trim_parameters(scen))
 #> size: scenario 'EX'
 #>   memory     : 45.8 Mb
 #>   dimensions : 226 parameters, 392 maps, 19 sets
-#>   param rows : 161,372
+#>   param rows : 161,460
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #>   top parameters by rows:
 #>     pTechCinp2use    23,424
 #>     pTechAf          21,120
-#>     pWeather         19,024
+#>     pWeather         19,112
 #>     pTradeIrVarom    10,772
 #>     pTradeIrEff      10,772
 #>     pTechUse2cact     9,600

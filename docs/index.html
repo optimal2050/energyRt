@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9035</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9036</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -104,7 +104,7 @@
 <blockquote>
 <p><strong>An R framework for building, solving and analyzing energy system optimization models.</strong></p>
 </blockquote>
-<p><strong>energyRt</strong> (<em>energy</em> system modeling <em>R-t</em>oolbox, /ˈɛnərdʒi ɑrt/) is an R package for capacity expansion and dispatch modeling of energy systems. The modeler describes a system as a set of objects: commodities, technologies, storage, trade, supply, demand and policies. energyRt generates a least-cost linear optimization problem from them, passes it to a solver and returns the solution as tables. The package is a framework and not a model of a particular system; a teaching model, TOPIA, is included.</p>
+<p><strong>energyRt</strong> (<em>energy</em> system modeling <em>R-t</em>oolbox, /ˈɛnərdʒi ɑrt/) is an R package for capacity expansion and dispatch modeling of energy systems. Describe a system as a set of objects: commodities, technologies, storage, trade, supply, demand and policies. energyRt generates a least-cost linear optimization problem from them, passes it to a solver and returns the solution as tables. The package is a framework and not a model of a particular system; a teaching model, TOPIA, is included.</p>
 <p>Documentation: <a href="https://energyrt.org" class="external-link">energyRt.org</a> · <a href="https://energyrt.org/articles/energyRt.html" class="external-link">Get started</a> · <a href="https://energyrt.org/articles/cheatsheets.html" class="external-link">Cheat sheets</a> · <a href="https://energyrt.org/reference/index.html" class="external-link">Function reference</a></p>
 <div class="section level2">
 <h2 id="design-principles">Design principles<a class="anchor" aria-label="anchor" href="#design-principles"></a>
@@ -152,17 +152,9 @@
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://energyRt.org">energyRt</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">TOPIA_TINY</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/build_topia.html">build_topia</a></span><span class="op">(</span></span>
-<span>  preset <span class="op">=</span> <span class="st">"tiny"</span>,</span>
-<span>  as <span class="op">=</span> <span class="st">"model"</span>,</span>
-<span>  name <span class="op">=</span> <span class="st">"TOPIA_TINY"</span></span>
-<span><span class="op">)</span></span>
+<span><span class="va">TOPIA_TINY</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/build_topia.html">build_topia</a></span><span class="op">(</span>preset <span class="op">=</span> <span class="st">"tiny"</span>, as <span class="op">=</span> <span class="st">"model"</span>, name <span class="op">=</span> <span class="st">"TOPIA_TINY"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">REF</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/solve_model.html">solve_model</a></span><span class="op">(</span></span>
-<span>  <span class="va">TOPIA_TINY</span>,</span>
-<span>  name <span class="op">=</span> <span class="st">"REF"</span>,</span>
-<span>  solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span></span>
-<span><span class="op">)</span></span>
+<span><span class="va">REF</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/solve_model.html">solve_model</a></span><span class="op">(</span><span class="va">TOPIA_TINY</span>, name <span class="op">=</span> <span class="st">"REF"</span>, solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="reference/getData.html">getData</a></span><span class="op">(</span><span class="va">REF</span>, name <span class="op">=</span> <span class="st">"vTechCap"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>   <span class="co"># installed capacity</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">REF</span>, type <span class="op">=</span> <span class="st">"generation"</span><span class="op">)</span>              <span class="co"># generation by year</span></span></code></pre></div>

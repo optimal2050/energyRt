@@ -120,7 +120,7 @@
   model](https://energyRt.org/articles/cheatsheet-topia.md):
 
   A country of 12 provinces in 5 zones, shipped with the package: what
-  is in it, and how to build, cut, solve and compare it
+  is in it, which version to run and with what solver
 
 - [Cheat sheet:
   Trade](https://energyRt.org/articles/cheatsheet-trade.md):
@@ -138,7 +138,7 @@
 - [Cheat sheet: Vintages &
   clusters](https://energyRt.org/articles/cheatsheet-variants.md):
 
-  One object, a family of processes: build years (vintages) and parallel
+  One object, a family of members: build years (vintages) and parallel
   grades (clusters)
 
 - [Cheat sheet:

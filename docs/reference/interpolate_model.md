@@ -462,7 +462,7 @@ scen <- interpolate_model(mod, name = "REF")
 #> == interpolate_model: REF ============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 18.6 GB
+#> storage:   in memory, auto-switch to disk at 17.4 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -512,7 +512,7 @@ scen <- interpolate_model(mod, name = "REF")
 #> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices
 #> size: scenario 'REF'
 #>   dimensions : 226 parameters, 392 maps, 19 sets
-#>   param rows : 162,225
+#>   param rows : 162,313
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
 #> Scenario 'REF' interpolated  (in memory, 45.8 Mb, 9.9s)
@@ -528,7 +528,7 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> == interpolate_model: FOLDED =========================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 18.5 GB
+#> storage:   in memory, auto-switch to disk at 17.4 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      region, timeslice, year
@@ -579,19 +579,19 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices
 #> size: scenario 'FOLDED'
 #>   dimensions : 226 parameters, 392 maps, 19 sets
-#>   param rows : 7,080  (fold step: 23,848 -> 7,080, saved 16,768 = 70%)
+#>   param rows : 7,102  (fold step: 23,936 -> 7,102, saved 16,834 = 70%)
 #>   folded dims: region=33  timeslice=20  year=23
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'FOLDED' interpolated  (in memory, 39.5 Mb, 10.6s)
+#> Scenario 'FOLDED' interpolated  (in memory, 39.5 Mb, 11.0s)
 #> size: scenario 'FOLDED'
 #>   memory     : 39.5 Mb
 #>   dimensions : 226 parameters, 392 maps, 19 sets
-#>   param rows : 7,080  (fold step: 23,848 -> 7,080, saved 16,768 = 70%)
+#>   param rows : 7,102  (fold step: 23,936 -> 7,102, saved 16,834 = 70%)
 #>   folded dims: region=33  timeslice=20  year=23
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #>   top parameters by rows:
-#>     pWeather          4,756
+#>     pWeather          4,778
 #>     pSupAva             332
 #>     pTimesliceAgg       297
 #>     pTechStock          175

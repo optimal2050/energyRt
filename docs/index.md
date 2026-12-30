@@ -10,11 +10,11 @@ maturing](https://img.shields.io/badge/lifecycle-maturing-blue.svg)](https://lif
 
 **energyRt** (*energy* system modeling *R-t*oolbox, /ˈɛnərdʒi ɑrt/) is
 an R package for capacity expansion and dispatch modeling of energy
-systems. The modeler describes a system as a set of objects:
-commodities, technologies, storage, trade, supply, demand and policies.
-energyRt generates a least-cost linear optimization problem from them,
-passes it to a solver and returns the solution as tables. The package is
-a framework and not a model of a particular system; a teaching model,
+systems. Describe a system as a set of objects: commodities,
+technologies, storage, trade, supply, demand and policies. energyRt
+generates a least-cost linear optimization problem from them, passes it
+to a solver and returns the solution as tables. The package is a
+framework and not a model of a particular system; a teaching model,
 TOPIA, is included.
 
 Documentation: [energyRt.org](https://energyrt.org) · [Get
@@ -95,17 +95,9 @@ solves it in seconds.
 
 library(energyRt)
 
-TOPIA_TINY <- build_topia(
-  preset = "tiny",
-  as = "model",
-  name = "TOPIA_TINY"
-)
+TOPIA_TINY <- build_topia(preset = "tiny", as = "model", name = "TOPIA_TINY")
 
-REF <- solve_model(
-  TOPIA_TINY,
-  name = "REF",
-  solver = solver_options$glpk
-)
+REF <- solve_model(TOPIA_TINY, name = "REF", solver = solver_options$glpk)
 
 getData(REF, name = "vTechCap", merge = TRUE)   # installed capacity
 autoplot(REF, type = "generation")              # generation by year

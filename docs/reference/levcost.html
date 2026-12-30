@@ -156,15 +156,15 @@ consumption of its output is the buyer's.</p></dd>
 <dt><code>levies</code></dt>
 <dd><p>Logical, default <code>TRUE</code>. <code>FALSE</code> leaves
 out the taxes and subsidies of <code>repo</code>, of the container or of the
-solved scenario. User costs and <code>emis_costs</code> stay.</p></dd>
+solved scenario. User costs, <code>tax</code> and <code>subsidy</code> stay.</p></dd>
 
 <dt><code>mix</code></dt>
 <dd><p>Named shares of the products in <code>comm</code>, in one unit,
 e.g. <code>c(ELC = 0.6, HEA = 0.4)</code>; see <em>Several products</em>.</p></dd>
 
-<dt><code>emis_costs</code></dt>
-<dd><p>Named prices of emissions per unit of the
-emission, e.g. <code>c(CO2 = 50)</code>; see <em>Policy costs</em>.</p></dd>
+<dt><code>tax</code>, <code>subsidy</code></dt>
+<dd><p>Named rates per unit of a
+commodity, e.g. <code>tax = c(CO2 = 50)</code>; see <em>Policy costs</em>.</p></dd>
 
 <dt><code>price</code></dt>
 <dd><p>Prices of inputs, named by commodity; see
@@ -454,7 +454,11 @@ commodities it makes, in one unit; the others are listed in
 
 <dl><dt>taxes and subsidies</dt>
 <dd><p>of <code>repo</code>, of the container or of the solved
-scenario are the components <code>tax</code> and <code>subsidy</code>;
+scenario are a component named after the commodity they are charged on,
+such as <code>CO2</code>, a tax and a subsidy on it added up; those on the
+activity or the capacity of a process are the components <code>tax</code> and
+<code>subsidy</code>. A levy on several commodities, or on a commodity and a
+capacity, of a technology is in <code>tax</code> or <code>subsidy</code> too.
 <code>levies = FALSE</code> leaves them out.</p></dd>
 
 <dt>user costs</dt>
@@ -463,13 +467,18 @@ scenario are the components <code>tax</code> and <code>subsidy</code>;
 a message. A storage counts those on its input, its output and its
 capacities; a trade counts them in a solved scenario only.</p></dd>
 
-<dt>the price of an emission</dt>
-<dd><p><code>emis_costs = c(CO2 = 50)</code> is the
-component <code>emission</code>, the price times the net emissions of the
-process: of the fuels it burns, by the emission factors of their
-commodities, and of its auxiliary flows. It is added to any tax the model
-has on the same emission. A burnt fuel whose commodity is not in
-<code>repo</code>, or an emission that nothing there has, is an error.</p></dd>
+<dt>a rate on a commodity</dt>
+<dd><p><code>tax = c(CO2 = 50)</code> charges the rate
+on what the process releases of the commodity, less what it takes in:
+the emissions of the fuels it burns, by the emission factors of their
+commodities, its outputs and its auxiliary flows. A process that takes
+the commodity in earns the rate. It is added to any tax the model has on
+the same commodity, in the component of that commodity. A burnt fuel
+whose commodity is not in <code>repo</code>, or a commodity that nothing there
+has, is an error. <code>subsidy = c(ELC = 20)</code> pays the rate on what the
+process makes of the commodity, in its component. Other
+bases need a tax or subsidy object in <code>repo</code>. <code>emis_costs</code>
+is the former name of <code>tax</code>.</p></dd>
 
 
 </dl><p>A <em>grouped</em> input is priced like any other: <code>vTechInp</code> carries the
@@ -525,7 +534,7 @@ gives a list of results, which <code><a href="https://ggplot2.tidyverse.org/refe
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Electricity and heat as one product, at a price of CO2</span></span></span>
 <span class="r-in"><span><span class="fu">levcost</span><span class="op">(</span><span class="va">my_chp</span>, comm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ELC"</span>, <span class="st">"HEA"</span><span class="op">)</span>, mix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>ELC <span class="op">=</span> <span class="fl">0.4</span>, HEA <span class="op">=</span> <span class="fl">0.6</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>        repo <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">coal</span><span class="op">)</span>, emis_costs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>CO2 <span class="op">=</span> <span class="fl">50</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>        repo <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">coal</span><span class="op">)</span>, tax <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>CO2 <span class="op">=</span> <span class="fl">50</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># List of technologies (each solved independently):</span></span></span>
 <span class="r-in"><span><span class="va">lc_list</span> <span class="op">&lt;-</span> <span class="fu">levcost</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">tech1</span>, <span class="va">tech2</span><span class="op">)</span>, discount <span class="op">=</span> <span class="fl">0.07</span><span class="op">)</span></span></span>

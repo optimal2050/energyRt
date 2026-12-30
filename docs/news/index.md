@@ -131,8 +131,31 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   `repo`, of the model or of the solved scenario as the component
   `user`; it left them out.
 
-- `levcost(emis_costs = c(CO2 = 50))` adds the cost of emissions at a
-  given price, the component `emission`.
+- `levcost(tax = c(CO2 = 50))` charges a rate on what a process releases
+  of a commodity, less what it takes in; a process that takes the
+  commodity in earns the rate. `subsidy = c(ELC = 20)` pays a rate on
+  what it makes.
+
+- [`levcost()`](https://energyRt.org/reference/levcost.md) gives the
+  taxes and subsidies on a commodity as a component named after it, such
+  as `CO2`, and the figures draw a bar for each; `tax` and `subsidy`
+  hold those on the activity and capacity of a process. They were the
+  components `tax`, `subsidy` and `emission`, whatever was charged.
+
+- [`levcost()`](https://energyRt.org/reference/levcost.md) of a solved
+  scenario counts a tax or subsidy given by year for the processes that
+  pay it, in the average cost of a commodity too; it stayed without a
+  process and out of that cost where the commodity has timeslices.
+
+- [`getCosts()`](https://energyRt.org/reference/getCosts.md) gives the
+  costs of a solved scenario, or of several, by component, year, region
+  and process; with `discount = TRUE` they add up to the objective.
+
+- The cost tables and charts of a scenario report and of
+  [`compare_scenarios()`](https://energyRt.org/reference/compare_scenarios.md)
+  show the components of
+  [`getCosts()`](https://energyRt.org/reference/getCosts.md), with a bar
+  for each taxed commodity, in place of the names of the cost variables.
 
 - `levcost(comm = )` of a repository or a model prices only the
   processes that make the commodity; a storage or a trade of another one
@@ -310,9 +333,8 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   finest geoframe, the way a calendar supplies the timeslices and a
   horizon the years. An explicit `region` wins, and clearing the
   geoscale does not clear the regions. A one-geoframe
-  [`geoscale_from_leaftable()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_from_leaftable.html)
-  is therefore a flat region declaration, and neither constructor needs
-  geometry.
+  `geoscale_from_leaftable()` is therefore a flat region declaration,
+  and neither constructor needs geometry.
 
 - `demand@growth` scales a demand by year and region: the base-year
   shape times a factor per milestone, interpolated `back.inter.forw`
@@ -642,6 +664,11 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 - TOPIA’s hydrogen export market grows from 5% of the terminals’
   throughput in 2027 to all of it in 2050.
+
+- TOPIA’s solar series are corrected: tracking (`02`) gains 5-16% over
+  fixed tilt instead of 17-27%, without the peaks at low sun, and all
+  solar output comes an hour earlier. Results move, and the TOPIA
+  goldens are re-pinned.
 
 - TOPIA holds three weather years, 2019, 2022 and 2025: `topia$weather`
   gains a `wyear` column, and `topia_profiles(wyear = )` and
@@ -1154,8 +1181,8 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 - A resource tier no object references is no longer materialized as a
   commodity, so a region subset that narrows a graded technology
-  (TOPIA’s `EWIN` to `HI`/`MD`) stops warning about the tier it left
-  behind (`LANDW_CLLO`).
+  (TOPIA’s `EWIN` to `01`/`02`) stops warning about the tier it left
+  behind (`LANDW_CL03`).
 
 - A spatial sample at interpolation is the same operation as the verb:
   `interpolate_model(geoscale = )` keeps the coarse declarations a whole
@@ -1919,10 +1946,18 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   a cluster with the name of its object; `variant_name = TRUE` writes
   the solver’s name, `EGAS_VIN2035`.
 
-- `draw(area = )`: the figure follows the shape of the device from
-  square to 1.5 times as wide (`"auto"`), keeps the box’s shape on any
-  device (`"square"`), or fills the device; `box_width` and `box_height`
-  size the box for every class.
+- `draw(ratio = )` sets the width of the box over its height: by default
+  0.8, or 1.5 in a wide figure. `area = "fill"` lets the box follow the
+  shape of the figure; `box_width` and `box_height` size it for every
+  class.
+
+- [`draw()`](https://energyRt.org/reference/draw.md) marks the clusters
+  under the box in the colour of its border, joined by a line; of more
+  than ten, the ends and those around the selection.
+
+- [`draw()`](https://energyRt.org/reference/draw.md): labels keep off
+  the border of the box, `use` and `act` keep apart, and a long line of
+  units is wrapped.
 
 - [`draw()`](https://energyRt.org/reference/draw.md): a figure resized
   after drawing, or placed in a layout of several plots, keeps its title
@@ -2016,6 +2051,11 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   unbundling).
 
 ### Breaking changes
+
+- TOPIA’s weather clusters are numbered: wind `01`, `02`, `03` (were
+  `HI`, `MD`, `LO`), solar `01`, `02` (were `FL`, `TH`), as in
+  `EWIN_VIN2030_CL01`. Change filters such as `cluster == "HI"`; the
+  data are the same.
 
 - A weather series with values by model `year` is no longer interpolated
   linearly: each value holds until the next one given

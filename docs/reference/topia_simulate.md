@@ -74,7 +74,8 @@ topia_simulate(
 
 - wind_grade, solar_halflen:
 
-  the cluster shape parameters, named by cluster.
+  the cluster shape parameters, named by cluster: `"01"`, `"02"`, `"03"`
+  for wind, `"01"`, `"02"` for solar.
 
 - hydro_cf:
 
@@ -141,9 +142,9 @@ Other topia: [`topia`](https://energyRt.org/reference/topia.md),
 p <- topia_simulate(regions = c("R01", "R10"), calendar = "d365_h24_1dps")
 head(p$weather, 3)
 #>   resource cluster region timeslice wval
-#> 1     WSOL      FL    R01  d015_h00    0
-#> 2     WSOL      FL    R01  d015_h01    0
-#> 3     WSOL      FL    R01  d015_h02    0
+#> 1     WSOL      01    R01  d015_h00    0
+#> 2     WSOL      01    R01  d015_h01    0
+#> 3     WSOL      01    R01  d015_h02    0
 
 # an alternative: no seasonality in the wind
 p2 <- topia_simulate(regions = c("R01", "R10"), wind_season = rep(1, 12))

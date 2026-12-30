@@ -46,7 +46,7 @@ draw(
   cluster = NULL,
   cluster_style = c("rail", "deck", "none"),
   max_facets = 24L,
-  box_width = .draw_geom$supply[["w"]],
+  box_width = .draw_width(object),
   box_height = .draw_geom$supply[["h"]]
 )
 
@@ -71,7 +71,7 @@ draw(
   cluster = NULL,
   cluster_style = c("rail", "deck", "none"),
   max_facets = 24L,
-  box_width = .draw_geom$import[["w"]],
+  box_width = .draw_width(object),
   box_height = .draw_geom$import[["h"]]
 )
 
@@ -151,9 +151,11 @@ draw(
 
 - cluster_style:
 
-  how to show the cluster axis: `"rail"` (the default) a strip of ticks
-  with the selection filled, `"deck"` slivers at the box edge suggesting
-  a stack of cards (not for a commodity or a weather), or `"none"`.
+  how to show the cluster axis: `"rail"` (the default) a row of joined
+  ticks in the colour of the border, the selection the darkest (of more
+  than ten clusters, the ends and those around the selection, with dots
+  for the rest), `"deck"` slivers at the box edge suggesting a stack of
+  cards (not for a commodity or a weather), or `"none"`.
 
 - brackets:
 
@@ -178,9 +180,9 @@ draw(
 
 - box_width, box_height:
 
-  width and height of the process box, as shares of the width and the
-  height of the drawing area. The defaults depend on the class. A
-  commodity is the largest circle within the box.
+  the largest width and height of the process box, as shares of the
+  width and the height of the figure. The defaults depend on the class.
+  The shape of the box is set by `ratio`.
 
 - max_facets:
 
@@ -215,13 +217,20 @@ draw(
   and unmarks it when it has none. For a commodity: the same mark where
   its emissions (`@emis`) leave, which arise when it is burnt.
 
+- ratio:
+
+  width of the box over its height. By default the box of a technology,
+  storage, trade or weather is 0.8, or 1.5 in a figure more than 1.25
+  times as wide as high. A supply, demand, import and export have the
+  same height and about half the width, or three quarters of it when a
+  weather factor enters a supply or import. A number sets the ratio in
+  any figure. A commodity is always a circle.
+
 - area:
 
-  the drawing area of the figure, as width over height: `"auto"` (the
-  default) follows the shape of the device from square up to 1.5, so the
-  box widens in a wide figure and its labels keep their room; `"square"`
-  keeps the box the same shape on any device; `"fill"` takes the whole
-  device; a number is that ratio.
+  `"auto"` (the default) draws the box in its `ratio`, as large as the
+  figure allows; `"fill"` takes the whole figure, and the box the shape
+  that `box_width` and `box_height` give it.
 
 - label_size:
 

@@ -66,169 +66,168 @@ levcost(object, comm, name, by_variant = FALSE, ...)
 
   `group`
 
-  :   Character or `NULL`. Output group name.
+  : Character or `NULL`. Output group name.
 
   `repo`
 
-  :   A `repository` or list of energyRt objects (supplies, commodities,
-      weather, taxes, subsidies, user costs) to supplement the
-      mini-model. A tax or subsidy that reaches the technology or one of
-      its commodities enters the cost as the component `tax` or
-      `subsidy`; a tax on an emission needs the fuel's commodity with
-      its emission factors in `repo`. The mini-model is then solved, not
-      computed analytically. A process pays what is levied on its inputs
-      (`inp`, and `out` at their supply), its outputs and emissions
-      (`out`, `bal`), its activity and its capacity; a levy on the
-      consumption of its output is the buyer's.
+  : A `repository` or list of energyRt objects (supplies, commodities,
+    weather, taxes, subsidies, user costs) to supplement the mini-model.
+    A tax or subsidy that reaches the technology or one of its
+    commodities enters the cost as the component `tax` or `subsidy`; a
+    tax on an emission needs the fuel's commodity with its emission
+    factors in `repo`. The mini-model is then solved, not computed
+    analytically. A process pays what is levied on its inputs (`inp`,
+    and `out` at their supply), its outputs and emissions (`out`,
+    `bal`), its activity and its capacity; a levy on the consumption of
+    its output is the buyer's.
 
   `levies`
 
-  :   Logical, default `TRUE`. `FALSE` leaves out the taxes and
-      subsidies of `repo`, of the container or of the solved scenario.
-      User costs and `emis_costs` stay.
+  : Logical, default `TRUE`. `FALSE` leaves out the taxes and subsidies
+    of `repo`, of the container or of the solved scenario. User costs,
+    `tax` and `subsidy` stay.
 
   `mix`
 
-  :   Named shares of the products in `comm`, in one unit, e.g.
-      `c(ELC = 0.6, HEA = 0.4)`; see *Several products*.
+  : Named shares of the products in `comm`, in one unit, e.g.
+    `c(ELC = 0.6, HEA = 0.4)`; see *Several products*.
 
-  `emis_costs`
+  `tax`, `subsidy`
 
-  :   Named prices of emissions per unit of the emission, e.g.
-      `c(CO2 = 50)`; see *Policy costs*.
+  : Named rates per unit of a commodity, e.g. `tax = c(CO2 = 50)`; see
+    *Policy costs*.
 
   `price`
 
-  :   Prices of inputs, named by commodity; see *Prices of inputs*.
-      Auxiliary commodities consumed by the process (aux inputs) are
-      priced the same way; unnamed ones are supplied at zero cost. The
-      price of an auxiliary output of a `storage` or a `trade` is a
-      credit, the component `export`; an unnamed one earns nothing.
+  : Prices of inputs, named by commodity; see *Prices of inputs*.
+    Auxiliary commodities consumed by the process (aux inputs) are
+    priced the same way; unnamed ones are supplied at zero cost. The
+    price of an auxiliary output of a `storage` or a `trade` is a
+    credit, the component `export`; an unnamed one earns nothing.
 
   `exclude`
 
-  :   Names of supplies, imports and processes of a `repository` or a
-      `model` that do not count as sources of the inputs.
+  : Names of supplies, imports and processes of a `repository` or a
+    `model` that do not count as sources of the inputs.
 
   `autocomplete`
 
-  :   Logical, default `FALSE` (`repository`/`model` methods). When
-      `TRUE`, input commodities without a source in the container are
-      supplied at zero cost instead of returning `NULL`.
+  : Logical, default `FALSE` (`repository`/`model` methods). When
+    `TRUE`, input commodities without a source in the container are
+    supplied at zero cost instead of returning `NULL`.
 
   `discount`
 
-  :   Numeric (0–1), default `0.05`.
+  : Numeric (0–1), default `0.05`.
 
   `base_year`
 
-  :   Integer or `NULL`.
+  : Integer or `NULL`.
 
   `horizon`
 
-  :   A `horizon` object, numeric year vector, or `NULL` (derives from
-      `@olife`).
+  : A `horizon` object, numeric year vector, or `NULL` (derives from
+    `@olife`).
 
   `calendar`
 
-  :   A `calendar` object or `NULL`.
+  : A `calendar` object or `NULL`.
 
   `timeframe`
 
-  :   `"auto"` (default), `"ANNUAL"` or `"native"`. `"ANNUAL"` prices
-      the technology on a single annual time-timeslice: any weather
-      profile is collapsed to an annual capacity factor (applied as the
-      technology's annual availability), so capacity is sized to serve
-      unit annual demand at that factor (textbook LCOE). `"native"`
-      keeps the supplied (sub-annual) calendar and normalises by total
-      generation – useful when the technology is analysed together with
-      storage or transmission, where sub-annual dispatch matters; it
-      requires a `calendar` holding the process's timeslices and will
-      not choose one for you. `"auto"` annualizes when that collapse is
-      sound and prices natively when it is not. It is unsound when a
-      process carries more than one `@weather` factor (the annual mean
-      of a product is not the product of the annual means, so the pair
-      has no single annual equivalent), a weather factor on something
-      else than the availability (`wcinp2use`), or has parameter rows
-      pinned to a named sub-annual timeslice (the slice stops existing).
-      An explicit `"ANNUAL"` declines in those cases rather than return
-      a number built on an invalid collapse.
+  : `"auto"` (default), `"ANNUAL"` or `"native"`. `"ANNUAL"` prices the
+    technology on a single annual time-timeslice: any weather profile is
+    collapsed to an annual capacity factor (applied as the technology's
+    annual availability), so capacity is sized to serve unit annual
+    demand at that factor (textbook LCOE). `"native"` keeps the supplied
+    (sub-annual) calendar and normalises by total generation – useful
+    when the technology is analysed together with storage or
+    transmission, where sub-annual dispatch matters; it requires a
+    `calendar` holding the process's timeslices and will not choose one
+    for you. `"auto"` annualizes when that collapse is sound and prices
+    natively when it is not. It is unsound when a process carries more
+    than one `@weather` factor (the annual mean of a product is not the
+    product of the annual means, so the pair has no single annual
+    equivalent), a weather factor on something else than the
+    availability (`wcinp2use`), or has parameter rows pinned to a named
+    sub-annual timeslice (the slice stops existing). An explicit
+    `"ANNUAL"` declines in those cases rather than return a number built
+    on an invalid collapse.
 
   `backstop`
 
-  :   Logical, default `TRUE`. Enables a very expensive dummy-import
-      slack on the output commodity balance so the mini-model always
-      solves even when the technology cannot serve a timeslice on its
-      own; the slack cost is excluded from the LCOE.
+  : Logical, default `TRUE`. Enables a very expensive dummy-import slack
+    on the output commodity balance so the mini-model always solves even
+    when the technology cannot serve a timeslice on its own; the slack
+    cost is excluded from the LCOE.
 
   `region`
 
-  :   Character or `NULL`.
+  : Character or `NULL`.
 
   `weather`
 
-  :   A `weather` object, list of weather objects, or `NULL`.
+  : A `weather` object, list of weather objects, or `NULL`.
 
   `frontier`
 
-  :   Logical, default `TRUE`. When `TRUE` additional solves are
-      performed to map the production frontier for technologies with
-      multi-commodity grouped output and share constraints (one solve
-      per output / input corner solution). Has no effect for
-      single-output or unconstrained technologies (the frontier is not
-      meaningful, so only the base solve runs). Set `FALSE` to skip the
-      extra solves. `FALSE` by default when `comm` names several
-      products.
+  : Logical, default `TRUE`. When `TRUE` additional solves are performed
+    to map the production frontier for technologies with multi-commodity
+    grouped output and share constraints (one solve per output / input
+    corner solution). Has no effect for single-output or unconstrained
+    technologies (the frontier is not meaningful, so only the base solve
+    runs). Set `FALSE` to skip the extra solves. `FALSE` by default when
+    `comm` names several products.
 
   `solver`
 
-  :   Solver spec list, default `solver_options$glpk`.
+  : Solver spec list, default `solver_options$glpk`.
 
   `method`
 
-  :   `"auto"` (default), `"analytic"`, or `"solve"`. The unit-demand
-      annual mini-model has a closed-form optimum for most technologies;
-      `"auto"` computes it analytically (no solver needed) whenever the
-      technology qualifies and falls back to the solver otherwise, with
-      a message naming the reason. `"analytic"` refuses non-qualifying
-      technologies instead of falling back; `"solve"` always builds and
-      solves the mini-model. The analytic result carries the same fields
-      (plus `$method = "analytic"` and `$frontier_vertices`, which
-      reports EVERY corner of the input/output share polytopes with its
-      per-activity NPV cost breakdown and an `optimal` flag);
-      `$scenario` is `NULL` on this path. Not analytically representable
-      (solver required): technology chains, `timeframe = "native"`,
-      `afc.*` bounds, availability lower bounds, `optimizeRetirement`,
-      year-varying `invcost`, reserve- or availability-constrained
-      supplies, taxes, subsidies, user costs and emission prices, and
-      group substitution combined with year-varying prices or
-      efficiencies.
+  : `"auto"` (default), `"analytic"`, or `"solve"`. The unit-demand
+    annual mini-model has a closed-form optimum for most technologies;
+    `"auto"` computes it analytically (no solver needed) whenever the
+    technology qualifies and falls back to the solver otherwise, with a
+    message naming the reason. `"analytic"` refuses non-qualifying
+    technologies instead of falling back; `"solve"` always builds and
+    solves the mini-model. The analytic result carries the same fields
+    (plus `$method = "analytic"` and `$frontier_vertices`, which reports
+    EVERY corner of the input/output share polytopes with its
+    per-activity NPV cost breakdown and an `optimal` flag); `$scenario`
+    is `NULL` on this path. Not analytically representable (solver
+    required): technology chains, `timeframe = "native"`, `afc.*`
+    bounds, availability lower bounds, `optimizeRetirement`,
+    year-varying `invcost`, reserve- or availability-constrained
+    supplies, taxes, subsidies, user costs and emission prices, and
+    group substitution combined with year-varying prices or
+    efficiencies.
 
   `run`
 
-  :   `"single"` (default) or `"sequential"` – only meaningful for a
-      technology declaring vintages or clusters. `"single"` prices every
-      variant in one model (each in its own region, so they cannot
-      compete); if that model does not solve it is retried with the
-      dummy-import slack enabled and then, failing that, falls back to
-      one model per variant. `"sequential"` goes straight to one model
-      per variant, so a single non-converging variant cannot take the
-      rest down.
+  : `"single"` (default) or `"sequential"` – only meaningful for a
+    technology declaring vintages or clusters. `"single"` prices every
+    variant in one model (each in its own region, so they cannot
+    compete); if that model does not solve it is retried with the
+    dummy-import slack enabled and then, failing that, falls back to one
+    model per variant. `"sequential"` goes straight to one model per
+    variant, so a single non-converging variant cannot take the rest
+    down.
 
   `max_failures`
 
-  :   Integer, default `10`. Abort the sequential fallback after this
-      many consecutive failed variant solves, to bound the time spent on
-      a technology whose variants all fail.
+  : Integer, default `10`. Abort the sequential fallback after this many
+    consecutive failed variant solves, to bound the time spent on a
+    technology whose variants all fail.
 
   `as_scenario`
 
-  :   Logical, default `FALSE`. When `TRUE` the full solved `scenario`
-      is returned with LCOE tables attached to `scenario@misc`.
+  : Logical, default `FALSE`. When `TRUE` the full solved `scenario` is
+    returned with LCOE tables attached to `scenario@misc`.
 
   `verbose`
 
-  :   Logical, default `TRUE`.
+  : Logical, default `TRUE`.
 
 - by_variant:
 
@@ -404,8 +403,12 @@ the commodities it makes, in one unit; the others are listed in
 
 - taxes and subsidies:
 
-  of `repo`, of the container or of the solved scenario are the
-  components `tax` and `subsidy`; `levies = FALSE` leaves them out.
+  of `repo`, of the container or of the solved scenario are a component
+  named after the commodity they are charged on, such as `CO2`, a tax
+  and a subsidy on it added up; those on the activity or the capacity of
+  a process are the components `tax` and `subsidy`. A levy on several
+  commodities, or on a commodity and a capacity, of a technology is in
+  `tax` or `subsidy` too. `levies = FALSE` leaves them out.
 
 - user costs:
 
@@ -415,14 +418,18 @@ the commodities it makes, in one unit; the others are listed in
   input, its output and its capacities; a trade counts them in a solved
   scenario only.
 
-- the price of an emission:
+- a rate on a commodity:
 
-  `emis_costs = c(CO2 = 50)` is the component `emission`, the price
-  times the net emissions of the process: of the fuels it burns, by the
-  emission factors of their commodities, and of its auxiliary flows. It
-  is added to any tax the model has on the same emission. A burnt fuel
-  whose commodity is not in `repo`, or an emission that nothing there
-  has, is an error.
+  `tax = c(CO2 = 50)` charges the rate on what the process releases of
+  the commodity, less what it takes in: the emissions of the fuels it
+  burns, by the emission factors of their commodities, its outputs and
+  its auxiliary flows. A process that takes the commodity in earns the
+  rate. It is added to any tax the model has on the same commodity, in
+  the component of that commodity. A burnt fuel whose commodity is not
+  in `repo`, or a commodity that nothing there has, is an error.
+  `subsidy = c(ELC = 20)` pays the rate on what the process makes of the
+  commodity, in its component. Other bases need a tax or subsidy object
+  in `repo`. `emis_costs` is the former name of `tax`.
 
 A *grouped* input is priced like any other: `vTechInp` carries the
 consumption of each member commodity separately, so a multi-fuel
@@ -484,7 +491,7 @@ autoplot(lc, type = "npv")
 
 # Electricity and heat as one product, at a price of CO2
 levcost(my_chp, comm = c("ELC", "HEA"), mix = c(ELC = 0.4, HEA = 0.6),
-        repo = list(coal), emis_costs = c(CO2 = 50))
+        repo = list(coal), tax = c(CO2 = 50))
 
 # List of technologies (each solved independently):
 lc_list <- levcost(list(tech1, tech2), discount = 0.07)

@@ -93,7 +93,8 @@ the algebra.</p>
 <span>  solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span>,</span>
 <span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"analytic"</span>, <span class="st">"solve"</span><span class="op">)</span>,</span>
 <span>  levies <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  emis_costs <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  tax <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  subsidy <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="fu"><a href="isVerbose.html">isVerbose</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -130,7 +131,7 @@ year of the horizon. Named values price the auxiliary inputs too (<code>@aeff</c
 price of an input that is not in <code>price</code>; without either it is <code>0</code>.</p></dd>
 
 
-<dt id="arg-discount-base-year-horizon-region-solver-method-levies-emis-costs-verbose">discount, base_year, horizon, region, solver, method, levies, emis_costs, verbose<a class="anchor" aria-label="anchor" href="#arg-discount-base-year-horizon-region-solver-method-levies-emis-costs-verbose"></a></dt>
+<dt id="arg-discount-base-year-horizon-region-solver-method-levies-tax-subsidy-verbose">discount, base_year, horizon, region, solver, method, levies, tax, subsidy, verbose<a class="anchor" aria-label="anchor" href="#arg-discount-base-year-horizon-region-solver-method-levies-tax-subsidy-verbose"></a></dt>
 <dd><p>As in <code><a href="levcost.html">levcost()</a></code> for a technology.</p></dd>
 
 

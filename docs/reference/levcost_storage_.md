@@ -20,7 +20,8 @@ levcost_storage_(
   solver = solver_options$glpk,
   method = c("auto", "analytic", "solve"),
   levies = TRUE,
-  emis_costs = NULL,
+  tax = NULL,
+  subsidy = NULL,
   verbose = isVerbose(),
   ...
 )
@@ -56,8 +57,8 @@ levcost_storage_(
   Commodity, supply, tax and subsidy objects. A supply gives the price
   of an input that is not in `price`; without either it is `0`.
 
-- discount, base_year, horizon, region, solver, method, levies,
-  emis_costs, verbose:
+- discount, base_year, horizon, region, solver, method, levies, tax,
+  subsidy, verbose:
 
   As in [`levcost()`](https://energyRt.org/reference/levcost.md) for a
   technology.

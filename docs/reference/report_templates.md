@@ -53,6 +53,5 @@ report_templates()[, c("name", "class", "title")]
 #> 20     supply     supply              Supply
 #> 21        tax        tax                 Tax
 #> 22      trade      trade               Trade
-#> 23    vehicle    process                <NA>
-#> 24    weather    weather             Weather
+#> 23    weather    weather             Weather
 ```

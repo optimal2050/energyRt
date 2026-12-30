@@ -112,8 +112,9 @@ plot(x, y, ...)
   chart type: `"objective"` (bars per scenario), one of the
   [`getMix()`](https://energyRt.org/reference/getMix.md) types
   (`"generation"`, `"capacity"`, `"new_capacity"`, `"fuel"`),
-  `"emissions"`, `"cost"` (role-driven cost breakdown per scenario), or
-  `"delta"` (largest value differences).
+  `"emissions"`, `"cost"` (the cost components of
+  [`getCosts()`](https://energyRt.org/reference/getCosts.md) per
+  scenario), or `"delta"` (largest value differences).
 
 - comm, region, year:
 

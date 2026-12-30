@@ -76,24 +76,24 @@ getVariants(mod)
 #> 7       SUP_BIO_CLS1     supply   SUP_BIO    <NA>      S1
 #> 8       SUP_BIO_CLS2     supply   SUP_BIO    <NA>      S2
 #> 9       SUP_BIO_CLS3     supply   SUP_BIO    <NA>      S3
-#> 10    RES_LANDW_CLHI     supply RES_LANDW    <NA>      HI
-#> 11    RES_LANDW_CLMD     supply RES_LANDW    <NA>      MD
-#> 12    RES_LANDW_CLLO     supply RES_LANDW    <NA>      LO
-#> 13 ESOL_VIN2015_CLFL technology      ESOL    2015      FL
-#> 14 ESOL_VIN2030_CLFL technology      ESOL    2030      FL
-#> 15 ESOL_VIN2045_CLFL technology      ESOL    2045      FL
-#> 16 ESOL_VIN2015_CLTH technology      ESOL    2015      TH
-#> 17 ESOL_VIN2030_CLTH technology      ESOL    2030      TH
-#> 18 ESOL_VIN2045_CLTH technology      ESOL    2045      TH
-#> 19 EWIN_VIN2015_CLHI technology      EWIN    2015      HI
-#> 20 EWIN_VIN2030_CLHI technology      EWIN    2030      HI
-#> 21 EWIN_VIN2045_CLHI technology      EWIN    2045      HI
-#> 22 EWIN_VIN2015_CLMD technology      EWIN    2015      MD
-#> 23 EWIN_VIN2030_CLMD technology      EWIN    2030      MD
-#> 24 EWIN_VIN2045_CLMD technology      EWIN    2045      MD
-#> 25 EWIN_VIN2015_CLLO technology      EWIN    2015      LO
-#> 26 EWIN_VIN2030_CLLO technology      EWIN    2030      LO
-#> 27 EWIN_VIN2045_CLLO technology      EWIN    2045      LO
+#> 10    RES_LANDW_CL01     supply RES_LANDW    <NA>      01
+#> 11    RES_LANDW_CL02     supply RES_LANDW    <NA>      02
+#> 12    RES_LANDW_CL03     supply RES_LANDW    <NA>      03
+#> 13 ESOL_VIN2015_CL01 technology      ESOL    2015      01
+#> 14 ESOL_VIN2030_CL01 technology      ESOL    2030      01
+#> 15 ESOL_VIN2045_CL01 technology      ESOL    2045      01
+#> 16 ESOL_VIN2015_CL02 technology      ESOL    2015      02
+#> 17 ESOL_VIN2030_CL02 technology      ESOL    2030      02
+#> 18 ESOL_VIN2045_CL02 technology      ESOL    2045      02
+#> 19 EWIN_VIN2015_CL01 technology      EWIN    2015      01
+#> 20 EWIN_VIN2030_CL01 technology      EWIN    2030      01
+#> 21 EWIN_VIN2045_CL01 technology      EWIN    2045      01
+#> 22 EWIN_VIN2015_CL02 technology      EWIN    2015      02
+#> 23 EWIN_VIN2030_CL02 technology      EWIN    2030      02
+#> 24 EWIN_VIN2045_CL02 technology      EWIN    2045      02
+#> 25 EWIN_VIN2015_CL03 technology      EWIN    2015      03
+#> 26 EWIN_VIN2030_CL03 technology      EWIN    2030      03
+#> 27 EWIN_VIN2045_CL03 technology      EWIN    2045      03
 #> 28   STG_ELC_VIN2025    storage   STG_ELC    2025    <NA>
 #> 29   STG_ELC_VIN2035    storage   STG_ELC    2035    <NA>
 #> 30   STG_ELC_VIN2045    storage   STG_ELC    2045    <NA>
@@ -102,21 +102,21 @@ getVariants(mod)
 #> 33     H2PEM_VIN2050 technology     H2PEM    2050    <NA>
 getVariants(mod, class = "technology")
 #>                 name      class  base vintage cluster
-#> 1  ESOL_VIN2015_CLFL technology  ESOL    2015      FL
-#> 2  ESOL_VIN2030_CLFL technology  ESOL    2030      FL
-#> 3  ESOL_VIN2045_CLFL technology  ESOL    2045      FL
-#> 4  ESOL_VIN2015_CLTH technology  ESOL    2015      TH
-#> 5  ESOL_VIN2030_CLTH technology  ESOL    2030      TH
-#> 6  ESOL_VIN2045_CLTH technology  ESOL    2045      TH
-#> 7  EWIN_VIN2015_CLHI technology  EWIN    2015      HI
-#> 8  EWIN_VIN2030_CLHI technology  EWIN    2030      HI
-#> 9  EWIN_VIN2045_CLHI technology  EWIN    2045      HI
-#> 10 EWIN_VIN2015_CLMD technology  EWIN    2015      MD
-#> 11 EWIN_VIN2030_CLMD technology  EWIN    2030      MD
-#> 12 EWIN_VIN2045_CLMD technology  EWIN    2045      MD
-#> 13 EWIN_VIN2015_CLLO technology  EWIN    2015      LO
-#> 14 EWIN_VIN2030_CLLO technology  EWIN    2030      LO
-#> 15 EWIN_VIN2045_CLLO technology  EWIN    2045      LO
+#> 1  ESOL_VIN2015_CL01 technology  ESOL    2015      01
+#> 2  ESOL_VIN2030_CL01 technology  ESOL    2030      01
+#> 3  ESOL_VIN2045_CL01 technology  ESOL    2045      01
+#> 4  ESOL_VIN2015_CL02 technology  ESOL    2015      02
+#> 5  ESOL_VIN2030_CL02 technology  ESOL    2030      02
+#> 6  ESOL_VIN2045_CL02 technology  ESOL    2045      02
+#> 7  EWIN_VIN2015_CL01 technology  EWIN    2015      01
+#> 8  EWIN_VIN2030_CL01 technology  EWIN    2030      01
+#> 9  EWIN_VIN2045_CL01 technology  EWIN    2045      01
+#> 10 EWIN_VIN2015_CL02 technology  EWIN    2015      02
+#> 11 EWIN_VIN2030_CL02 technology  EWIN    2030      02
+#> 12 EWIN_VIN2045_CL02 technology  EWIN    2045      02
+#> 13 EWIN_VIN2015_CL03 technology  EWIN    2015      03
+#> 14 EWIN_VIN2030_CL03 technology  EWIN    2030      03
+#> 15 EWIN_VIN2045_CL03 technology  EWIN    2045      03
 #> 16     H2PEM_VIN2030 technology H2PEM    2030    <NA>
 #> 17     H2PEM_VIN2040 technology H2PEM    2040    <NA>
 #> 18     H2PEM_VIN2050 technology H2PEM    2050    <NA>
@@ -124,23 +124,23 @@ getVariants(mod, class = "technology")
 # a process gains variants from its own @cluster / @vintage tables
 getObject(topia_elc$repo, name = "EWIN", drop = TRUE)@cluster
 #>    cluster                    desc region cap.share.fx act.share.lo
-#> 1       HI exposed coast and ridge    R01           NA           NA
-#> 2       HI exposed coast and ridge    R09           NA           NA
-#> 3       HI exposed coast and ridge    R10           NA           NA
-#> 4       HI exposed coast and ridge    R11           NA           NA
-#> 5       HI exposed coast and ridge    R12           NA           NA
-#> 6       MD            open country    R01           NA           NA
-#> 7       MD            open country    R02           NA           NA
-#> 8       MD            open country    R11           NA           NA
-#> 9       MD            open country    R12           NA           NA
-#> 10      LO          inland terrain    R02           NA           NA
-#> 11      LO          inland terrain    R03           NA           NA
-#> 12      LO          inland terrain    R04           NA           NA
-#> 13      LO          inland terrain    R05           NA           NA
-#> 14      LO          inland terrain    R06           NA           NA
-#> 15      LO          inland terrain    R07           NA           NA
-#> 16      LO          inland terrain    R08           NA           NA
-#> 17      LO          inland terrain    R09           NA           NA
+#> 1       01 exposed coast and ridge    R01           NA           NA
+#> 2       01 exposed coast and ridge    R09           NA           NA
+#> 3       01 exposed coast and ridge    R10           NA           NA
+#> 4       01 exposed coast and ridge    R11           NA           NA
+#> 5       01 exposed coast and ridge    R12           NA           NA
+#> 6       02            open country    R01           NA           NA
+#> 7       02            open country    R02           NA           NA
+#> 8       02            open country    R11           NA           NA
+#> 9       02            open country    R12           NA           NA
+#> 10      03          inland terrain    R02           NA           NA
+#> 11      03          inland terrain    R03           NA           NA
+#> 12      03          inland terrain    R04           NA           NA
+#> 13      03          inland terrain    R05           NA           NA
+#> 14      03          inland terrain    R06           NA           NA
+#> 15      03          inland terrain    R07           NA           NA
+#> 16      03          inland terrain    R08           NA           NA
+#> 17      03          inland terrain    R09           NA           NA
 #>    act.share.up act.share.fx order
 #> 1            NA           NA     1
 #> 2            NA           NA     1

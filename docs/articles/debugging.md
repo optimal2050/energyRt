@@ -422,7 +422,7 @@ summary(object = SLACK)
 #> Solution: optimal, objective 5002.5  (run glpk)
 #> Dummy:    import/export costs 5000
 #> Duals:    18 constraint(s), 3 variable(s); vertex
-#> Runs:     glpk  solved, read  (objective 5002.5, 0.7s)
+#> Runs:     glpk  solved, read  (objective 5002.5, 1.7s)
 #> Size:     6 Mb
 ```
 
@@ -528,7 +528,7 @@ slack_compared <- compare_solve_settings(
 
 slack_compared$summary
 #>   setting solver   ok seconds objective error
-#> 1 default   glpk TRUE    1.11    5002.5  <NA>
+#> 1 default   glpk TRUE    1.12    5002.5  <NA>
 ```
 
 Further solvers are added to the `solvers` list, for example

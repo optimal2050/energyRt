@@ -54,10 +54,11 @@ A named list of seven elements:
   load relative to the average hour of its year). `timeslice` holds the
   labels of the table's calendar and `region` the province codes. The
   one dataset, `sample`, is the measured graded hourly series on
-  `d365_h24` – wind in `HI`/`MD`/`LO`, solar in `FL`/`TH`. The
-  `d365_h24_1dps` table holds the rows of the hourly one on the
-  timeslices of that sample (one day per season), so it carries the same
-  grades.
+  `d365_h24` – wind in `01` (exposed coast and ridge), `02` (open
+  country) and `03` (inland terrain), solar in `01` (fixed tilt) and
+  `02` (single-axis tracking). The `d365_h24_1dps` table holds the rows
+  of the hourly one on the timeslices of that sample (one day per
+  season), so it carries the same grades.
 
 - demand:
 
@@ -196,12 +197,12 @@ names(topia$weather)
 #> [1] "d365_h24"      "d365_h24_1dps"
 head(topia$weather$d365_h24_1dps)
 #>   dataset resource region cluster wyear timeslice wval
-#> 1  sample     WSOL    R01      FL  2019  d015_h00    0
-#> 2  sample     WSOL    R01      FL  2019  d015_h01    0
-#> 3  sample     WSOL    R01      FL  2019  d015_h02    0
-#> 4  sample     WSOL    R01      FL  2019  d015_h03    0
-#> 5  sample     WSOL    R01      FL  2019  d015_h04    0
-#> 6  sample     WSOL    R01      FL  2019  d015_h05    0
+#> 1  sample     WSOL    R01      01  2019  d015_h00    0
+#> 2  sample     WSOL    R01      01  2019  d015_h01    0
+#> 3  sample     WSOL    R01      01  2019  d015_h02    0
+#> 4  sample     WSOL    R01      01  2019  d015_h03    0
+#> 5  sample     WSOL    R01      01  2019  d015_h04    0
+#> 6  sample     WSOL    R01      01  2019  d015_h05    0
 topia$stock
 #>   tech gw
 #> 1 ECOA  6

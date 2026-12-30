@@ -556,8 +556,8 @@ size(mod_zones)
 [`build_topia()`](https://energyRt.org/reference/build_topia.md) cuts
 along the variant dimensions. `max_vintages = 1` keeps one member per
 process in place of three build-year cohorts. `clusters = FALSE` keeps
-one wind resource and one solar type per province in place of the grades
-`HI`, `MD`, `LO` and the types `FL`, `TH`.
+one wind resource and one solar type per province in place of the wind
+grades `01` to `03` and the solar types `01` and `02`.
 
 ``` r
 
